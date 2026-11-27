@@ -1,5 +1,9 @@
 # Hall de la Fama: Copa de dobles, retrato y formas
 
+Estado actual publicado: web `ecaca8d9-221d-4ca8-9dda-a716fd79febd`, código
+`1840db4` en `claude/net-friendship-discord`. Rollback a la presentación anterior:
+`b50b2499-c5e4-4c14-8129-ef0bd3299737`.
+
 Actualización del mismo día, por preferencia posterior del propietario: cada
 entrenador tiene su propio apartado. La Copa Dobles suma un título tanto a
 Miguel (3 en total) como a Aaron (1 en total), y en ambos apartados muestra el
@@ -10,6 +14,11 @@ la misma definición del equipo, para conservar los seis Pokémon en ambos.
 Comprobaciones de esta reorganización: 7 pruebas unitarias del Hall, 3 pruebas
 Playwright (1440/1280/390), compilación de producción y formato correctos.
 Capturas revisadas: `docs/evidence/hall-individual-doubles-2026-11-27/`.
+Verificación pública con la sesión existente y API real de solo lectura: PASS
+en 1440 y 390 px, tres apartados, siete tarjetas y 42 sprites. Las dos Copas
+Dobles cargan los seis Pokémon y el retrato de cada campeón; contadores y
+trofeos de Miguel/Aaron correctos, sin desbordamiento ni errores. Capturas
+`public-hall-{miguel,aaron}-{1440,390}.png`. Ninguna escritura de negocio.
 
 ## Publicación inicial
 
