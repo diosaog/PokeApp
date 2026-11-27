@@ -1,0 +1,13 @@
+{
+  "migration": "090_dead_history_source_scope",
+  "version": "20261127155326",
+  "source_commit": "5297d49",
+  "migration_sha256": "0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe",
+  "applied_once": true,
+  "result": "PASS",
+  "database_deployed_through": 90,
+  "pending_migrations": [],
+  "api_web_launcher_verifier": "unchanged",
+  "public_browser_verification": "public-verification.json",
+  "protected_table_verification": "live-table-verification.json"
+}

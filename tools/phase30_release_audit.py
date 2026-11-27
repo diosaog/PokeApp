@@ -53,10 +53,12 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # by mistake) was published as 20261119170753 after a fresh backup and
 # rehearsal, with owner authorization, while that J2 was open (accepted by
 # --open-matchday-ok: it was already open in the rehearsed backup).
-# 090 narrows death-history identity checks to the dead box, preserving
-# unrelated living Pokémon and repairing only falsely blocked histories.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 89]
-PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 90]
+# 090 (dead-history source scope) was published as 20261127155326 after a
+# verified backup and rehearsal: two false source blockers repaired, 109
+# tables and 116 API reads verified. Anto: 3 deaths / 3.7 points; STeeLAG:
+# 7 deaths / 1.3 points. J2 is ready; it was not opened by the release.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 90]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

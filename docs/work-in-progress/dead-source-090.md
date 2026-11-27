@@ -1,5 +1,10 @@
 # Lectura del historial de muertos: 090
 
+**PUBLICADO y comprobado en producción el 2026-11-27.** Migración
+`090_dead_history_source_scope` / `20261127155326`, código `5297d49` en
+`claude/net-friendship-discord`. API, web, verificador y Launcher conservan sus
+versiones anteriores; no hay migraciones pendientes.
+
 Petición del propietario, 2026-11-27: Anto y STeeLAG aparecían con puntos pendientes
 y la J2 no se podía abrir, pese a seguir usando sus partidas normales.
 
@@ -37,3 +42,12 @@ La evidencia pública del ensayo está en `docs/evidence/dead-source-090/`.
 La publicación modifica únicamente funciones SQL y el estado derivado de
 seguimiento demostrado; no necesita actualizar API, web ni Launcher. No cambia
 archivos de partida, contadores confirmados, eventos, monedas ni snapshots.
+
+Verificación posterior: 109 tablas comparadas con la copia previa; solo difiere
+`league_death_history`, por los cuatro campos de seguimiento de los dos casos
+ensayados. Anto sigue la revisión 46 y STeeLAG la 21, sin bloqueos. API y Edge
+reales en 1440/390 muestran Anto **3,7 puntos / 3 muertes históricas / 2 en caja**
+y STeeLAG **1,3 puntos / 7 muertes históricas / 7 en caja**. La tercera muerte
+histórica de Anto ya estaba registrada; no se añade ningún evento. La J2 puede
+abrirse y su botón está habilitado; la comprobación no la abre ni envía ninguna
+operación de negocio. Evidencia: `public-verification.json` y capturas de General.

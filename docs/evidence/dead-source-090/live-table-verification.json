@@ -1,0 +1,51 @@
+{
+  "table_count": 109,
+  "changed_tables": [
+    "public.league_death_history"
+  ],
+  "unexpected_changes": [],
+  "histories": [
+    {
+      "display_name": "Aaron",
+      "blocking_reason": null,
+      "revision": 9,
+      "last_followed": 7,
+      "latest": 7
+    },
+    {
+      "display_name": "Anto",
+      "blocking_reason": null,
+      "revision": 40,
+      "last_followed": 46,
+      "latest": 46
+    },
+    {
+      "display_name": "ByVisan02",
+      "blocking_reason": null,
+      "revision": 11,
+      "last_followed": 11,
+      "latest": 11
+    },
+    {
+      "display_name": "Iker",
+      "blocking_reason": null,
+      "revision": 7,
+      "last_followed": 7,
+      "latest": 7
+    },
+    {
+      "display_name": "Samu",
+      "blocking_reason": null,
+      "revision": 23,
+      "last_followed": 23,
+      "latest": 23
+    },
+    {
+      "display_name": "STeeLAG",
+      "blocking_reason": null,
+      "revision": 22,
+      "last_followed": 21,
+      "latest": 21
+    }
+  ]
+}
