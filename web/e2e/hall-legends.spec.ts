@@ -18,6 +18,7 @@ async function openHall(page: Page) {
 }
 
 for (const [label, width, height] of [
+  ["pantalla grande", 2560, 1440],
   ["escritorio", 1440, 900],
   ["portátil", 1280, 800],
   ["móvil", 390, 844],

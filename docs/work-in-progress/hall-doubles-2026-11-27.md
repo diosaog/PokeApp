@@ -1,5 +1,13 @@
 # Hall de la Fama: Copa de dobles, retrato y formas
 
+Actualización de tamaño solicitada el mismo día: tarjetas, retratos y Pokémon
+más grandes, con scroll vertical. El mínimo de tarjeta de 360 px evita las
+columnas vacías que estrechaban las tarjetas en 2560 px; el Hall aprovecha hasta
+1800 px de ancho. Los títulos bajan de fila cuando hace falta espacio.
+Apartados, títulos y equipos completos se conservan. Verificación de diseño y
+cuatro Playwright correctos en 2560/1440/1280/390, build y formato correctos.
+Capturas: `docs/evidence/hall-scale-2026-11-27/`.
+
 Estado actual publicado: web `ecaca8d9-221d-4ca8-9dda-a716fd79febd`, código
 `1840db4` en `claude/net-friendship-discord`. Rollback a la presentación anterior:
 `b50b2499-c5e4-4c14-8129-ef0bd3299737`.
