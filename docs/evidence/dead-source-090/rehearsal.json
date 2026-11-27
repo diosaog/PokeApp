@@ -1,0 +1,143 @@
+{
+  "result": "PASS",
+  "archive": "pre-release-20261127T154403Z.dump",
+  "archive_sha256": "a99509036876edc5552c7b8c4b1cba32aba519d3e5cb376d4ec1ec48f0808562",
+  "checks": [
+    {
+      "check": "backup restores into an isolated cluster with owners and grants",
+      "pass": true
+    },
+    {
+      "check": "restored rows identical to production: 131 tables (count + hash)",
+      "pass": true
+    },
+    {
+      "check": "restored catalog identical to production (objects, definitions, owners, ACLs)",
+      "pass": true
+    },
+    {
+      "check": "migration history restored: 090-090 not recorded",
+      "pass": true
+    },
+    {
+      "check": "116 API reads run on the restored copy (no privilege or missing-object error)",
+      "pass": true
+    },
+    {
+      "check": "090_dead_history_source_scope.sql still matches the bytes frozen at rehearsal start",
+      "pass": true
+    },
+    {
+      "check": "090_dead_history_source_scope.sql applies once as non-superuser postgres",
+      "pass": true
+    },
+    {
+      "check": "090 changes only four source-state fields of exactly the eligible histories",
+      "pass": true
+    },
+    {
+      "check": "discord_announcements rows identical apart from the new 078 columns",
+      "pass": true,
+      "detail": [
+        [
+          "16:2264e87f46be1131af710bc252a0944a"
+        ],
+        [
+          "16:2264e87f46be1131af710bc252a0944a"
+        ]
+      ]
+    },
+    {
+      "check": "109 existing tables keep byte-identical rows (seasons, saves, history, purchases, coins)",
+      "pass": true
+    },
+    {
+      "check": "116 API reads return identical results after 090-090",
+      "pass": true
+    },
+    {
+      "check": "no browser privilege removed from existing objects",
+      "pass": true
+    },
+    {
+      "check": "no new privilege for anon/authenticated (tables, views or functions)",
+      "pass": true
+    },
+    {
+      "check": "10 private operational tables exist and force RLS",
+      "pass": true,
+      "detail": [
+        "admin_incident_commands rls=true force=true",
+        "discord_announcements rls=true force=true",
+        "item_deliveries rls=true force=true",
+        "item_use_artifacts rls=true force=true",
+        "item_use_authorizations rls=true force=true",
+        "item_use_transfer_legs rls=true force=true",
+        "item_use_transfers rls=true force=true",
+        "item_use_verifications rls=true force=true",
+        "transfer_commit_permits rls=true force=true",
+        "transfer_provenance rls=true force=true"
+      ]
+    },
+    {
+      "check": "verifier role created without login, superuser or RLS bypass",
+      "pass": true
+    },
+    {
+      "check": "focused fixtures rolled back exactly",
+      "pass": true
+    },
+    {
+      "check": "upgraded copy equals a fresh 001-090 build (Supabase-shaped)",
+      "pass": true
+    },
+    {
+      "check": "pending migration bytes unchanged throughout the rehearsal",
+      "pass": true
+    }
+  ],
+  "pending": [
+    "090_dead_history_source_scope.sql"
+  ],
+  "pending_sha256": {
+    "090_dead_history_source_scope.sql": "0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe"
+  },
+  "phase090_dead_history_source_scope": [
+    "unrelated first-sight ambiguity outside Box 7 keeps two observed deaths and known NET",
+    "still blocked: ambiguous dead-box Pokemon",
+    "still blocked: living ambiguity with candidate entities",
+    "still blocked: partial dead box",
+    "still blocked: mismatched source hash",
+    "still blocked: dead-slot evidence mismatch",
+    "still blocked: living ambiguity colliding with dead history by pid",
+    "still blocked: living ambiguity colliding with dead history by encryption_constant",
+    "revision-source helper rejects a foreign trainer's revision",
+    "three consecutive identical dead sets recover via tracker once; counts, events, stats and frozen snapshot unchanged",
+    "recovery refuses a changed dead set",
+    "recovery compares exact entity/slot tuples, not just the dead-box count",
+    "recovery refuses changed dead evidence even with the same entity and occupied slot",
+    "recovery refuses a predecessor gap across otherwise identical sources",
+    "recovery refuses an old tracker anchor advanced past an omitted death and unrelated ambiguity",
+    "recovery refuses an old tracker anchor advanced past an omitted death and partial box",
+    "recovery refuses a changed capture stream",
+    "recovery checks every intermediate source, including incomplete boxes",
+    "recovery refuses a missing previously accepted anchor",
+    "changed-box reconciliation keeps priority over transient source recovery",
+    "temporary source errors never overwrite an earlier gap, changed-box or inconsistency blocker",
+    "recovery refuses a normal revival in the uncertain window",
+    "recovery refuses a correction/rearm token in the uncertain window",
+    "recovery refuses an audited resolution in the uncertain window",
+    "recovery refuses a recorded death/cycle after the anchor",
+    "source/recovery helpers stay inaccessible to browser roles"
+  ],
+  "phase090_dead_history_repair": {
+    "repaired_histories": 2,
+    "repaired_players": [
+      "5e9e8e81-a4b3-44b2-b745-90e5eee35f93",
+      "7776062a-df00-4b33-b907-24e6655f4eda"
+    ],
+    "problems": []
+  },
+  "python_focused_tests": 111,
+  "production_applied": false
+}

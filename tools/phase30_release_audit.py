@@ -53,8 +53,10 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # by mistake) was published as 20261119170753 after a fresh backup and
 # rehearsal, with owner authorization, while that J2 was open (accepted by
 # --open-matchday-ok: it was already open in the rehearsed backup).
+# 090 narrows death-history identity checks to the dead box, preserving
+# unrelated living Pokémon and repairing only falsely blocked histories.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 89]
-PENDING: list[Path] = []
+PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 90]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

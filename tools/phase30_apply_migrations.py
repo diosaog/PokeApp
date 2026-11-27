@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '090_dead_history_source_scope.sql': '0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe',
     '089_matchday_reset_opening.sql': '8794af0325c9877ac7a99f60f07664276e8070603e94b03034b2abba3d3c2de9',
     '088_revive_does_not_shield.sql': '0a2b371c903d1761e7b79b1206209fc48193978a1b3162e992f56b23efdeecd7',
     '087_retire_robbery_shield_voucher.sql': 'ed9eded5d9a760dd1bc9a3d74ba5a5e8d5968633bab3f27bd5930e7e2e853867',
@@ -160,6 +161,12 @@ def preflight(args) -> dict:
             problems.append("backup archive is missing or changed")
         if rehearsal.get("pending_sha256") != files:
             problems.append("pending migration bytes differ from this rehearsal")
+        if any(m.name.startswith("090_") for m in PENDING):
+            repaired = rehearsal.get("phase090_dead_history_repair")
+            if not isinstance(repaired, dict) or repaired.get("problems") != []:
+                problems.append("090 exact death-history repair verification did not pass")
+            if not rehearsal.get("phase090_dead_history_source_scope"):
+                problems.append("090 focused death-history regression checks did not run")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

@@ -1,4 +1,4 @@
-"""Phase 30: verified logical backup of production and a 054-064 rehearsal on it.
+"""Phase 30: verified logical backup and the pending migration rehearsal.
 
 ``capture``  opens ONE read-only REPEATABLE READ transaction on production,
              exports its snapshot, runs pg_dump on that snapshot and, in the same
@@ -8,7 +8,7 @@
              its short-lived platform login role); the password stays in memory.
 ``rehearse`` restores the dump into a disposable Supabase-shaped loopback
              cluster, proves the restore exact (rows and catalog), then applies
-             054-064 one by one as the non-superuser ``postgres`` role, as the
+             pending migrations one by one as non-superuser ``postgres``, as the
              platform would, and proves rows, reads, privileges and the final
              schema.
 
@@ -418,6 +418,15 @@ def rehearse(args) -> dict:
         before_088 = (rehearsal_088.rehearsal_rows(pg)
                       if any(m.name[:3] == "088" for m in PENDING) else None)
 
+        # 090 clears false source blockers only. Capture every history row so
+        # the verifier can allow exactly the eligible rows and four fields;
+        # deaths, evidence, certificates and ledgers remain byte-identical.
+        before_090 = None
+        if any(m.name[:3] == "090" for m in PENDING):
+            from tools import validate_phase090_dead_history as rehearsal_090
+
+            before_090 = rehearsal_090.rehearsal_rows(pg)
+
         report["applied"] = {}
         # Production's supautils.policy_grants lets postgres manage policies on
         # storage.objects (read from pg_settings). Vanilla PostgreSQL has no
@@ -544,6 +553,8 @@ def rehearse(args) -> dict:
                 report["phase089_restored_matchday"] = validate_reset_restored(pg)
                 ok(not report["phase089_restored_matchday"].startswith("FAIL"),
                    "089 resets and reopens the restored current matchday (rolled back)")
+            if migration.name.startswith("090_"):
+                report["phase090_dead_history_source_scope"] = rehearsal_090.validate(pg)
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -558,6 +569,13 @@ def rehearse(args) -> dict:
             ok(not unshield["problems"],
                "088 only turns revive-only BLINDADO flags off", unshield["problems"])
 
+        if before_090 is not None:
+            repaired = rehearsal_090.verify_rehearsal(pg, before_090)
+            report["phase090_dead_history_repair"] = repaired
+            ok(not repaired["problems"],
+               "090 changes only four source-state fields of exactly the eligible histories",
+               repaired["problems"])
+
         rows_after = local_fingerprints(pg, public_tables)
         reranked = bool(report.get("phase086_rerank", {}).get("reranked"))
         retired = bool(report.get("phase086_rerank", {}).get("retired_vouchers"))
@@ -566,6 +584,10 @@ def rehearse(args) -> dict:
             expected_086.add("public.purchases")
         if report.get("phase088_revive_shield", {}).get("unshielded_revived"):
             expected_086.add("public.pokemon_entity_flags")
+        if report.get("phase090_dead_history_repair", {}).get("repaired_histories"):
+            # The exact row/column verifier above must pass before allowing
+            # this table's whole-row fingerprint to differ.
+            expected_086.add("public.league_death_history")
         if reranked:
             # New «Jornada corregida» rows are verified above; old rows must not move.
             outbox_sql += (" where t.id::text not in (select x.id::text from public.discord_announcements x"
