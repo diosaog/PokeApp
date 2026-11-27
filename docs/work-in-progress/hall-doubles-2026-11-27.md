@@ -5,6 +5,7 @@ Publicado el 2026-11-27 por petición del propietario («publicalo»).
 - Web: `https://pokeapp-web.pokeapp-v2.workers.dev`.
 - Versión Cloudflare: `b50b2499-c5e4-4c14-8129-ef0bd3299737`.
 - Versión anterior para rollback: `09ef2e39-2554-4907-8b12-8704953e2d7e`.
+- Código: `c08afae`, subido a `claude/net-friendship-discord`.
 - Solo frontend y activos; publicación mediante `npm run deploy` del build de producción verificado.
 
 La tarjeta conjunta «Copa de dobles» aparece debajo de las Leyendas individuales,
@@ -28,4 +29,12 @@ compilación de producción y formato correctos. Capturas revisadas en 1440,
 Verificación pública: HTTP 200 y SHA-256 idéntico al build local para el HTML,
 configuración, JS principal, CSS, módulo del Hall, retrato de Aaron y Florges
 Gen7. Navegación directa a `/hall` y feed estable del Launcher accesibles.
-Estas comprobaciones públicas no simulan ni acreditan un inicio de sesión real.
+
+Comprobación posterior en Edge contra la web y API reales: sesión existente
+del Launcher, sin renovar ni modificar sus credenciales, y solo lecturas de API.
+`/v1/me`, temporadas, entrenadores, resumen de avisos y Hall devolvieron 200.
+La tarjeta conjunta cargó sus dos retratos y seis Pokémon en 1440 y 390 px,
+sin desbordamiento ni errores; 36 sprites en todo el Hall. No se interceptaron
+respuestas de API ni se realizaron escrituras de negocio. Capturas públicas:
+`public-hall-doubles-1440.png` y `public-hall-doubles-390.png` en la carpeta
+de evidencia. Cloudflare confirma la versión nueva al 100 %.
