@@ -10,7 +10,12 @@ import { catalogId } from "../pokemon/localization";
 
 /** Visual theme of a title, from the colours of its game. */
 export type LegendTheme =
-  "anil" | "rojo-fuego" | "copa-rojo-fuego" | "rubi-omega" | "platino";
+  | "anil"
+  | "rojo-fuego"
+  | "copa-rojo-fuego"
+  | "rubi-omega"
+  | "platino"
+  | "copa-dobles";
 
 export type LegendPokemon = {
   /** Species, by its Spanish or English name (resolved by the catalog). */
@@ -34,6 +39,15 @@ export type LegendTitle = {
 };
 
 export type Legend = { trainer: string; titles: LegendTitle[] };
+
+export type DoublesLegendMember = {
+  trainer: string;
+  team: [LegendPokemon, LegendPokemon, LegendPokemon];
+};
+
+export type DoublesLegend = Omit<LegendTitle, "team" | "kind"> & {
+  members: [DoublesLegendMember, DoublesLegendMember];
+};
 
 export const legends: Legend[] = [
   {
@@ -127,6 +141,35 @@ export const legends: Legend[] = [
           },
           { species: "Charizard", item: "Choice Specs" },
           { species: "Blissey", item: "Leftovers" },
+        ],
+      },
+    ],
+  },
+];
+
+// Shared titles have their own joint card below the individual champions.
+// Each member brings three Pokémon; the win belongs to the pair.
+export const doublesLegends: DoublesLegend[] = [
+  {
+    id: "aaron-miguel-copa-dobles",
+    series: "Copa",
+    game: "Dobles",
+    theme: "copa-dobles",
+    members: [
+      {
+        trainer: "Aaron",
+        team: [
+          { species: "Gengar" },
+          { species: "Ampharos" },
+          { species: "Togekiss" },
+        ],
+      },
+      {
+        trainer: "Miguel",
+        team: [
+          { species: "Rotom", form: 2, label: "Rotom Lavado" },
+          { species: "Deoxys", form: 1, label: "Deoxys (forma Ataque)" },
+          { species: "Salamence" },
         ],
       },
     ],

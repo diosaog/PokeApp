@@ -76,18 +76,20 @@ it.each([
     `/visuals/v1/pokemon/${file}.png`,
   );
 });
-it("never substitutes base art for an unknown form or masks a load failure as unknown data", () => {
+it("uses common species art for an unmapped form and when alternate art fails", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const view = render(<PokemonSprite species="Keldeo" form={255} />);
-  expect(
-    screen.getByLabelText("Imagen de esta forma no disponible"),
-  ).toBeVisible();
+  expect(screen.getByAltText("Keldeo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/647.png",
+  );
   expect(warn).not.toHaveBeenCalled();
   view.rerender(<PokemonSprite species="Keldeo" form={1} />);
   fireEvent.error(screen.getByAltText("Keldeo"));
-  expect(
-    screen.getByRole("img", { name: "No se pudo cargar la imagen de Keldeo" }),
-  ).toBeVisible();
+  expect(screen.getByAltText("Keldeo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/647.png",
+  );
   expect(warn).toHaveBeenCalledWith(
     "pokemon_sprite_load_failed",
     "/visuals/v1/pokemon/647-form-1.png",
@@ -96,6 +98,43 @@ it("never substitutes base art for an unknown form or masks a load failure as un
   expect(screen.getByAltText("Keldeo")).toHaveAttribute(
     "src",
     "/visuals/v1/pokemon/647.png",
+  );
+  fireEvent.error(screen.getByAltText("Keldeo"));
+  expect(
+    screen.getByRole("img", { name: "No se pudo cargar la imagen de Keldeo" }),
+  ).toBeVisible();
+});
+it.each([null, 6, 7])(
+  "shows Florges' common flower for every unmapped colour in generation %s",
+  (generation) => {
+    render(
+      <SpriteGeneration value={generation}>
+        {[0, 1, 2, 3, 4].map((form) => (
+          <PokemonSprite key={form} species="Florges" form={form} />
+        ))}
+      </SpriteGeneration>,
+    );
+    for (const image of screen.getAllByAltText("Florges"))
+      expect(image).toHaveAttribute(
+        "src",
+        `/visuals/v1/${generation ? `gen${generation}` : "pokemon"}/671.png`,
+      );
+    expect(
+      screen.queryByLabelText("Imagen de esta forma no disponible"),
+    ).toBeNull();
+  },
+);
+it("falls back from unavailable generation art to the common local asset", () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  render(
+    <SpriteGeneration value={6}>
+      <PokemonSprite species="Florges" form={4} />
+    </SpriteGeneration>,
+  );
+  fireEvent.error(screen.getByAltText("Florges"));
+  expect(screen.getByAltText("Florges")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/671.png",
   );
 });
 it.each(["Y", "UM", null])(
@@ -132,13 +171,13 @@ it.each(["Y", "UM", null])(
   },
 );
 it.each(["Pumpkaboo", "Gourgeist"])(
-  "keeps an invalid size of %s unresolved",
+  "shows the common art for an unmapped size of %s",
   (species) => {
     render(<PokemonSprite species={species} form={255} />);
-    expect(
-      screen.getByLabelText("Imagen de esta forma no disponible"),
-    ).toBeVisible();
-    expect(screen.queryByAltText(species)).not.toBeInTheDocument();
+    expect(screen.getByAltText(species)).toHaveAttribute(
+      "src",
+      `/visuals/v1/pokemon/${catalogId("species", species)}.png`,
+    );
   },
 );
 it("loads the explicitly versioned local reference only on move interaction", async () => {

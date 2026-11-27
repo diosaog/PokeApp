@@ -33,11 +33,44 @@ for (const [label, width, height] of [
     });
     await openHall(page);
     const cards = page.locator(".legend-card");
-    await expect(cards).toHaveCount(5);
-    await expect(page.locator(".legend-team .pokemon-sprite")).toHaveCount(30);
+    await expect(cards).toHaveCount(6);
+    await expect(page.locator(".legend-team .pokemon-sprite")).toHaveCount(36);
     await expect(page.locator(".legend-team .unresolved")).toHaveCount(0);
     // Every card scrolled into view starts its own animations, forms too.
-    for (let i = 0; i < 5; i++) await cards.nth(i).scrollIntoViewIfNeeded();
+    for (const card of await cards.all()) await card.scrollIntoViewIfNeeded();
+    const duo = page.getByRole("article", {
+      name: "Aaron y Miguel, campeones de la Copa de dobles",
+    });
+    await expect(cards.last()).toBeVisible();
+    await expect(duo.locator(".legend-duo-member")).toHaveCount(2);
+    await expect(duo.getByAltText("Retrato de Aaron")).toBeVisible();
+    await expect(duo.getByAltText("Retrato de Miguel")).toBeVisible();
+    // Each trainer keeps their own trio, with all six sprites actually loaded.
+    for (const [trainer, species] of [
+      ["Aaron", ["Gengar", "Ampharos", "Togekiss"]],
+      ["Miguel", ["Rotom", "Deoxys", "Salamence"]],
+    ] as const) {
+      const team = duo.getByRole("list", {
+        name: `Equipo campeón de ${trainer}`,
+      });
+      await expect(team.getByRole("img")).toHaveCount(3);
+      for (const name of species)
+        await expect(team.getByAltText(name)).toBeVisible();
+    }
+    await expect
+      .poll(() =>
+        duo
+          .locator("img")
+          .evaluateAll((images) =>
+            images.every(
+              (img) =>
+                img instanceof HTMLImageElement &&
+                img.complete &&
+                img.naturalWidth > 0,
+            ),
+          ),
+      )
+      .toBe(true);
     await expect
       .poll(() => gifs.filter((g) => g.includes("/forms/")).sort())
       .toEqual(
@@ -78,6 +111,7 @@ for (const [label, width, height] of [
       await page
         .locator(".legends")
         .screenshot({ path: `${shots}/hall-legends-${width}.png` });
+      await duo.screenshot({ path: `${shots}/hall-doubles-${width}.png` });
     }
   });
 }

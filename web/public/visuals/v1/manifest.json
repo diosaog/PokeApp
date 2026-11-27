@@ -17126,9 +17126,9 @@
     },
     "trainers/AARON.png": {
       "source": "assets/trainers/AARON.png",
-      "source_sha256": "7d959ae9353a02d3707dbeefe68f0af43e35d3ff8b479e8a9b16121d90ce947c",
-      "sha256": "643ac89572093a4c907c1af802b3d354453c64d545dc3f1be1ce689046064511",
-      "bytes": 68,
+      "source_sha256": "b9d28b33e4de725a20b4540c563e61189ab61ca03e18d6d15e898e17046c03fb",
+      "sha256": "0ff64a8504db39c6d47eac17804ac38599addc4bd073155f099c3c6193dbd489",
+      "bytes": 102331,
       "transform": "thumbnail only; original preserved"
     },
     "trainers/ANTO.png": {

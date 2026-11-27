@@ -1,0 +1,31 @@
+# Hall de la Fama: Copa de dobles, retrato y formas
+
+Publicado el 2026-11-27 por petición del propietario («publicalo»).
+
+- Web: `https://pokeapp-web.pokeapp-v2.workers.dev`.
+- Versión Cloudflare: `b50b2499-c5e4-4c14-8129-ef0bd3299737`.
+- Versión anterior para rollback: `09ef2e39-2554-4907-8b12-8704953e2d7e`.
+- Solo frontend y activos; publicación mediante `npm run deploy` del build de producción verificado.
+
+La tarjeta conjunta «Copa de dobles» aparece debajo de las Leyendas individuales,
+con el mismo estilo y los dos retratos. El propietario confirmó los equipos:
+Aaron con Gengar, Ampharos y Togekiss; Miguel con Rotom, Deoxys y Salamence.
+No indicó el juego de la copa. Los Pokémon mantienen las animaciones existentes.
+
+El retrato de Aaron es el adjunto del propietario, conservado en
+`assets/trainers/AARON.png` y reducido por el pipeline habitual a 267 × 400 para
+la web. La URL lleva `?v=0ff64a85` para renovar la caché.
+
+Cuando una forma no tiene imagen, `PokemonSprite` usa la especie base. Si un
+activo falla, intenta el arte local alternativo antes de mostrar un error.
+Esto cubre los colores de Florges y otras formas sin imagen propia; las formas
+que ya tienen arte verificado se conservan.
+
+Verificación previa: 419 pruebas unitarias, 7 pruebas Playwright locales,
+compilación de producción y formato correctos. Capturas revisadas en 1440,
+1280 y 390 px: `docs/evidence/hall-doubles-2026-11-27/`.
+
+Verificación pública: HTTP 200 y SHA-256 idéntico al build local para el HTML,
+configuración, JS principal, CSS, módulo del Hall, retrato de Aaron y Florges
+Gen7. Navegación directa a `/hall` y feed estable del Launcher accesibles.
+Estas comprobaciones públicas no simulan ni acreditan un inicio de sesión real.

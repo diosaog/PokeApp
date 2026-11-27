@@ -126,7 +126,10 @@ export function TrainerPhoto({
     <div className="trainer-photo">
       {uploaded || portrait ? (
         <img
-          src={uploaded || `${base}/trainers/${portrait}.png`}
+          src={
+            uploaded ||
+            `${base}/trainers/${portrait}.png${portrait === "AARON" ? "?v=0ff64a85" : ""}`
+          }
           alt={`Retrato de ${name}`}
           loading="lazy"
           onError={() => {
@@ -155,17 +158,27 @@ export function PokemonSprite({
 }) {
   const id = catalogId("species", species);
   const generation = useContext(SpriteGeneration);
-  // Only explicitly mapped forms use alternate art; an unknown form is never
-  // silently shown as the base form. All asset paths are local catalog entries.
+  // Prefer a verified form, but always keep the common species art available.
+  // Cosmetic forms such as Florges' flower colours need no separate asset.
   const variant = form
     ? (formSprites as Record<string, string>)[`${id}:${form}`]
-    : id;
+    : undefined;
   const ownSet = generation ? generationSets[`gen${generation}`] : undefined;
-  const still = variant
-    ? ownSet?.has(String(variant))
-      ? `${base}/gen${generation}/${variant}.png`
-      : `${base}/pokemon/${variant}.png`
-    : null;
+  const [failed, setFailed] = useState<string[]>([]);
+  const candidates = (id ? [variant, id] : []).flatMap((file) => {
+    if (!file) return [];
+    const spriteForm = file === variant ? form : null;
+    return [
+      ...(ownSet?.has(String(file))
+        ? [{ path: `${base}/gen${generation}/${file}.png`, form: spriteForm }]
+        : []),
+      { path: `${base}/pokemon/${file}.png`, form: spriteForm },
+    ];
+  });
+  const asset = candidates.find(
+    (candidate) => !failed.includes(candidate.path),
+  );
+  const still = asset?.path ?? null;
   // Authentic animations only where a screen asks for them. An alternate
   // form never animates as another: it moves only with its own verified clip
   // (a few battle models, e.g. the Hall de la Fama's Deoxys Attack). A Gen6/7
@@ -173,10 +186,10 @@ export function PokemonSprite({
   // Gen7 stills come from); screens without a game keep the Black/White ones
   // of their Black/White stills. Shiny clips where verified. On demand.
   const animation =
-    !animated || !id
+    !animated || !id || !asset
       ? null
-      : form
-        ? ownSet && !shiny && variant && formModels.has(`${id}:${form}`)
+      : asset.form
+        ? ownSet && !shiny && variant && formModels.has(`${id}:${asset.form}`)
           ? `/visuals/animated/v2/forms/${variant}.gif`
           : null
         : ownSet
@@ -188,14 +201,12 @@ export function PokemonSprite({
             : null;
   const ref = useRef<HTMLImageElement>(null);
   const [moving, setMoving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
   const [failedAnimation, setFailedAnimation] = useState<string | null>(null);
   const reduced = useReducedMotion();
   useEffect(() => {
     setMoving(false);
     if (
       !animation ||
-      failed === still ||
       !ref.current ||
       typeof IntersectionObserver === "undefined" ||
       typeof window.matchMedia !== "function"
@@ -213,7 +224,7 @@ export function PokemonSprite({
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
     };
-  }, [animation, reduced, still, failed]);
+  }, [animation, reduced, still]);
   // Keep the still image on screen until the animation has downloaded, so a
   // Pokémon never blinks out while its GIF arrives.
   const [loadedAnimation, setLoadedAnimation] = useState<string | null>(null);
@@ -238,7 +249,7 @@ export function PokemonSprite({
     !!animation &&
     failedAnimation !== animation &&
     loadedAnimation === animation;
-  return still && failed !== still ? (
+  return still ? (
     <img
       ref={ref}
       key={still}
@@ -253,11 +264,11 @@ export function PokemonSprite({
         if (animate) setFailedAnimation(animation);
         else {
           console.warn("pokemon_sprite_load_failed", still);
-          setFailed(still);
+          setFailed((previous) => [...previous, still]);
         }
       }}
     />
-  ) : still ? (
+  ) : candidates.length ? (
     <ImageOff
       className="pokemon-sprite unresolved"
       role="img"

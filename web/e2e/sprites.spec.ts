@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixture, login, navigate, pokemon } from "./fixtures";
+import { fixture, login, pokemon, tid } from "./fixtures";
 
 // Reproduce the observed legacy prefix and public species/form/level only.
 // Authentication/PC responses are synthetic; sprite requests are real assets.
@@ -38,13 +38,14 @@ async function pcFixture(page: Page) {
             make(722),
             make(807),
             make(647, 255),
+            make(671, 4),
           ].map((p, i) => ({ location: `Caja 1 · ${i + 1}`, pokemon: p })),
         ],
       },
     }),
   );
   await login(page);
-  await navigate(page, "Mi PC");
+  await page.goto(`/entrenadores/${tid}`);
   return commands;
 }
 
@@ -77,6 +78,8 @@ for (const width of [1440, 390]) {
       "6-form-2",
       "722",
       "807",
+      "647",
+      "671",
     ]) {
       const image = page.locator(`.box-slots img[src$='/${file}.png']`);
       await image.scrollIntoViewIfNeeded();
@@ -88,9 +91,7 @@ for (const width of [1440, 390]) {
         )
         .toBe(true);
     }
-    await expect(
-      page.getByLabel("Imagen de esta forma no disponible"),
-    ).toBeVisible();
+    await expect(page.locator(".box-slots .unresolved")).toHaveCount(0);
     expect(await page.locator(".box-slots img[src$='.gif']").count()).toBe(0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator(".party-panel").scrollIntoViewIfNeeded();
@@ -122,7 +123,9 @@ for (const width of [1440, 390]) {
       ),
     ).toBe(true);
     expect(errors).toEqual([]);
-    expect(commands).toEqual([]);
+    expect(
+      commands.filter(({ path }) => !path.startsWith("/v1/auth/")),
+    ).toEqual([]);
   });
 }
 
@@ -136,6 +139,7 @@ test("missing animation retains the genuine static sprite", async ({
     response.url().endsWith("/visuals/animated/v1/647.gif"),
   );
   await pcFixture(page);
+  await page.locator(".party-panel").scrollIntoViewIfNeeded();
   expect((await failedAnimation).status()).toBe(404);
   const image = page
     .locator(".party-panel")
@@ -149,7 +153,7 @@ test("missing animation retains the genuine static sprite", async ({
   await expect(page.locator(".party-panel .unresolved")).toHaveCount(0);
 });
 
-test("asset failure remains distinct from an unmapped form", async ({
+test("asset failure is reported after common art fallbacks are exhausted", async ({
   page,
 }) => {
   const warnings: string[] = [];
@@ -164,9 +168,8 @@ test("asset failure remains distinct from an unmapped form", async ({
   await expect(
     page.getByRole("img", { name: "No se pudo cargar la imagen de Bagon" }),
   ).toBeVisible();
-  await expect(
-    page.getByLabel("Imagen de esta forma no disponible"),
-  ).toBeAttached();
+  await expect(page.locator(".box-slots img[src$='/647.png']")).toBeAttached();
+  await expect(page.locator(".box-slots .unresolved")).toHaveCount(0);
   expect(warnings.some((w) => w.includes("pokemon_sprite_load_failed"))).toBe(
     true,
   );

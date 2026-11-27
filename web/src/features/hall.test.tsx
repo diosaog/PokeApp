@@ -103,8 +103,9 @@ it("2026-11-18: Leyendas shows each past champion's portrait and moving team, no
     "Samu, campeón de la Copa Rojo Fuego",
     "Miguel, campeón de Pokémon Rubí Omega",
     "Miguel, campeón de Pokémon Platino",
+    "Aaron y Miguel, campeones de la Copa de dobles",
   ]);
-  for (const card of cards)
+  for (const card of cards.slice(0, 5))
     expect(within(card).getAllByRole("img")).toHaveLength(6); // the team only
   // Every Pokémon resolves to real art; alternate forms keep their own.
   expect(
@@ -131,4 +132,34 @@ it("2026-11-18: Leyendas shows each past champion's portrait and moving team, no
   expect(
     screen.queryByText(/Close Combat|Focus Sash|Cameruptite|Choice Band/),
   ).toBeNull();
+});
+
+it("shows the doubles champions together at the bottom, each with their own three Pokémon", () => {
+  render(
+    <MemoryRouter>
+      <HallPage />
+    </MemoryRouter>,
+  );
+  const duo = screen.getByRole("article", {
+    name: "Aaron y Miguel, campeones de la Copa de dobles",
+  });
+  expect(screen.getAllByRole("article").at(-1)).toBe(duo);
+  expect(within(duo).getByAltText("Retrato de Aaron")).toHaveAttribute(
+    "src",
+    expect.stringContaining("/visuals/v1/trainers/AARON.png"),
+  );
+  expect(within(duo).getByAltText("Retrato de Miguel")).toBeVisible();
+  for (const [trainer, species] of [
+    ["Aaron", ["Gengar", "Ampharos", "Togekiss"]],
+    ["Miguel", ["Rotom", "Deoxys", "Salamence"]],
+  ] as const) {
+    const team = within(duo).getByRole("list", {
+      name: `Equipo campeón de ${trainer}`,
+    });
+    expect(
+      within(team)
+        .getAllByRole("img")
+        .map((img) => img.getAttribute("alt")),
+    ).toEqual(species);
+  }
 });
