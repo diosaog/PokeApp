@@ -36,17 +36,28 @@ export type LegendTitle = {
   kind: "liga" | "copa";
   theme: LegendTheme;
   team: LegendPokemon[];
+  /** Partner in a shared doubles title, counted in each winner's showcase. */
+  partner?: string;
 };
 
 export type Legend = { trainer: string; titles: LegendTitle[] };
 
-export type DoublesLegendMember = {
-  trainer: string;
-  team: [LegendPokemon, LegendPokemon, LegendPokemon];
-};
-
-export type DoublesLegend = Omit<LegendTitle, "team" | "kind"> & {
-  members: [DoublesLegendMember, DoublesLegendMember];
+// The same shared victory counts for both winners. Each showcase displays
+// the full six-Pokémon team, including the partner's three Pokémon.
+const doublesCup: LegendTitle = {
+  id: "aaron-miguel-copa-dobles",
+  series: "Copa",
+  game: "Dobles",
+  kind: "copa",
+  theme: "copa-dobles",
+  team: [
+    { species: "Salamence" },
+    { species: "Gengar" },
+    { species: "Rotom", form: 2, label: "Rotom Lavado" },
+    { species: "Deoxys", form: 1, label: "Deoxys (forma Ataque)" },
+    { species: "Ampharos" },
+    { species: "Togekiss" },
+  ],
 };
 
 export const legends: Legend[] = [
@@ -143,36 +154,12 @@ export const legends: Legend[] = [
           { species: "Blissey", item: "Leftovers" },
         ],
       },
+      { ...doublesCup, partner: "Aaron" },
     ],
   },
-];
-
-// Shared titles have their own joint card below the individual champions.
-// Each member brings three Pokémon; the win belongs to the pair.
-export const doublesLegends: DoublesLegend[] = [
   {
-    id: "aaron-miguel-copa-dobles",
-    series: "Copa",
-    game: "Dobles",
-    theme: "copa-dobles",
-    members: [
-      {
-        trainer: "Aaron",
-        team: [
-          { species: "Gengar" },
-          { species: "Ampharos" },
-          { species: "Togekiss" },
-        ],
-      },
-      {
-        trainer: "Miguel",
-        team: [
-          { species: "Rotom", form: 2, label: "Rotom Lavado" },
-          { species: "Deoxys", form: 1, label: "Deoxys (forma Ataque)" },
-          { species: "Salamence" },
-        ],
-      },
-    ],
+    trainer: "Aaron",
+    titles: [{ ...doublesCup, partner: "Miguel" }],
   },
 ];
 

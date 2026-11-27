@@ -6,12 +6,7 @@ import {
   SpriteGeneration,
   TrainerPhoto,
 } from "../pokemon/presentation";
-import {
-  doublesLegends,
-  legendSprite,
-  legends,
-  type LegendPokemon,
-} from "./hall-legends";
+import { legendSprite, legends, type LegendPokemon } from "./hall-legends";
 
 const titles = (n: number) => (n === 1 ? "1 título" : `${n} títulos`);
 
@@ -104,6 +99,11 @@ export function HallLegends() {
                       <small>{title.series}</small>
                       {title.game}
                     </h4>
+                    {title.partner && (
+                      <span className="legend-partner">
+                        En pareja con {title.partner}
+                      </span>
+                    )}
                     <LegendTeam trainer={legend.trainer} team={title.team} />
                   </article>
                 ))}
@@ -111,45 +111,6 @@ export function HallLegends() {
             </li>
           ))}
         </ol>
-        {doublesLegends.map((title) => (
-          <article
-            key={title.id}
-            className={`legend-card legend-duo legend-${title.theme}`}
-            aria-label={`${title.members.map((m) => m.trainer).join(" y ")}, campeones de la ${title.series} de ${title.game.toLowerCase()}`}
-          >
-            <header className="legend-duo-heading">
-              <div>
-                <span className="legend-kind">Campeones en pareja</span>
-                <h3 className="legend-game">
-                  <small>{title.series}</small>
-                  {title.game}
-                </h3>
-              </div>
-              <span className="legend-duo-trophy" aria-hidden="true">
-                <Trophy />
-              </span>
-            </header>
-            <div className="legend-duo-members">
-              {title.members.map((member) => (
-                <div className="legend-duo-member" key={member.trainer}>
-                  <div className="legend-duo-champion">
-                    <div className="legend-portrait">
-                      <TrainerPhoto name={member.trainer} />
-                      <span className="legend-medal" aria-hidden="true">
-                        <Crown />
-                      </span>
-                    </div>
-                    <div className="legend-champion-text">
-                      <h4>{member.trainer}</h4>
-                      <span>Campeón de dobles</span>
-                    </div>
-                  </div>
-                  <LegendTeam trainer={member.trainer} team={member.team} />
-                </div>
-              ))}
-            </div>
-          </article>
-        ))}
       </SpriteGeneration>
     </section>
   );

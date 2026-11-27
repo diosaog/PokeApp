@@ -1,5 +1,18 @@
 # Hall de la Fama: Copa de dobles, retrato y formas
 
+Actualización del mismo día, por preferencia posterior del propietario: cada
+entrenador tiene su propio apartado. La Copa Dobles suma un título tanto a
+Miguel (3 en total) como a Aaron (1 en total), y en ambos apartados muestra el
+equipo completo: Salamence, Gengar, Rotom, Deoxys, Ampharos y Togekiss. La tarjeta
+indica el compañero. No queda una tarjeta conjunta aparte. Los títulos comparten
+la misma definición del equipo, para conservar los seis Pokémon en ambos.
+
+Comprobaciones de esta reorganización: 7 pruebas unitarias del Hall, 3 pruebas
+Playwright (1440/1280/390), compilación de producción y formato correctos.
+Capturas revisadas: `docs/evidence/hall-individual-doubles-2026-11-27/`.
+
+## Publicación inicial
+
 Publicado el 2026-11-27 por petición del propietario («publicalo»).
 
 - Web: `https://pokeapp-web.pokeapp-v2.workers.dev`.

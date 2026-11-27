@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { doublesLegends, legendSprite, legends } from "./hall-legends";
+import { legendSprite, legends } from "./hall-legends";
 import { catalogId } from "../pokemon/localization";
 import formSprites from "../pokemon/visual-forms.json";
 
@@ -33,14 +33,9 @@ it("another species' stone, any other item or a Mega without art change nothing"
 });
 
 it("every legend resolves to known art: species, forms and held items", () => {
-  const teams = [
-    ...legends.flatMap((legend) => legend.titles.map((title) => title.team)),
-    ...doublesLegends.flatMap((title) => {
-      expect(title.members).toHaveLength(2);
-      for (const member of title.members) expect(member.team).toHaveLength(3);
-      return [title.members.flatMap((member) => member.team)];
-    }),
-  ];
+  const teams = legends.flatMap((legend) =>
+    legend.titles.map((title) => title.team),
+  );
   for (const team of teams) {
     expect(team).toHaveLength(6);
     for (const listed of team) {
@@ -52,5 +47,25 @@ it("every legend resolves to known art: species, forms and held items", () => {
       if (listed.item)
         expect(catalogId("item", listed.item), listed.item).not.toBeNull();
     }
+  }
+});
+
+it("records the doubles cup for both partners with the same complete six-Pokémon team", () => {
+  for (const [trainer, partner, count] of [
+    ["Miguel", "Aaron", 3],
+    ["Aaron", "Miguel", 1],
+  ] as const) {
+    const legend = legends.find((entry) => entry.trainer === trainer)!;
+    expect(legend.titles).toHaveLength(count);
+    const cup = legend.titles.find((title) => title.partner === partner)!;
+    expect(cup).toMatchObject({ series: "Copa", game: "Dobles", kind: "copa" });
+    expect(cup.team).toEqual([
+      { species: "Salamence" },
+      { species: "Gengar" },
+      { species: "Rotom", form: 2, label: "Rotom Lavado" },
+      { species: "Deoxys", form: 1, label: "Deoxys (forma Ataque)" },
+      { species: "Ampharos" },
+      { species: "Togekiss" },
+    ]);
   }
 });

@@ -147,8 +147,7 @@
   justify-items: center;
   gap: 2px;
 }
-.legend-champion-text h3,
-.legend-champion-text h4 {
+.legend-champion-text h3 {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: var(--weight-heavy);
@@ -175,7 +174,7 @@
 /* ---------- Titles: one card per game ---------- */
 .legend-titles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
   gap: var(--space-4);
   min-width: 0;
 }
@@ -231,6 +230,11 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--game) 75%, var(--c-text));
+}
+.legend-partner {
+  margin-top: var(--space-2);
+  color: var(--c-text-soft);
+  font-size: var(--text-xs);
 }
 .legend-game {
   margin: 0;
@@ -297,66 +301,6 @@
   aspect-ratio: 1;
 }
 
-/* ---------- Doubles: one trophy, two trainers and their own trios ---------- */
-.legend-duo {
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-.legend-duo-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.legend-duo-heading .legend-game {
-  margin-top: var(--space-2);
-}
-.legend-duo-trophy {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--gold-gradient);
-  color: var(--c-ink);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--c-gold) 22%, transparent);
-}
-.legend-duo-trophy svg {
-  width: 32px;
-  height: 32px;
-}
-.legend-duo-members {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-}
-.legend-duo-member {
-  min-width: 0;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--game) 24%, var(--c-line));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--c-bg-1) 60%, transparent);
-}
-.legend-duo-champion {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-4);
-  text-align: left;
-}
-.legend-duo-champion .legend-portrait .trainer-photo {
-  height: 128px;
-}
-.legend-duo-champion .legend-champion-text {
-  justify-items: start;
-}
-.legend-duo-member .legend-team {
-  margin-top: 0;
-}
-
 @keyframes legend-step {
   from {
     opacity: 0;
@@ -398,16 +342,6 @@
   }
   .legend-champion-text {
     justify-items: start;
-  }
-  .legend-duo {
-    padding: var(--space-4);
-  }
-  .legend-duo-members {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-  .legend-duo-champion {
-    grid-template-columns: 96px minmax(0, 1fr);
   }
 }
 @media (max-width: 400px) {

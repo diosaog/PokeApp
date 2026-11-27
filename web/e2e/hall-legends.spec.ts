@@ -33,44 +33,62 @@ for (const [label, width, height] of [
     });
     await openHall(page);
     const cards = page.locator(".legend-card");
-    await expect(cards).toHaveCount(6);
-    await expect(page.locator(".legend-team .pokemon-sprite")).toHaveCount(36);
+    await expect(cards).toHaveCount(7);
+    await expect(page.locator(".legend-team .pokemon-sprite")).toHaveCount(42);
     await expect(page.locator(".legend-team .unresolved")).toHaveCount(0);
     // Every card scrolled into view starts its own animations, forms too.
     for (const card of await cards.all()) await card.scrollIntoViewIfNeeded();
-    const duo = page.getByRole("article", {
-      name: "Aaron y Miguel, campeones de la Copa de dobles",
-    });
-    await expect(cards.last()).toBeVisible();
-    await expect(duo.locator(".legend-duo-member")).toHaveCount(2);
-    await expect(duo.getByAltText("Retrato de Aaron")).toBeVisible();
-    await expect(duo.getByAltText("Retrato de Miguel")).toBeVisible();
-    // Each trainer keeps their own trio, with all six sprites actually loaded.
-    for (const [trainer, species] of [
-      ["Aaron", ["Gengar", "Ampharos", "Togekiss"]],
-      ["Miguel", ["Rotom", "Deoxys", "Salamence"]],
+    // Both partners count the title and keep the full winning team in their
+    // own showcase, with all six sprites actually loaded.
+    for (const [trainer, partner, count] of [
+      ["Miguel", "Aaron", "3 títulos"],
+      ["Aaron", "Miguel", "1 título"],
     ] as const) {
-      const team = duo.getByRole("list", {
+      const showcase = page.getByRole("listitem", {
+        name: `${trainer}, ${count}`,
+      });
+      const cup = showcase.getByRole("article", {
+        name: `${trainer}, campeón de la Copa Dobles`,
+      });
+      await cup.scrollIntoViewIfNeeded();
+      await expect(cup.getByText(`En pareja con ${partner}`)).toBeVisible();
+      const team = cup.getByRole("list", {
         name: `Equipo campeón de ${trainer}`,
       });
-      await expect(team.getByRole("img")).toHaveCount(3);
-      for (const name of species)
-        await expect(team.getByAltText(name)).toBeVisible();
-    }
-    await expect
-      .poll(() =>
-        duo
-          .locator("img")
+      await expect(team.getByRole("img")).toHaveCount(6);
+      expect(
+        await team
+          .getByRole("img")
           .evaluateAll((images) =>
-            images.every(
-              (img) =>
-                img instanceof HTMLImageElement &&
-                img.complete &&
-                img.naturalWidth > 0,
-            ),
+            images.map((img) => img.getAttribute("alt")),
           ),
-      )
-      .toBe(true);
+      ).toEqual([
+        "Salamence",
+        "Gengar",
+        "Rotom",
+        "Deoxys",
+        "Ampharos",
+        "Togekiss",
+      ]);
+      await expect
+        .poll(() =>
+          team
+            .locator("img")
+            .evaluateAll((images) =>
+              images.every(
+                (img) =>
+                  img instanceof HTMLImageElement &&
+                  img.complete &&
+                  img.naturalWidth > 0,
+              ),
+            ),
+        )
+        .toBe(true);
+    }
+    await expect(page.getByAltText("Retrato de Aaron")).toHaveAttribute(
+      "src",
+      "/visuals/v1/trainers/AARON.png?v=0ff64a85",
+    );
     await expect
       .poll(() => gifs.filter((g) => g.includes("/forms/")).sort())
       .toEqual(
@@ -87,21 +105,20 @@ for (const [label, width, height] of [
         document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    // A trainer's portrait never overlaps any of their titles.
+    // Each trainer's portrait stays outside all cards in their showcase.
     const showcases = page.locator(".legend-showcase");
-    await expect(showcases).toHaveCount(2);
-    for (let s = 0; s < 2; s++) {
-      const portrait = await showcases
-        .nth(s)
+    await expect(showcases).toHaveCount(3);
+    for (const showcase of await showcases.all()) {
+      const portrait = (await showcase
         .locator(".legend-champion")
-        .boundingBox();
-      for (const card of await showcases.nth(s).locator(".legend-card").all()) {
+        .boundingBox())!;
+      for (const card of await showcase.locator(".legend-card").all()) {
         const box = (await card.boundingBox())!;
         const overlaps =
-          portrait!.x < box.x + box.width &&
-          box.x < portrait!.x + portrait!.width &&
-          portrait!.y < box.y + box.height &&
-          box.y < portrait!.y + portrait!.height;
+          portrait.x < box.x + box.width &&
+          box.x < portrait.x + portrait.width &&
+          portrait.y < box.y + box.height &&
+          box.y < portrait.y + portrait.height;
         expect(overlaps).toBe(false);
       }
     }
@@ -111,7 +128,16 @@ for (const [label, width, height] of [
       await page
         .locator(".legends")
         .screenshot({ path: `${shots}/hall-legends-${width}.png` });
-      await duo.screenshot({ path: `${shots}/hall-doubles-${width}.png` });
+      for (const [trainer, count] of [
+        ["Samu", "3 títulos"],
+        ["Miguel", "3 títulos"],
+        ["Aaron", "1 título"],
+      ] as const)
+        await page
+          .getByRole("listitem", { name: `${trainer}, ${count}` })
+          .screenshot({
+            path: `${shots}/hall-${trainer.toLowerCase()}-${width}.png`,
+          });
     }
   });
 }

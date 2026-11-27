@@ -89,10 +89,11 @@ it("2026-11-18: Leyendas shows each past champion's portrait and moving team, no
     </MemoryRouter>,
   );
   // One showcase per trainer, ranked by titles, with portrait and trophies.
-  const showcases = screen.getAllByRole("listitem", { name: /títulos$/ });
+  const showcases = screen.getAllByRole("listitem", { name: /títulos?$/ });
   expect(showcases.map((s) => s.getAttribute("aria-label"))).toEqual([
     "Samu, 3 títulos",
-    "Miguel, 2 títulos",
+    "Miguel, 3 títulos",
+    "Aaron, 1 título",
   ]);
   for (const showcase of showcases)
     expect(within(showcase).getAllByAltText(/Retrato de/)).toHaveLength(1);
@@ -103,9 +104,10 @@ it("2026-11-18: Leyendas shows each past champion's portrait and moving team, no
     "Samu, campeón de la Copa Rojo Fuego",
     "Miguel, campeón de Pokémon Rubí Omega",
     "Miguel, campeón de Pokémon Platino",
-    "Aaron y Miguel, campeones de la Copa de dobles",
+    "Miguel, campeón de la Copa Dobles",
+    "Aaron, campeón de la Copa Dobles",
   ]);
-  for (const card of cards.slice(0, 5))
+  for (const card of cards)
     expect(within(card).getAllByRole("img")).toHaveLength(6); // the team only
   // Every Pokémon resolves to real art; alternate forms keep their own.
   expect(
@@ -134,26 +136,35 @@ it("2026-11-18: Leyendas shows each past champion's portrait and moving team, no
   ).toBeNull();
 });
 
-it("shows the doubles champions together at the bottom, each with their own three Pokémon", () => {
+it("counts the doubles cup for both champions and shows the complete team in each showcase", () => {
   render(
     <MemoryRouter>
       <HallPage />
     </MemoryRouter>,
   );
-  const duo = screen.getByRole("article", {
-    name: "Aaron y Miguel, campeones de la Copa de dobles",
-  });
-  expect(screen.getAllByRole("article").at(-1)).toBe(duo);
-  expect(within(duo).getByAltText("Retrato de Aaron")).toHaveAttribute(
-    "src",
-    expect.stringContaining("/visuals/v1/trainers/AARON.png"),
-  );
-  expect(within(duo).getByAltText("Retrato de Miguel")).toBeVisible();
-  for (const [trainer, species] of [
-    ["Aaron", ["Gengar", "Ampharos", "Togekiss"]],
-    ["Miguel", ["Rotom", "Deoxys", "Salamence"]],
+  const species = [
+    "Salamence",
+    "Gengar",
+    "Rotom",
+    "Deoxys",
+    "Ampharos",
+    "Togekiss",
+  ];
+  for (const [trainer, partner, count] of [
+    ["Miguel", "Aaron", "3 títulos"],
+    ["Aaron", "Miguel", "1 título"],
   ] as const) {
-    const team = within(duo).getByRole("list", {
+    const showcase = screen.getByRole("listitem", {
+      name: `${trainer}, ${count}`,
+    });
+    expect(
+      within(showcase).getByAltText(`Retrato de ${trainer}`),
+    ).toBeVisible();
+    const cup = within(showcase).getByRole("article", {
+      name: `${trainer}, campeón de la Copa Dobles`,
+    });
+    expect(within(cup).getByText(`En pareja con ${partner}`)).toBeVisible();
+    const team = within(cup).getByRole("list", {
       name: `Equipo campeón de ${trainer}`,
     });
     expect(
@@ -162,4 +173,13 @@ it("shows the doubles champions together at the bottom, each with their own thre
         .map((img) => img.getAttribute("alt")),
     ).toEqual(species);
   }
+  expect(screen.getByAltText("Retrato de Aaron")).toHaveAttribute(
+    "src",
+    "/visuals/v1/trainers/AARON.png?v=0ff64a85",
+  );
+  expect(
+    screen.queryByRole("article", {
+      name: "Aaron y Miguel, campeones de la Copa de dobles",
+    }),
+  ).not.toBeInTheDocument();
 });
