@@ -7,10 +7,14 @@ columnas vacías que estrechaban las tarjetas en 2560 px; el Hall aprovecha hast
 Apartados, títulos y equipos completos se conservan. Verificación de diseño y
 cuatro Playwright correctos en 2560/1440/1280/390, build y formato correctos.
 Capturas: `docs/evidence/hall-scale-2026-11-27/`.
+Verificación posterior con la web/API reales: correcta en 2560/1440/390 px,
+sin desbordamiento horizontal y con scroll vertical. A 2560 px las tarjetas
+miden 461 px, los retratos 300 px de alto y los sprites unos 134 px de ancho.
+Los tres apartados mantienen sus títulos y las dos Copas Dobles sus seis Pokémon.
 
-Estado actual publicado: web `ecaca8d9-221d-4ca8-9dda-a716fd79febd`, código
-`1840db4` en `claude/net-friendship-discord`. Rollback a la presentación anterior:
-`b50b2499-c5e4-4c14-8129-ef0bd3299737`.
+Estado actual publicado: web `0a52ac8e-99c8-473f-b61b-5f9c697cd7a3`, código
+`c55b11d` en `claude/net-friendship-discord`. Rollback a la presentación anterior:
+`ecaca8d9-221d-4ca8-9dda-a716fd79febd`.
 
 Actualización del mismo día, por preferencia posterior del propietario: cada
 entrenador tiene su propio apartado. La Copa Dobles suma un título tanto a

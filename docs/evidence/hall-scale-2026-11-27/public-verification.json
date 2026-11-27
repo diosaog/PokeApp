@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "authenticated": true,
+  "api_reads": [
+    {
+      "path": "/v1/auth/account-capabilities",
+      "status": 200
+    },
+    {
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "path": "/v1/read/seasons",
+      "status": 200
+    },
+    {
+      "path": "/v1/read/hall",
+      "status": 200
+    },
+    {
+      "path": "/v1/read/trainers",
+      "status": 200
+    },
+    {
+      "path": "/v1/admin/seasons/40ab0910-ff5c-4581-a651-e99c9515fd8e/notices/summary",
+      "status": 200
+    }
+  ],
+  "viewports": [
+    2560,
+    1440,
+    390
+  ],
+  "dimensions": [
+    {
+      "viewport": 2560,
+      "cardWidth": 461.328125,
+      "portraitHeight": 300,
+      "spriteWidth": 134.4375,
+      "verticalScroll": true
+    },
+    {
+      "viewport": 1440,
+      "cardWidth": 410,
+      "portraitHeight": 300,
+      "spriteWidth": 117.328125,
+      "verticalScroll": true
+    },
+    {
+      "viewport": 390,
+      "cardWidth": 354,
+      "portraitHeight": 140,
+      "spriteWidth": 96,
+      "verticalScroll": true
+    }
+  ],
+  "trainer_titles": {
+    "Samu": 3,
+    "Miguel": 3,
+    "Aaron": 1
+  },
+  "showcases": 3,
+  "cards": 7,
+  "team_sprites": 42,
+  "doubles_cards": 2,
+  "doubles_images_per_card": 6,
+  "evidence": "docs/evidence/hall-scale-2026-11-27",
+  "business_writes": 0
+}
