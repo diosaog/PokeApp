@@ -57,6 +57,12 @@ if (args.Length == 3 && args[0] == "--shop-item-checks")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--item-correction-checks")
+{
+    ItemCorrectionChecks.Run(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--transfer-compatibility")
 {
     TransferChecks.Compatibility(args[1]);

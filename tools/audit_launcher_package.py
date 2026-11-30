@@ -109,12 +109,8 @@ def audit(build):
             "/tests/" in name.lower() or "/fixtures/" in name.lower()
             for name in source.namelist()
         )
-        for name in (
-            "Program.cs",
-            "Inspection.cs",
-            "NativeWrite.cs",
-            "PokeApp.Parser.csproj",
-        ):
+        adapter = REPO / "companion/parser/PokeApp.Parser"
+        for name in sorted(p.name for p in adapter.glob("*.cs")) + ["PokeApp.Parser.csproj"]:
             assert (
                 source.read("adapter/" + name)
                 == (REPO / "companion/parser/PokeApp.Parser" / name).read_bytes()

@@ -43,10 +43,26 @@ class SupabaseSaveAuditRepository:
         )
 
     def context(self, season, trainer, save_file):
-        return self._rpc(
+        context = self._rpc(
             "save_audit_context",
             {"p_season": season, "p_trainer": trainer, "p_save": save_file},
         )
+        # A queued, purchase-proven replacement authorizes one Lupa gain just
+        # like an in-flight delivery. Keep its own UUID for single-use credit;
+        # the historical Telescopio delivery remains unchanged.
+        try:
+            corrections = self.client.table("item_delivery_corrections").select(
+                "id,created_at,cloud_applied_at,completed_at").eq("season_id", season).eq(
+                "trainer_id", trainer).execute().data or []
+        except Exception:
+            raise PersistenceError("Save audit correction context unavailable") from None
+        deliveries = context["operations"].setdefault("deliveries", [])
+        for correction in corrections:
+            finished = correction["completed_at"] or correction["cloud_applied_at"]
+            deliveries.append(dict(id=correction["id"], game_item_id=265,
+                item_name="Lupa (corrección de compra)", reserved_at=correction["created_at"],
+                finished_at=finished, status="DELIVERED" if finished else "RESERVED"))
+        return context
 
     def record(self, request):
         return self._rpc("save_audit_record", {"p_request": request})

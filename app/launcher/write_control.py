@@ -109,6 +109,11 @@ class LocalWriteController:
 
         try:
             with self.engine._db() as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='correction_bindings'").fetchone():
+                    if any(json.loads(row[0]).get("state") not in ("COMPLETED", "RELEASED")
+                           for row in db.execute("SELECT record FROM correction_bindings")):
+                        from app.launcher.item_corrections import NOTICE
+                        return NOTICE
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='training_bindings'").fetchone():
                     if any(json.loads(row[0]).get("state") not in ("APPLIED", "RELEASED") for row in db.execute("SELECT record FROM training_bindings")):
                         from app.launcher.training import TRAINING_PENDING_NOTICE
@@ -342,6 +347,10 @@ class LocalWriteController:
     @staticmethod
     def _describe(intent):
         change = intent.mutation
+        if change.get("kind") == "correct_item_delivery":
+            if (change.get("from_item"), change.get("to_item")) != ("zoom_lens", "wide_lens"):
+                raise WriteSafetyError("INVALID_WRITE_INTENT")
+            return "Corregir la compra: cambiar un Telescopio por una Lupa. Se conserva una copia original y se comprueba la partida."
         if change.get("kind") == "virtual_training":
             names = {"menta_naturaleza": "Menta de Naturaleza", "chapa_plateada": "Chapa Plateada", "chapa_dorada": "Chapa Dorada"}
             if change.get("item_code") not in names:

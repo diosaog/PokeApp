@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '092_item_delivery_corrections.sql': 'dab8d8d6313ed0f69232a08406b8ecd13aec31a7d041551b494ebf3d57007f94',
     '091_shop_item_identity.sql': '4739419960d6d42be8e32534121de9cddbb8adf3905dd73918024aa58c7ca7c9',
     '090_dead_history_source_scope.sql': '0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe',
     '089_matchday_reset_opening.sql': '8794af0325c9877ac7a99f60f07664276e8070603e94b03034b2abba3d3c2de9',
@@ -172,6 +173,10 @@ def preflight(args) -> dict:
             catalog_fix = rehearsal.get("phase091_shop_identity")
             if not isinstance(catalog_fix, dict) or catalog_fix.get("problems") != []:
                 problems.append("091 exact catalog-only verification did not pass")
+        if any(m.name.startswith("092_") for m in PENDING):
+            corrections = rehearsal.get("phase092_item_corrections")
+            if not isinstance(corrections, dict) or corrections.get("status") != "PASS":
+                problems.append("092 focused item-correction RPC verification did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

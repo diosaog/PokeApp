@@ -62,7 +62,7 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # three catalog image/effect/timestamp rows changed; all other 108 data tables
 # and the full schema/privileges remained identical. Advisor delta: zero.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 91]
-PENDING: list[Path] = []
+PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 92]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

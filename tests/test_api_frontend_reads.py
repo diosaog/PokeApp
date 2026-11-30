@@ -528,6 +528,25 @@ class FrontendReadTests(unittest.TestCase):
         self.store.data['item_use_authorizations'] = []
         self.assertEqual(self.get(f'seasons/{SID}/inventory').json()['purchases'][0]['physical_state'],'LEGACY_PENDING')
 
+    def test_inventory_reports_a_proven_correction_without_rewriting_original_delivery(self):
+        item, purchase = str(uuid4()), str(uuid4())
+        self.store.data['shop_items'] = [dict(id=item, code='lupa', name='Lupa')]
+        self.store.data['purchases'] = [dict(id=purchase, shop_item_id=item, season_id=SID,
+            trainer_id=TRAINER_ID, status='used', total_price=5, purchased_at='2026-11-29T22:08:32Z')]
+        original = dict(purchase_id=purchase, season_id=SID, trainer_id=TRAINER_ID,
+            kind='bag', item_code='zoom_lens', game='Y', status='DELIVERED', finished_at='2026-11-29T22:25:11Z')
+        self.store.data['item_deliveries'] = [original]
+        correction = dict(purchase_id=purchase, season_id=SID, trainer_id=TRAINER_ID,
+            to_item='wide_lens', cloud_applied_at=None, completed_at=None)
+        self.store.data['item_delivery_corrections'] = [correction]
+        self.assertEqual('Telescopio', self.get(f'seasons/{SID}/inventory').json()['purchases'][0]['delivery']['item_name'])
+        correction['cloud_applied_at'] = '2026-11-30T22:40:00Z'
+        result = self.get(f'seasons/{SID}/inventory')
+        self.assertEqual(200, result.status_code, result.text)
+        self.assertEqual('Lupa', result.json()['purchases'][0]['delivery']['item_name'])
+        self.assertEqual('used', result.json()['purchases'][0]['status'])
+        self.assertEqual('zoom_lens', original['item_code'])
+
     def test_inventory_own_gift_visible_without_enabling_catalog_offer(self):
         item, owned, foreign = [str(uuid4()) for _ in range(3)]
         base = dict(

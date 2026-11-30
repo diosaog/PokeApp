@@ -71,10 +71,10 @@ public static class NativeItems
         return names;
     }
 
-    private static bool IsUuid(string value)
+    internal static bool IsUuid(string value)
         => value.Length == 36 && Guid.TryParseExact(value, "D", out var g) && g.ToString("D") == value;
 
-    private static SAV_BEEF Gen67(byte[] bytes)
+    internal static SAV_BEEF Gen67(byte[] bytes)
     {
         var save = Validate(bytes);
         if (!Games.Contains(save.Version.ToString())) throw new Rejection("UNSUPPORTED_FORMAT");

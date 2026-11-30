@@ -691,6 +691,12 @@ class FrontendReads:
             if purchases
             else {}
         )
+        corrections = {
+            c["purchase_id"]: c for c in self.rows(
+                "item_delivery_corrections", "purchase_id,to_item,cloud_applied_at,completed_at",
+                season_id=sid, trainer_id=tid,
+            ) if c.get("cloud_applied_at") or c.get("completed_at")
+        } if purchases else {}
         for purchase in purchases:
             purchase["purchase_season_id"] = purchase.get("season_id")
             purchase["training_status"] = training.get(purchase["id"])
@@ -702,6 +708,9 @@ class FrontendReads:
             purchase["use"] = describe_use(item["code"], game)
             delivery = deliveries.get(purchase["id"])
             if delivery:
+                correction = corrections.get(purchase["id"])
+                if correction:
+                    delivery = dict(delivery, item_code=correction["to_item"])
                 purchase["delivery"] = {
                     **{k: delivery[k] for k in ("status", "kind", "item_code", "game", "finished_at")},
                     "item_name": BAG_ITEMS.get(delivery["item_code"], (None, None))[1],

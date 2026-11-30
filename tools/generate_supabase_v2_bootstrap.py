@@ -100,6 +100,7 @@ EXPECTED_MIGRATIONS = [
     "089_matchday_reset_opening.sql",
     "090_dead_history_source_scope.sql",
     "091_shop_item_identity.sql",
+    "092_item_delivery_corrections.sql",
 ]
 
 FORBIDDEN_TOKENS = [

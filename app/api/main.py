@@ -27,7 +27,7 @@ from app.api.routes import league_start
 from app.api.routes import launcher
 from app.api.routes import saves
 from app.api.routes import personal_saves
-from app.api.routes import accounts, incidents, item_delivery, item_use, transfers, training
+from app.api.routes import accounts, incidents, item_delivery, item_use, transfers, training, item_corrections
 from app.api.routes import save_audit
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -128,6 +128,7 @@ def create_app(
     api.include_router(item_use.router)
     api.include_router(item_delivery.router)
     api.include_router(training.router)
+    api.include_router(item_corrections.router)
     api.include_router(transfers.router)
     api.include_router(incidents.router)
     api.include_router(save_audit.router)

@@ -42,15 +42,15 @@ GAMES = frozenset(("X", "Y", "OR", "AS", "SN", "MN", "US", "UM"))
 # 0.26.12 (2026-11-05). Free and unlimited like add_item, through the same
 # engine: emulator closed, exact source, verified backup, native re-read.
 PRODUCTION_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
 )
 PUBLIC_READY_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
 )
 # Applied only by their coordinated flow (PairedApplyPermit), never by the
 # generic «confirm» of a prepared change.
 COORDINATED_MUTATIONS: frozenset[str] = frozenset(
-    {"deliver_item", "transfer_remove", "transfer_insert", "virtual_training", "revive"}
+    {"deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "revive"}
 )
 PENDING = ("PREPARED", "AWAITING_CONFIRMATION", "RECOVERY_REQUIRED")
 # Owner decision 2026-10-26: one ordinary daily restore point per save, kept 30 days.
@@ -296,6 +296,7 @@ class LocalWriteEngine:
                 "transfer_insert",
                 "add_item",
                 "deliver_item",
+                "correct_item_delivery",
                 "virtual_training",
                 "max_friendship",
             )
@@ -716,7 +717,7 @@ class LocalWriteEngine:
         ):
             raise WriteSafetyError(
                 "DELIVERY_COORDINATED_APPLICATION_REQUIRED"
-                if kind in ("deliver_item", "virtual_training")
+                if kind in ("deliver_item", "correct_item_delivery", "virtual_training")
                 else "TRANSFER_COORDINATED_APPLICATION_REQUIRED"
             )
         if record.get("mode") == "export":
@@ -781,7 +782,8 @@ class LocalWriteEngine:
         record = self._load(operation_id)
         if record["status"] != "APPLIED_VERIFIED" or record.get("mode") == "export":
             return
-        transfer = record["intent"]["mutation"]["kind"].startswith("transfer_")
+        kind = record["intent"]["mutation"]["kind"]
+        transfer = kind.startswith("transfer_") or kind == "correct_item_delivery"
         try:
             original = self._backup_bytes(record)
             today = self.today()
@@ -813,7 +815,7 @@ class LocalWriteEngine:
             if day not in points:
                 raise WriteSafetyError("DAILY_POINT_UNVERIFIED")
             if transfer:
-                return  # robbery legs keep their own backups; coordinated recovery
+                return  # coordinated robbery/correction proofs keep their backups
             record.update(retention="daily_v1", retention_day=day)
             self._save(record)
             with self._db() as connection:

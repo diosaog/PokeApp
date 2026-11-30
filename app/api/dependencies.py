@@ -61,6 +61,7 @@ class ApiContainer:
     announcer: object | None = None
     item_delivery_repository: object | None = None
     training_service: object | None = None
+    item_correction_service: object | None = None
     save_audit: object | None = None
     save_audit_repository: object | None = None
 
@@ -96,6 +97,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
     save_ingestion = None
     personal_saves = None
     training_service = None
+    item_correction_service = None
     save_audit = None
     save_audit_repo = None
     accounts = None
@@ -280,6 +282,13 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
                 SupabaseTrainingRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
                 save_ingestion.parser, PkhexProcessWriter(Path(parser_path)),
             )
+            from app.application.item_corrections import ItemCorrections
+            from app.repositories.supabase.item_corrections import SupabaseItemCorrectionRepository
+
+            item_correction_service = ItemCorrections(
+                SupabaseItemCorrectionRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
+                save_ingestion, PkhexProcessWriter(Path(parser_path)),
+            )
 
     if (
         config.item_verification_transport_enabled
@@ -374,6 +383,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         announcer=create_announcer(config),
         item_delivery_repository=item_delivery_repo,
         training_service=training_service,
+        item_correction_service=item_correction_service,
         save_audit=save_audit,
         save_audit_repository=save_audit_repo,
     )

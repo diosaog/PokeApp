@@ -10,6 +10,7 @@ import subprocess
 import threading
 from hashlib import sha256
 from pathlib import Path
+from uuid import UUID
 
 from app.save_parser.write_models import PreparedNative, WriteIntent
 from app.save_parser.native_sizes import NATIVE_SIZES
@@ -36,6 +37,7 @@ ERRORS = frozenset(
         "LAST_PARTY_MEMBER",
         "TRAINING_NO_CHANGE",
         "TRAINING_LEGALITY_UNSUPPORTED",
+        "CORRECTION_ITEM_MISSING",
     }
 )
 QUICK_ITEMS = ("rare_candy", "heart_scale")
@@ -224,6 +226,8 @@ class PkhexProcessWriter:
         if type(source) is not bytes or not isinstance(intent, WriteIntent):
             raise NativeWriteError("INVALID_REQUEST")
         payload = intent.to_payload()
+        if payload["mutation"].get("kind") == "correct_item_delivery":
+            PkhexProcessWriter._validate_correction(payload["mutation"])
         if len(source) != NATIVE_SIZES.get(payload["game"]):
             raise NativeWriteError("UNSUPPORTED_FORMAT")
         if _digest(source) != payload["expected_sha256"]:
@@ -233,6 +237,21 @@ class PkhexProcessWriter:
             "source_base64": base64.b64encode(source).decode("ascii"),
             "intent": payload,
         }
+
+    @staticmethod
+    def _validate_correction(mutation):
+        fields = {"kind", "from_item", "to_item", "expected_from_count", "expected_to_count", "purchase_id", "correction_id"}
+        if (set(mutation) not in (fields, fields | {"attempt"}) or mutation["kind"] != "correct_item_delivery"
+            or mutation["from_item"] != "zoom_lens" or mutation["to_item"] != "wide_lens"
+            or any(type(mutation[key]) is not int or mutation[key] < 0
+                   for key in ("expected_from_count", "expected_to_count"))):
+            raise NativeWriteError("INVALID_REQUEST")
+        try:
+            if any(type(mutation[key]) is not str or str(UUID(mutation[key])) != mutation[key]
+                   for key in ("purchase_id", "correction_id", *(('attempt',) if 'attempt' in mutation else ()))):
+                raise ValueError()
+        except (ValueError, TypeError, AttributeError):
+            raise NativeWriteError("INVALID_REQUEST") from None
 
     @staticmethod
     def _validate(response, source, output, intent, status):

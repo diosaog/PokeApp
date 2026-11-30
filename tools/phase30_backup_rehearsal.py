@@ -561,6 +561,12 @@ def rehearse(args) -> dict:
                    "089 resets and reopens the restored current matchday (rolled back)")
             if migration.name.startswith("090_"):
                 report["phase090_dead_history_source_scope"] = rehearsal_090.validate(pg)
+            if migration.name.startswith("092_"):
+                from tools.validate_phase092_item_corrections import validate as validate_corrections_092
+
+                report["phase092_item_corrections"] = validate_corrections_092(pg)
+                ok(report["phase092_item_corrections"]["status"] == "PASS",
+                   "092 owner isolation, eligible queue, bound CAS/recovery and browser denial (rolled back)")
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -651,11 +657,11 @@ def rehearse(args) -> dict:
             from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'
             and c.relname in ('item_use_authorizations','item_use_verifications','item_use_artifacts','item_use_transfers',
             'item_use_transfer_legs','transfer_provenance','transfer_commit_permits','admin_incident_commands','discord_announcements',
-            'item_deliveries') order by 1""",
+            'item_deliveries','item_delivery_corrections') order by 1""",
             "supabase_admin",
         )
-        ok(len(new_tables) == 10 and all(t.endswith("rls=true force=true") for t in new_tables),
-           "10 private operational tables exist and force RLS", new_tables)  # fmt: skip
+        ok(len(new_tables) == 11 and all(t.endswith("rls=true force=true") for t in new_tables),
+           "11 private operational tables exist and force RLS", new_tables)  # fmt: skip
         verifier = pg.lines(
             "select rolcanlogin::text||rolsuper::text||rolbypassrls::text from pg_roles where rolname='pokeapp_item_verifier'",
             "supabase_admin",

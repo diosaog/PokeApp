@@ -50,6 +50,8 @@ public static class NativeWrite
                 return NativeTransfer.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") is "add_item" or "deliver_item")
                 return NativeItems.Execute(root, verify);
+            if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "correct_item_delivery")
+                return NativeItemCorrection.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "virtual_training")
                 return NativeTraining.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "max_friendship")

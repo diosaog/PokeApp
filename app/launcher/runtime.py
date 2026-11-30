@@ -21,6 +21,7 @@ from app.launcher.core import LauncherCore
 from app.launcher.diagnostics import failure
 from app.launcher.emulator_qualification import qualification_status
 from app.launcher.item_delivery import DeliveryRefused, DeliveryRemote, LauncherDeliveries
+from app.launcher.item_corrections import CorrectionRemote, LauncherItemCorrections
 from app.launcher.training import LauncherTraining, TrainingRemote, validate_arguments as valid_training_arguments
 from app.launcher.journal import LocalConflict
 # Imported here, not inside the quick step: a module missing from the packaged
@@ -255,6 +256,7 @@ class LauncherRuntime:
         self.local_commands, self.cloud_commands = Queue(maxsize=1), Queue(maxsize=1)
         self.write_commands = Queue(maxsize=1)
         self._next_training_recovery = 0.0
+        self._next_item_correction = 0.0
         # Owner rule 2026-11-17: a decided robbery is applied without asking.
         self._next_auto_transfer = 0.0
         self._next_session_keep = 0.0
@@ -756,6 +758,12 @@ class LauncherRuntime:
             except Exception:  # noqa: BLE001 - sanitized local boundary
                 self._patch(write_error=self._unexpected_write_failure())
             try:
+                self._auto_item_correction_step()
+            except SaveBusy:
+                pass
+            except Exception:  # an automatic repair never stops local reads
+                self._settle_recovery()
+            try:
                 self._auto_transfer_step()
             except SaveBusy:
                 pass
@@ -773,6 +781,82 @@ class LauncherRuntime:
                 continue  # a local physical write/recovery exclusively owns the save
             except Exception:  # noqa: BLE001 - sanitized local boundary
                 self._patch(local_status="LOCAL_UNAVAILABLE")
+
+    def _auto_item_correction_step(self):
+        """Apply an owner-authorized Shop repair when its save is safely closed.
+
+        Pending/unclaimed repairs never pause ordinary sync: a progressed local
+        source first needs its normal trusted upload. Written repairs recover
+        from their journal before any fresh attempt, even without a local read.
+        """
+        now = time.monotonic()
+        if now < self._next_item_correction or not self.write_commands.empty():
+            return
+        self._next_item_correction = now + 10
+        engine = getattr(self.writes, "engine", None)
+        if engine is None or not engine.allows("correct_item_delivery") or not self._session_usable():
+            return
+        with self.lock:
+            data = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
+        season = data.get("season")
+        principal = self.session._principal
+        if principal is None:
+            return
+        # A logout/login or missing cloud cache cannot strand a written repair:
+        # sync is paused until its receipt settles, so recover its recorded scope
+        # directly rather than waiting for the cloud read that the gate blocks.
+        with engine._db() as db:
+            recorded = []
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='correction_bindings'").fetchone():
+                recorded = [json.loads(row[0]) for row in db.execute("SELECT record FROM correction_bindings")]
+        scopes = {r["season_id"] for r in recorded if r["trainer_id"] == principal.trainer_id
+                  and r["state"] not in ("COMPLETED", "RELEASED")}
+        for sid in sorted(scopes):
+            recovering = LauncherItemCorrections(self.writes, CorrectionRemote(self.session, sid),
+                trainer_id=principal.trainer_id)
+            result = recovering.settle()
+            if result["completed"]:
+                self._patch(quick_items=None)
+                self._load_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            if result["waiting"]:
+                return
+        if not season:
+            return
+        flow = LauncherItemCorrections(self.writes, CorrectionRemote(self.session, season["id"]),
+            trainer_id=principal.trainer_id)
+        try:
+            settled = flow.settle()
+            if settled["completed"]:
+                self._patch(quick_items=None)
+                self._load_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            if settled["waiting"]:
+                return
+            link = data.get("season_link") or {}
+            if (link.get("status") != "BOUND" or not self.receipt
+                or link.get("identity") != save_identity(self.receipt)):
+                return
+            for correction in flow.remote.list().get("items") or []:
+                if correction.get("status") != "PENDING":
+                    continue
+                result = flow.apply(correction)
+                if result["status"] in ("COMPLETED", "WRITTEN"):
+                    self._patch(quick_items=None)
+                    self._load_local()
+                    self.next_cloud_refresh = 0
+                    self._cloud_wake.set()
+                break  # one physical change per turn
+        except BackendError as error:
+            if error.detail == "CORRECTION_SOURCE_NOT_SYNCED":
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+        except (SaveBusy, WriteSafetyError, NativeWriteError):
+            # Busy emulators/locked files defer to the next turn. No restore,
+            # UI approval, speculative replacement or loss of local progress.
+            return
 
     def _auto_transfer_step(self):
         """Owner rule 2026-11-17: robbery delivery needs no request or button.

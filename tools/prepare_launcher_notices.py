@@ -71,12 +71,10 @@ def prepare(stage, build):
                 )
             ):
                 source.writestr(f"upstream/{relative.as_posix()}", upstream.read(entry))
-        for filename in (
-            "Program.cs",
-            "Inspection.cs",
-            "NativeWrite.cs",
-            "PokeApp.Parser.csproj",
-        ):
+        # Every compiled adapter source is needed to reproduce the parser;
+        # newer native operations must not disappear from the source archive.
+        adapter = REPO / "companion/parser/PokeApp.Parser"
+        for filename in sorted(p.name for p in adapter.glob("*.cs")) + ["PokeApp.Parser.csproj"]:
             source.write(
                 REPO / "companion/parser/PokeApp.Parser" / filename,
                 f"adapter/{filename}",
@@ -90,7 +88,7 @@ def prepare(stage, build):
             (
                 "PokeApp native parser/writer adapter, distributed under GPL-3.0-or-later.\n"
                 "No upstream modifications. See upstream/LICENSE.\n"
-                "Build the adapter with .NET SDK 9.0.318:\n"
+                "Build the adapter with .NET SDK 8.0.428 (or compatible):\n"
                 "dotnet publish adapter/PokeApp.Parser.csproj -c Release -r win-x64 "
                 "--self-contained true -p:RuntimeFrameworkVersion=8.0.29 -p:RestoreLockedMode=true\n"
                 f"Upstream source: https://github.com/kwsch/PKHeX/tree/{UPSTREAM}/PKHeX.Core\n"

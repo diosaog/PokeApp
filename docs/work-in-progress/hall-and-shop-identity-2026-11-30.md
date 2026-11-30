@@ -1,5 +1,20 @@
 # Hall compacto y compras con el objeto correcto
 
+Seguimiento autorizado por el propietario: corregir directamente la partida
+que ya tiene la aplicación y propagar automáticamente la sustitución al
+Launcher. No pedir a Iker ni al propietario que envíen un archivo. En preparación:
+092 (diario privado de corrección), API y Launcher 0.26.19. La copia de Iker sigue
+siendo `f68fbf45…`; la sustitución nativa comprobada produce `a453f9c6…`.
+
+El cambio automático usa la compra original y una única corrección, sin cobrar
+otra compra ni reescribir recibos históricos. Conserva los originales, verifica
+el cambio de 1 Telescopio a 1 Lupa y el resto de bytes, y registra la copia
+corregida mediante la ingestión habitual. El Launcher sustituye el objeto en
+la partida seleccionada solo cuando coinciden juego/entrenador, el origen está
+sincronizado y el emulador está cerrado. Si la partida ha avanzado, usa sus
+bytes actuales; no descarga una copia antigua encima. Journal y recibos
+permiten terminar una interrupción sin repetir la sustitución.
+
 Estado: PUBLICADO / VERIFICADO el 2026-11-30, con autorización del propietario
 («subelo»). Web, API, catálogo y Launcher publicados. La partida local de Iker
 sigue pendiente de localizar y sustituir; no se ha aplicado su copia corregida.
