@@ -24,7 +24,6 @@ EXPECTED = {
         "description": "Cura sueno.",
     },
 }
-ALLOWED_COLUMNS = {"image_key", "description", "updated_at"}
 
 
 def rows(pg):

@@ -1,8 +1,55 @@
 # Hall compacto y compras con el objeto correcto
 
-Estado: publicación autorizada por el propietario el 2026-11-30 («subelo»),
-en preparación. Implementación y validación local terminadas; 091 todavía no
-aplicada. La partida local de Iker sigue pendiente de localizar y sustituir.
+Estado: PUBLICADO / VERIFICADO el 2026-11-30, con autorización del propietario
+(«subelo»). Web, API, catálogo y Launcher publicados. La partida local de Iker
+sigue pendiente de localizar y sustituir; no se ha aplicado su copia corregida.
+
+## Publicación
+
+Código `66cde90a7d135a7c7f000023a512b2b3231798e9`, subido a
+`claude/net-friendship-discord`. Solo se incluyeron los archivos de este arreglo;
+los documentos y otros archivos ajenos que estaban sin seguimiento se conservaron.
+
+| Pieza | Publicado | Versión anterior |
+|---|---|---|
+| API Railway | `76edbc31-e609-467b-90ac-642ac08c5079`, SUCCESS | `ba6564fc-67c4-457d-b62c-ca9dbb9801ce` |
+| Web Cloudflare | `08bff8ff-acbb-45df-bb06-b2c836cb8e55`, 100% | `0a52ac8e-99c8-473f-b61b-5f9c697cd7a3` |
+| Launcher estable | 0.26.18, firma Ed25519 válida, mínimo 0.26.0 | 0.26.17 |
+| Catálogo SQL | 091, `20261130222409`, una sola aplicación | 090 |
+
+La API se exportó desde el commit a una carpeta nueva: 359 archivos permitidos,
+con manifiesto de hashes. Nunca se subió el directorio de trabajo completo.
+La imagen Linux superó sus comprobaciones de parser/progreso en ocho juegos y
+los 24 casos de entrenamiento virtual. El verificador no necesitó publicación.
+
+El Launcher se construyó fuera del repositorio. Auditoría del paquete: 334 archivos
+de runtime; 21 comprobaciones de entrega del paquete final, y comprobación adicional
+de los IDs 265/157/150, correctas. Instalador de 159.508.797 bytes, SHA-256
+`16098cfb32df20efff8cc4a4fe071a71d22ac8ec19c6b65b9ce9bcf1483e4b5e`.
+Se publicó primero el instalador, se descargó por la ruta pública y se comprobó su
+SHA-512 completo; después se publicó el manifiesto firmado y finalmente la web.
+Evidencia privada en `%LOCALAPPDATA%/PokeApp-builds/0.26.18-public/`.
+
+091 se ensayó sobre un respaldo fresco de producción (131 tablas restauradas,
+18/18 comprobaciones). Después de aplicarla: solo cambiaron las tres filas
+previstas de `shop_items`; las otras 108 tablas verificadas, el esquema y los
+permisos permanecen idénticos. Sin diferencias nuevas del Advisor. Historial con
+83 registros, último 091; herramientas de publicación cerradas, sin pendientes.
+Evidencia privada en `%LOCALAPPDATA%/PokeApp-migration-evidence/shop-identity-091/`.
+
+Verificación pública final: 42 comprobaciones PASS. HTML, CSS, JS y sprites
+coinciden con el build. La API real ofrece Lupa 265, Ziuela 157 y Atania 150.
+Se reutilizó el acceso vigente del Launcher mediante su puente de sesión, sin
+renovarlo ni simular respuestas de API. Todas las lecturas reales devolvieron 200.
+Hall comprobado en 1913 y 390 px: siete tarjetas, 42 sprites, sin desbordamiento
+horizontal ni errores JavaScript; retratos de 228 px y sprites de hasta 108 px en
+escritorio, sprites de 88 px en móvil. No se realizaron compras ni cambios de
+partidas durante la verificación. Capturas y reporte privado en
+`data/validation/hall-shop-published-2026-11-30/`.
+
+Las versiones anteriores se conservan para recuperación. No restaurar la API
+antigua como solución al incidente: volvería a ofrecer los tres objetos erróneos.
+El catálogo se corrige hacia delante, sin reescribir los recibos históricos.
 
 ## Hall
 
@@ -37,10 +84,10 @@ español de PKHeX.Core 24.11.11, y los 50 productos directos con su objeto e
 imagen local. No se detectaron más cruces. Las familias de elección conservan
 sus opciones y las restricciones por juego.
 
-091 actualiza únicamente imágenes/descripciones de los tres artículos. El
-bootstrap se regenera incluyendo también la 090 ya existente. Para publicar
-el arreglo completo se necesitan migración 091, API, web y Launcher con el
-parser nuevo; cambiar solo la web no corrige la entrega en el juego.
+091 actualizó únicamente imágenes/descripciones de los tres artículos. El
+bootstrap se regeneró incluyendo también la 090 ya existente. La publicación
+completa incluyó migración 091, API, web y Launcher con el parser nuevo;
+cambiar solo la web no habría corregido la entrega en el juego.
 
 Validación: 88 pruebas Python de contrato/API/entrega/auditoría/esquema,
 68 de reparación/compras/canje/lecturas, 45 de web, 83 comprobaciones del

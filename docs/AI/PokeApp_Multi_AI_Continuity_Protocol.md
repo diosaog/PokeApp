@@ -3,6 +3,14 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
+Latest publication (2026-11-30): Hall artwork reduced to a balanced size and Shop
+identities corrected for Lupa, Baya Ziuela and Baya Atania. Source `66cde90` on
+`claude/net-friendship-discord`; API `76edbc31`, web `08bff8ff`, Launcher 0.26.18,
+SQL 091 `20261130222409`, no pending migration. Production reads and browser
+verification PASS. Iker's corrected Y save is prepared privately but has NOT been
+applied on his computer; first verify his current file still matches its source.
+[Publication and pending Iker repair](../work-in-progress/hall-and-shop-identity-2026-11-30.md).
+
 ## Shared memory map
 
 | Question | Maintained source |

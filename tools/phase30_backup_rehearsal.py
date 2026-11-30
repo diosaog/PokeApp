@@ -617,7 +617,7 @@ def rehearse(args) -> dict:
                    and t != "public.discord_announcements" and t not in expected_086]
         ok(
             not changed,
-            f"{len(public_tables)} existing tables keep byte-identical rows (seasons, saves, history, purchases, coins)",
+            f"{len(public_tables)} tables: rows outside verified intentional changes stay byte-identical",
             changed,
         )
         reads_after = reads(pg)

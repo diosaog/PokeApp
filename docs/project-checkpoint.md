@@ -5,6 +5,13 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
+- Hall compacto y objetos correctos (2026-11-30): PUBLICADO / VERIFICADO. Código
+  `66cde90` en `claude/net-friendship-discord`, API `76edbc31`, web `08bff8ff`,
+  Launcher 0.26.18 y SQL 091 `20261130222409`, sin migraciones pendientes. Lupa,
+  Ziuela y Atania entregan el objeto que nombra el catálogo; verificación pública
+  real correcta. La copia corregida de Iker está preparada, todavía sin aplicar.
+  [Registro y límite de la reparación](work-in-progress/hall-and-shop-identity-2026-11-30.md).
+
 - Felicidad máxima en el PC y Batallas › Espectador sin scroll (2026-11-12): **PUBLICADO /
   VERIFICADO**. Launcher 0.26.15 en el canal estable (instalador `9eb3a60b…`, firma válida),
   web `08fb936b` (rollback `5e241403`), código `fb92000`. Antes: Launcher 0.26.14 y API

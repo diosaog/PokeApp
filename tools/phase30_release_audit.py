@@ -57,8 +57,12 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # verified backup and rehearsal: two false source blockers repaired, 109
 # tables and 116 API reads verified. Anto: 3 deaths / 3.7 points; STeeLAG:
 # 7 deaths / 1.3 points. J2 is ready; it was not opened by the release.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 90]
-PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 91]
+# 091 (Shop item identity: Lupa, Ziuela and Atania) was published as
+# 20261130222409 after a verified backup and 18-check rehearsal. Exactly the
+# three catalog image/effect/timestamp rows changed; all other 108 data tables
+# and the full schema/privileges remained identical. Advisor delta: zero.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 91]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
