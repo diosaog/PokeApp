@@ -61,8 +61,14 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # 20261130222409 after a verified backup and 18-check rehearsal. Exactly the
 # three catalog image/effect/timestamp rows changed; all other 108 data tables
 # and the full schema/privileges remained identical. Advisor delta: zero.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 91]
-PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 92]
+# 092 (audited automatic correction of the historical Lupa delivery) was
+# published as 20261130224652 after a fresh backup and 18-check rehearsal.
+# All 109 existing tables and catalog objects remained identical; the new
+# service-only correction journal was empty, with forced RLS and no browser
+# grants. Four added Advisor entries are INFO only (private no-policy table,
+# two unindexed audit FKs and the newly unused owner index).
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 92]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

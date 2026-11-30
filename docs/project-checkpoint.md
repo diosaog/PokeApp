@@ -9,7 +9,10 @@ milestone record; it does not maintain a second live phase-status ledger.
   `66cde90` en `claude/net-friendship-discord`, API `76edbc31`, web `08bff8ff`,
   Launcher 0.26.18 y SQL 091 `20261130222409`, sin migraciones pendientes. Lupa,
   Ziuela y Atania entregan el objeto que nombra el catálogo; verificación pública
-  real correcta. La copia corregida de Iker está preparada, todavía sin aplicar.
+  real correcta. Seguimiento automático `97d333f`: SQL 092, API `9b8ad621`,
+  web `92114175` y Launcher 0.26.19 publicados/verificados (44 checks públicos);
+  la copia de Iker en la aplicación ya tiene Lupa. Launcher 0.26.19 aplica la
+  sustitución local automáticamente, sin envío de archivos; recibo real pendiente.
   [Registro y límite de la reparación](work-in-progress/hall-and-shop-identity-2026-11-30.md).
 
 - Felicidad máxima en el PC y Batallas › Espectador sin scroll (2026-11-12): **PUBLICADO /

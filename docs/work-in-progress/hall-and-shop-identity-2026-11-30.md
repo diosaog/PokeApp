@@ -2,9 +2,10 @@
 
 Seguimiento autorizado por el propietario: corregir directamente la partida
 que ya tiene la aplicación y propagar automáticamente la sustitución al
-Launcher. No pedir a Iker ni al propietario que envíen un archivo. En preparación:
-092 (diario privado de corrección), API y Launcher 0.26.19. La copia de Iker sigue
-siendo `f68fbf45…`; la sustitución nativa comprobada produce `a453f9c6…`.
+Launcher. No pedir a Iker ni al propietario que envíen un archivo. La copia
+de la aplicación YA está corregida y releída: `f68fbf45…` → `a453f9c6…`.
+092, la API automática, la web y Launcher 0.26.19 están publicados y verificados.
+La aplicación local de Iker se confirmará con el recibo de su Launcher.
 
 El cambio automático usa la compra original y una única corrección, sin cobrar
 otra compra ni reescribir recibos históricos. Conserva los originales, verifica
@@ -16,12 +17,14 @@ bytes actuales; no descarga una copia antigua encima. Journal y recibos
 permiten terminar una interrupción sin repetir la sustitución.
 
 Estado: PUBLICADO / VERIFICADO el 2026-11-30, con autorización del propietario
-(«subelo»). Web, API, catálogo y Launcher publicados. La partida local de Iker
-sigue pendiente de localizar y sustituir; no se ha aplicado su copia corregida.
+(«subelo»), ampliada a la corrección automática en su siguiente mensaje.
+La copia sincronizada de Iker está corregida. Su sustitución local queda
+programada automáticamente; no requiere localizar ni enviar archivos.
 
 ## Publicación
 
-Código `66cde90a7d135a7c7f000023a512b2b3231798e9`, subido a
+Código inicial `66cde90a7d135a7c7f000023a512b2b3231798e9`, seguimiento automático
+`97d333f11d241d9c3438431588a1a6416f333513`, subidos a
 `claude/net-friendship-discord`. Solo se incluyeron los archivos de este arreglo;
 los documentos y otros archivos ajenos que estaban sin seguimiento se conservaron.
 
@@ -31,6 +34,36 @@ los documentos y otros archivos ajenos que estaban sin seguimiento se conservaro
 | Web Cloudflare | `08bff8ff-acbb-45df-bb06-b2c836cb8e55`, 100% | `0a52ac8e-99c8-473f-b61b-5f9c697cd7a3` |
 | Launcher estable | 0.26.18, firma Ed25519 válida, mínimo 0.26.0 | 0.26.17 |
 | Catálogo SQL | 091, `20261130222409`, una sola aplicación | 090 |
+
+Seguimiento automático: API `9b8ad621-30e0-475f-a5f8-ad7b72082e4f` SUCCESS,
+web `92114175-25b5-476c-ac6d-7e2b67f67480` al 100%, Launcher 0.26.19 en el feed
+estable y SQL 092 `20261130224652` aplicado una vez. Rollback de este seguimiento:
+API `76edbc31`, web `08bff8ff` y feed 0.26.18; la partida corregida se conserva.
+Nueva tabla/RPC solo de servidor,
+RLS forzado; 109 tablas existentes intactas antes de la corrección de Iker.
+Ensayo 18/18 y 25 pruebas de esquema/publicación correctos. Cuatro nuevos INFO
+del Advisor: RLS privado sin política de navegador, dos índices FK y un índice
+nuevo sin uso; sin nuevos WARN/ERROR. Herramientas cerradas sin SQL pendiente.
+
+Validación automática: 117 pruebas Python de servidor/Launcher/lecturas/esquema,
+678 comprobaciones nativas en ocho juegos, siete pruebas de frontera Python;
+paquete final con 17 comprobaciones de corrección y 21 de entrega anterior.
+Incluye emulador abierto, bolsa llena reutilizando el hueco, entrenador distinto,
+progreso más reciente, fallos antes de escribir, interrupción tras escribir,
+respuesta perdida y reanudación después de iniciar sesión otra vez.
+Los originales necesarios para probar el cambio sobreviven a la retención diaria.
+
+El paquete incluye todas las fuentes del adaptador nativo que compila, incluida
+la corrección, dentro del archivo de fuentes correspondiente. Launcher 0.26.19:
+159.552.012 bytes; SHA-256
+`921546ce6d51823af47c20d5b5a45651a992dddcfb7fcc9d2f05b8619d995146`.
+Build privado de publicación: `%LOCALAPPDATA%/PokeApp-builds/0.26.19-public-final/`.
+Instalador releído íntegramente por HTTPS antes de publicar el feed, SHA-512
+y firma Ed25519 válidos. Verificación pública final: 44 comprobaciones PASS,
+incluida la API nueva con listado privado por propietario, los activos exactos,
+la descarga 0.26.19 y el Hall en 1913/390 px. Solo lecturas de API con la sesión
+vigente del Launcher; ningún refresco ni operación de juego de prueba.
+Reporte: `data/validation/automatic-item-correction-published-2026-11-30/`.
 
 La API se exportó desde el commit a una carpeta nueva: 359 archivos permitidos,
 con manifiesto de hashes. Nunca se subió el directorio de trabajo completo.
@@ -138,9 +171,22 @@ SHA-256 de la partida anterior:
 SHA-256 corregido:
 `a453f9c60f2c8cddf17b319847dbc6a6664bd42f84c6343bfa0a873254fb75f2`.
 
-Pendiente: aplicar la copia en el ordenador de Iker. Antes debe comprobarse que
-su archivo actual sigue teniendo el hash anterior; una copia local más reciente
-necesita corregirse sobre su propio estado para conservar el progreso. Se ha
-preguntado al propietario dónde está la partida actual. La copia remota por sí
-sola no prueba que Iker no haya seguido jugando. No registrar esta reparación
-como aplicada hasta comprobar la sustitución y su posterior sincronización.
+Corrección directa efectuada por `tools/queue_item_correction.py`, con la
+autorización del propietario. Nueva partida actual de Liga:
+`dac98ce2-1787-5428-9f5c-70e209ad711b`, SHA-256 `a453f9c6…`. La copia personal
+también apunta al hash corregido. La lectura del inventario muestra Lupa y la
+compra sigue usada. Compras, recibo histórico, monedas, Team Locks, eventos y
+totales de muertes no cambiaron; Pokémon, entrenador y progreso idénticos.
+El archivo original conserva su hash y sigue disponible en Storage.
+
+Corrección `ed625800-b6a1-5b11-8d5d-42fb058cc69b`, estado PENDING para el Launcher
+real de Iker, con copia cloud ya aplicada. No marcarla COMPLETED usando un
+fixture ni una copia de validación: solo su Launcher, autenticado como él,
+confirmará la sustitución física con prueba nativa de origen/resultado. Al abrir
+Launcher 0.26.19 con la partida de Liga seleccionada y el emulador cerrado,
+se aplicará automáticamente. Si sus bytes han avanzado, primero se sincronizan
+y la sustitución se hace sobre esos bytes; nunca se restaura encima el archivo
+antiguo. Las instrucciones anteriores de envío/reemplazo manual quedan anuladas.
+
+Evidencia privada de la corrección efectiva:
+`data/repairs/iker-automatic-lupa-2026-11-30/{plan.json,result.json,original.sav,corrected.sav}`.

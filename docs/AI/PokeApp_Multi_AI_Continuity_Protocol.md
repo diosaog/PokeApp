@@ -7,8 +7,12 @@ Latest publication (2026-11-30): Hall artwork reduced to a balanced size and Sho
 identities corrected for Lupa, Baya Ziuela and Baya Atania. Source `66cde90` on
 `claude/net-friendship-discord`; API `76edbc31`, web `08bff8ff`, Launcher 0.26.18,
 SQL 091 `20261130222409`, no pending migration. Production reads and browser
-verification PASS. Iker's corrected Y save is prepared privately but has NOT been
-applied on his computer; first verify his current file still matches its source.
+verification PASS. Follow-up authorized an automatic correction: source `97d333f`,
+API `9b8ad621`, web `92114175`, SQL 092 `20261130224652`, Launcher 0.26.19, all
+published/verified (44 final public checks). Iker's cloud/active save
+is corrected (Telescopio 1→0, Lupa 0→1); local replacement is queued for his real
+Launcher. Do NOT request an uploaded save or manual replacement. Do not mark the
+physical correction complete before his Launcher supplies its native proof.
 [Publication and pending Iker repair](../work-in-progress/hall-and-shop-identity-2026-11-30.md).
 
 ## Shared memory map
