@@ -98,6 +98,8 @@ EXPECTED_MIGRATIONS = [
     "087_retire_robbery_shield_voucher.sql",
     "088_revive_does_not_shield.sql",
     "089_matchday_reset_opening.sql",
+    "090_dead_history_source_scope.sql",
+    "091_shop_item_identity.sql",
 ]
 
 FORBIDDEN_TOKENS = [

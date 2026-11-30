@@ -58,7 +58,7 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # tables and 116 API reads verified. Anto: 3 deaths / 3.7 points; STeeLAG:
 # 7 deaths / 1.3 points. J2 is ready; it was not opened by the release.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 90]
-PENDING: list[Path] = []
+PENDING = [m for m in MIGRATIONS if int(m.name[:3]) == 91]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

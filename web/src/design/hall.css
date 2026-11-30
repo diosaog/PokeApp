@@ -30,7 +30,7 @@
 
 /* ---------- Section ---------- */
 .section-hall main#main {
-  max-width: 1800px;
+  max-width: 1600px;
 }
 .legends {
   display: grid;
@@ -70,7 +70,7 @@
 /* ---------- One trainer's showcase ---------- */
 .legend-showcase {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: 208px minmax(0, 1fr);
   gap: var(--space-5);
   align-items: stretch;
   animation: arena-rise var(--t-slow) var(--ease-out) both;
@@ -118,7 +118,7 @@
 .legend-portrait .trainer-photo {
   width: 100%;
   min-width: 0;
-  height: 300px;
+  height: 228px;
   border-radius: var(--radius-md);
   border: 2px solid color-mix(in srgb, var(--c-gold) 60%, transparent);
   box-shadow: 0 12px 28px color-mix(in srgb, var(--c-gold) 18%, transparent);
@@ -152,7 +152,7 @@
 }
 .legend-champion-text h3 {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 1.6rem;
   font-weight: var(--weight-heavy);
 }
 .legend-champion-text > span:not(.legend-trophies) {
@@ -177,8 +177,8 @@
 /* ---------- Titles: one card per game ---------- */
 .legend-titles {
   display: grid;
-  /* Large teams keep their scale; extra titles wrap into another row. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  /* Titles wrap while the artwork keeps a comfortable, capped size. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: var(--space-5);
   min-width: 0;
 }
@@ -242,7 +242,7 @@
 }
 .legend-game {
   margin: 0;
-  font-size: clamp(2rem, 1.4rem + 1.4vw, 2.6rem);
+  font-size: clamp(1.7rem, 1.3rem + 1vw, 2.1rem);
   font-weight: var(--weight-heavy);
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -271,6 +271,9 @@
   margin: var(--space-4) 0 0;
   padding: 0;
   display: grid;
+  width: 100%;
+  max-width: 336px;
+  justify-self: center;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--space-1);
 }
@@ -278,7 +281,7 @@
   position: relative;
   display: grid;
   place-items: end center;
-  height: 160px;
+  height: 120px;
   animation: legend-step var(--t-slow) var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
@@ -300,7 +303,7 @@
 }
 .legend-team .pokemon-sprite.large {
   position: relative;
-  width: min(144px, 100%);
+  width: min(108px, 100%);
   height: auto;
   aspect-ratio: 1;
 }
@@ -309,16 +312,6 @@
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-}
-
-/* ---------- Laptops: titles wrap instead of shrinking their teams ---------- */
-@media (max-width: 1360px) {
-  .legend-showcase {
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
-  .legend-portrait .trainer-photo {
-    height: 260px;
   }
 }
 
@@ -355,18 +348,18 @@
     padding: 20px;
   }
   .legend-team li {
-    height: 128px;
+    height: 108px;
   }
   .legend-team .pokemon-sprite.large {
-    width: min(112px, 100%);
+    width: min(96px, 100%);
   }
 }
 @media (max-width: 400px) {
   .legend-team li {
-    height: 112px;
+    height: 100px;
   }
   .legend-team .pokemon-sprite.large {
-    width: min(96px, 100%);
+    width: min(88px, 100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

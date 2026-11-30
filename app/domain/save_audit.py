@@ -52,7 +52,7 @@ COMPETITIVE_ITEMS = _bag_ids(
     (
         "choice_specs", "choice_band", "choice_scarf", "leftovers", "focus_sash",
         "life_orb", "eviolite", "rocky_helmet", "air_balloon", "eject_button",
-        "red_card", "white_herb", "kings_rock", "scope_lens", "zoom_lens",
+        "red_card", "white_herb", "kings_rock", "scope_lens", "wide_lens", "zoom_lens",
         "toxic_orb", "flame_orb", *SHOP_USES["gemas_elementales"]["items"],
     )
 ) | {

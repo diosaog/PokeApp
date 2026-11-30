@@ -2171,7 +2171,7 @@ function shopRow(entry, blocked) {
     };
     row.append(select);
   } else if (usable[0].name !== entry.name) {
-    // The in-game name when the catalog uses another one (e.g. «Lupa»).
+    // Keep an explicit in-game name for historical purchases with old labels.
     note.textContent = usable[0].name;
     row.append(note);
   }

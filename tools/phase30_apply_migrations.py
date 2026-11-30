@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '091_shop_item_identity.sql': '4739419960d6d42be8e32534121de9cddbb8adf3905dd73918024aa58c7ca7c9',
     '090_dead_history_source_scope.sql': '0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe',
     '089_matchday_reset_opening.sql': '8794af0325c9877ac7a99f60f07664276e8070603e94b03034b2abba3d3c2de9',
     '088_revive_does_not_shield.sql': '0a2b371c903d1761e7b79b1206209fc48193978a1b3162e992f56b23efdeecd7',
@@ -167,6 +168,10 @@ def preflight(args) -> dict:
                 problems.append("090 exact death-history repair verification did not pass")
             if not rehearsal.get("phase090_dead_history_source_scope"):
                 problems.append("090 focused death-history regression checks did not run")
+        if any(m.name.startswith("091_") for m in PENDING):
+            catalog_fix = rehearsal.get("phase091_shop_identity")
+            if not isinstance(catalog_fix, dict) or catalog_fix.get("problems") != []:
+                problems.append("091 exact catalog-only verification did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

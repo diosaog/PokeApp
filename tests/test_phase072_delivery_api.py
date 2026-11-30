@@ -189,6 +189,29 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(native_key(), response.json()["authorized_trainer_key"])
         self.assertIn(("save_files", {"id": "save-1", "season_id": self.sid, "trainer_id": TRAINER}), self.reads.filters)
 
+    def test_purchase_names_deliver_their_actual_game_items(self):
+        for shop, item, game_id in (
+            ("lupa", "wide_lens", 265),
+            ("baya_ziuela", "lum_berry", 157),
+            ("baya_atania", "chesto_berry", 150),
+        ):
+            with self.subTest(shop=shop):
+                response = self.reserve(code=shop, item=item)
+                self.assertEqual(200, response.status_code, response.text)
+                self.assertEqual((item, game_id, "US"), self.repo.calls[-1][1][-3:])
+
+    def test_wrong_objects_from_the_old_catalog_are_refused(self):
+        for shop, old_item in (
+            ("lupa", "zoom_lens"),
+            ("baya_ziuela", "chesto_berry"),
+            ("baya_atania", "persim_berry"),
+        ):
+            with self.subTest(shop=shop):
+                response = self.reserve(code=shop, item=old_item)
+                self.assertEqual(409, response.status_code, response.text)
+                self.assertEqual("DELIVERY_ITEM_NOT_OFFERED", response.json()["detail"]["code"])
+        self.assertEqual([], self.repo.calls)
+
     def test_reservation_requires_a_complete_server_accepted_save_identity(self):
         self.reads.game = None
         response = self.reserve()

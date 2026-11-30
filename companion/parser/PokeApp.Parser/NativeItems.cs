@@ -20,7 +20,7 @@ public static class NativeItems
     public static readonly IReadOnlyDictionary<string, ushort> ShopItems = new Dictionary<string, ushort>
     {
         ["cheri_berry"] = 149, ["chesto_berry"] = 150, ["pecha_berry"] = 151, ["rawst_berry"] = 152,
-        ["aspear_berry"] = 153, ["oran_berry"] = 155, ["persim_berry"] = 156, ["sitrus_berry"] = 158,
+        ["aspear_berry"] = 153, ["oran_berry"] = 155, ["persim_berry"] = 156, ["lum_berry"] = 157, ["sitrus_berry"] = 158,
         ["occa_berry"] = 184, ["passho_berry"] = 185, ["wacan_berry"] = 186, ["rindo_berry"] = 187,
         ["yache_berry"] = 188, ["chople_berry"] = 189, ["kebia_berry"] = 190, ["shuca_berry"] = 191,
         ["coba_berry"] = 192, ["payapa_berry"] = 193, ["tanga_berry"] = 194, ["charti_berry"] = 195,
@@ -30,7 +30,7 @@ public static class NativeItems
         ["choice_specs"] = 297, ["choice_band"] = 220, ["choice_scarf"] = 287, ["leftovers"] = 234,
         ["focus_sash"] = 275, ["life_orb"] = 270, ["eviolite"] = 538, ["rocky_helmet"] = 540,
         ["air_balloon"] = 541, ["eject_button"] = 547, ["red_card"] = 542, ["white_herb"] = 214,
-        ["kings_rock"] = 221, ["scope_lens"] = 232, ["zoom_lens"] = 276, ["toxic_orb"] = 272,
+        ["kings_rock"] = 221, ["scope_lens"] = 232, ["wide_lens"] = 265, ["zoom_lens"] = 276, ["toxic_orb"] = 272,
         ["flame_orb"] = 273,
         ["fire_gem"] = 548, ["water_gem"] = 549, ["electric_gem"] = 550, ["grass_gem"] = 551,
         ["ice_gem"] = 552, ["fighting_gem"] = 553, ["poison_gem"] = 554, ["ground_gem"] = 555,

@@ -114,7 +114,7 @@ const script = `(async () => {
   const family = rowOf("Objeto Evolutivo"), select = family.querySelector("select");
   check(select && [...select.options].map((o) => o.textContent).join() === "Piedra Fuego,Piedra Noche", "a family offers only the objects this save's game holds");
   check(!rowOf("Chapa Plateada").querySelector("button") && /No existe en el juego de esta partida/.test(rowOf("Chapa Plateada").textContent), "an object absent from the game cannot be delivered and says why");
-  check(/Telescopio/.test(rowOf("Lupa").textContent) && rowOf("Lupa").querySelector(".quick-add"), "a catalog name shows the in-game object it delivers");
+  check(!/Telescopio/.test(rowOf("Lupa").textContent) && rowOf("Lupa").querySelector(".quick-add"), "Lupa delivers Lupa without presenting a different game object");
   check(!rowOf("Restos").querySelector("button") && /otro equipo/.test(rowOf("Restos").textContent), "a delivery started on another PC is finished there");
   check(family.querySelector(".quick-add").disabled && select.disabled, "a Launcher that cannot write objects cannot start a delivery");
   window.launcher.__enable(); await sleep(1300);

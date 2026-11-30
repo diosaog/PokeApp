@@ -427,6 +427,12 @@ def rehearse(args) -> dict:
 
             before_090 = rehearsal_090.rehearsal_rows(pg)
 
+        before_091 = None
+        if any(m.name[:3] == "091" for m in PENDING):
+            from tools import validate_phase091_shop_identity as rehearsal_091
+
+            before_091 = rehearsal_091.rows(pg)
+
         report["applied"] = {}
         # Production's supautils.policy_grants lets postgres manage policies on
         # storage.objects (read from pg_settings). Vanilla PostgreSQL has no
@@ -576,6 +582,13 @@ def rehearse(args) -> dict:
                "090 changes only four source-state fields of exactly the eligible histories",
                repaired["problems"])
 
+        if before_091 is not None:
+            catalog_fix = rehearsal_091.verify(before_091, rehearsal_091.rows(pg))
+            report["phase091_shop_identity"] = catalog_fix
+            ok(not catalog_fix["problems"],
+               "091 changes only image, effect and timestamp of exactly Lupa, Ziuela and Atania",
+               catalog_fix["problems"])
+
         rows_after = local_fingerprints(pg, public_tables)
         reranked = bool(report.get("phase086_rerank", {}).get("reranked"))
         retired = bool(report.get("phase086_rerank", {}).get("retired_vouchers"))
@@ -588,6 +601,8 @@ def rehearse(args) -> dict:
             # The exact row/column verifier above must pass before allowing
             # this table's whole-row fingerprint to differ.
             expected_086.add("public.league_death_history")
+        if before_091 is not None:
+            expected_086.add("public.shop_items")
         if reranked:
             # New «Jornada corregida» rows are verified above; old rows must not move.
             outbox_sql += (" where t.id::text not in (select x.id::text from public.discord_announcements x"
@@ -608,6 +623,8 @@ def rehearse(args) -> dict:
         reads_after = reads(pg)
         # Only views over the re-ranked rows may read differently after 086.
         allowed_reads = rehearsal_086.dependent_views(pg) if reranked or retired else set()
+        if before_091 is not None:
+            allowed_reads |= rehearsal_091.dependent_views(pg)
         report["phase086_changed_reads"] = sorted(
             k for k in reads_before if reads_before[k] != reads_after.get(k) and k in allowed_reads)
         unexplained = {

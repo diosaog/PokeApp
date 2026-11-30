@@ -149,7 +149,7 @@ const base = () => ({
         name: "Lupa",
         mode: "bag",
         state: "READY",
-        options: [{ code: "zoom_lens", name: "Telescopio", compatible: true }],
+        options: [{ code: "wide_lens", name: "Lupa", compatible: true }],
       },
       {
         purchase_id: "c0000000-0000-4000-8000-000000000004",

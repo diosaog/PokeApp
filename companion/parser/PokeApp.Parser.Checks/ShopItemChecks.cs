@@ -69,9 +69,9 @@ internal static class ShopItemChecks
             Check(quick["semantic_diff"]!.AsObject().Select(p => p.Key).OrderBy(k => k).SequenceEqual(["heart_scale", "rare_candy"]), game + " quick read unchanged");
             Check(Error(Inventory(source, ["master_ball"])) == "INVALID_REQUEST", game + " unknown inventory name");
 
-            // One object per family: berry, held item, gem, evolution, fossil (+ Bottle Cap in Gen 7).
+            // Families plus the corrected named purchases: Lupa and the two berries.
             var delivered = new List<string>();
-            foreach (var name in new[] { "sitrus_berry", "leftovers", "fire_gem", "dusk_stone", "helix_fossil", "bottle_cap" })
+            foreach (var name in new[] { "sitrus_berry", "leftovers", "fire_gem", "dusk_stone", "helix_fossil", "bottle_cap", "wide_lens", "lum_berry", "chesto_berry" })
             {
                 var (count, max, addable) = counts[name];
                 if (max == 0)

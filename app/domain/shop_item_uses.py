@@ -13,11 +13,10 @@
 
 Compatibility comes from the native writer's own pouch tables, read on X…UM
 saves (its --shop-item-checks gate): Bottle Caps and the Ice Stone exist only
-in Sun/Moon/Ultra Sun/Ultra Moon, every other object here in all eight games. Each code delivers
-the object its image and description show; three catalog names are another
-object's Spanish name («Baya Ziuela» is described and drawn as the Chesto
-Berry, «Baya Atania» as the Persim Berry, «Lupa» as the Zoom Lens), and the
-object described is the one delivered (its in-game name is shown).
+in Sun/Moon/Ultra Sun/Ultra Moon, every other object here in all eight games.
+The catalog name, image, effect and delivered object must refer to the same
+game item. Historical native codes stay available to recover old deliveries;
+they do not authorize a new purchase to deliver a different object.
 """
 
 GEN6 = ("X", "Y", "OR", "AS")
@@ -45,6 +44,7 @@ BAG_ITEMS = {
     "aspear_berry": (153, "Baya Perasi"),
     "oran_berry": (155, "Baya Aranja"),
     "persim_berry": (156, "Baya Caquic"),
+    "lum_berry": (157, "Baya Ziuela"),
     "sitrus_berry": (158, "Baya Zidra"),
     "occa_berry": (184, "Baya Caoca"),
     "passho_berry": (185, "Baya Pasio"),
@@ -85,6 +85,7 @@ BAG_ITEMS = {
     "white_herb": (214, "Hierba Blanca"),
     "kings_rock": (221, "Roca del Rey"),
     "scope_lens": (232, "Periscopio"),
+    "wide_lens": (265, "Lupa"),
     "zoom_lens": (276, "Telescopio"),
     "toxic_orb": (272, "Toxisfera"),
     "flame_orb": (273, "Llamasfera"),
@@ -211,11 +212,11 @@ SHOP_USES = {
             "baya_aranja": "oran_berry",
             "baya_zidra": "sitrus_berry",
             "baya_zreza": "cheri_berry",
-            "baya_ziuela": "chesto_berry",
+            "baya_ziuela": "lum_berry",
             "baya_meloc": "pecha_berry",
             "baya_safre": "rawst_berry",
             "baya_perasi": "aspear_berry",
-            "baya_atania": "persim_berry",
+            "baya_atania": "chesto_berry",
             "baya_aslac": "salac_berry",
             "baya_lichi": "liechi_berry",
             "baya_petaya": "petaya_berry",
@@ -254,7 +255,7 @@ SHOP_USES = {
             "hierba_blanca": "white_herb",
             "roca_del_rey": "kings_rock",
             "periscopio": "scope_lens",
-            "lupa": "zoom_lens",
+            "lupa": "wide_lens",
             "toxisfera": "toxic_orb",
             "llamasfera": "flame_orb",
         }.items()
