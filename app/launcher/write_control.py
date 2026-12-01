@@ -109,6 +109,10 @@ class LocalWriteController:
 
         try:
             with self.engine._db() as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='badge_egg_bindings'").fetchone():
+                    if any(json.loads(row[0]).get("state") not in ("COMPLETED", "RELEASED")
+                           for row in db.execute("SELECT record FROM badge_egg_bindings")):
+                        return "Comprobando una entrega automática pendiente."
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='correction_bindings'").fetchone():
                     if any(json.loads(row[0]).get("state") not in ("COMPLETED", "RELEASED")
                            for row in db.execute("SELECT record FROM correction_bindings")):
@@ -347,6 +351,8 @@ class LocalWriteController:
     @staticmethod
     def _describe(intent):
         change = intent.mutation
+        if change.get("kind") == "grant_badge_egg":
+            return "Huevo de medallas en la Caja 6. Se conserva la copia original y se verifica la entrega."
         if change.get("kind") == "correct_item_delivery":
             if (change.get("from_item"), change.get("to_item")) != ("zoom_lens", "wide_lens"):
                 raise WriteSafetyError("INVALID_WRITE_INTENT")

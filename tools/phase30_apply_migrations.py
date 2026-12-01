@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '094_badge_egg_rewards.sql': '0776fe0fde23d274ee59872988670019e13cb59d9f8ba7fd47e11633042d7b06',
     '093_match_replays.sql': 'aa9bf536648e650016adc40ff240c64e9537b0614cd0b52de09608679273357c',
     '092_item_delivery_corrections.sql': 'dab8d8d6313ed0f69232a08406b8ecd13aec31a7d041551b494ebf3d57007f94',
     '091_shop_item_identity.sql': '4739419960d6d42be8e32534121de9cddbb8adf3905dd73918024aa58c7ca7c9',
@@ -182,6 +183,10 @@ def preflight(args) -> dict:
             replays = rehearsal.get("phase093_match_replays")
             if not isinstance(replays, dict) or replays.get("status") != "PASS":
                 problems.append("093 focused replay permissions/retention verification did not pass")
+        if any(m.name.startswith("094_") for m in PENDING):
+            eggs = rehearsal.get("phase094_badge_eggs")
+            if not isinstance(eggs, dict) or eggs.get("status") != "PASS":
+                problems.append("094 focused badge egg claim/provenance verification did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

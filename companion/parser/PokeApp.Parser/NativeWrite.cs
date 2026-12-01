@@ -52,6 +52,8 @@ public static class NativeWrite
                 return NativeItems.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "correct_item_delivery")
                 return NativeItemCorrection.Execute(root, verify);
+            if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "grant_badge_egg")
+                return NativeEggReward.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "virtual_training")
                 return NativeTraining.Execute(root, verify);
             if (Text(root.GetProperty("intent").GetProperty("mutation"), "kind") == "max_friendship")

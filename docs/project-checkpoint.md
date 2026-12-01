@@ -5,6 +5,11 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
+- Huevos automáticos por medallas (2026-12-01): IMPLEMENTADO / PUBLICACIÓN EN CURSO,
+  Launcher 0.26.21 y migración 094. Entrega silenciosa en Caja 6 tras cierre y
+  estabilidad del guardado actual, sorteo uniforme y procedencia hasta eclosión.
+  La ruleta se conserva oculta. [Contrato y validación](work-in-progress/automatic-badge-eggs-2026-12-01.md).
+
 - Robos automáticos sin aceptación (2026-12-01): PUBLICADO / VERIFICADO,
   fuente `fdec6e3`, Launcher 0.26.20 y web `bd27daf5`. Reanuda sin recibo en caché,
   retira controles manuales y permite actualizar entregas aún no iniciadas.

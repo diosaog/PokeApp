@@ -134,6 +134,10 @@ def create_app(
     api.include_router(incidents.router)
     api.include_router(save_audit.router)
     api.include_router(replays.router)
+    if config.badge_eggs_enabled:
+        from app.api.routes import badge_eggs
+
+        api.include_router(badge_eggs.router)
     return api
 
 

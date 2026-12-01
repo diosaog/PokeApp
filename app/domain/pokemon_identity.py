@@ -221,13 +221,14 @@ class Reconciliation:
 def reconcile_pokemon(previous: tuple[PokemonEntity, ...], incoming: tuple[ParsedPokemonObservation, ...],
                       *, save_file_id: str,
                       unresolved_evidence: tuple[PokemonIdentityEvidence, ...] = (),
-                      proven_entity_ids: frozenset[str] = frozenset()) -> Reconciliation:
+                      proven_entity_ids: frozenset[str] = frozenset(),
+                      badge_egg_provenance: tuple[dict, ...] = ()) -> Reconciliation:
     """Previous is the scoped head state, including retained missing entities."""
     namespace = UUID(save_file_id)
     if len({p.id for p in previous}) != len(previous) or len({p.location for p in incoming}) != len(incoming):
         raise ValueError("duplicate_identity_input")
     if any(isinstance(p.evidence, TrustedNativeIdentityEvidence) for p in (*previous, *incoming)) or unresolved_evidence:
-        return _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven_entity_ids)
+        return _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven_entity_ids, badge_egg_provenance)
     groups = defaultdict(list)
     for entity in previous:
         groups[entity.evidence.pid].append(entity)
@@ -258,7 +259,36 @@ def native_identity_collision(a: PokemonIdentityEvidence, b: PokemonIdentityEvid
                              and a.encryption_constant == b.encryption_constant)
 
 
-def _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven_entity_ids):
+def badge_egg_identity_proven(evidence, proof) -> bool:
+    """Narrow server provenance: the delivered egg or its first natural hatch.
+
+    After hatching, current_evidence freezes the hatch facts. Audited training
+    may change that current identity through its existing independent authority.
+    These records come only from private persisted completion context.
+    """
+    try:
+        UUID(proof["reward_id"])
+        UUID(proof["pokemon_entity_id"])
+        original = identity_evidence_from_dict(proof["egg_evidence"])
+        current = identity_evidence_from_dict(proof.get("current_evidence") or proof["egg_evidence"])
+        if (not all(isinstance(value, TrustedNativeIdentityEvidence) for value in (evidence, original, current))
+            or not original.is_egg or not original.source_trainer_match
+            or original.egg_location in (None, 0) or original.egg_date is None):
+            return False
+        incoming, baseline = asdict(evidence), asdict(current)
+        if not current.is_egg:
+            return incoming | {"source_trainer_match": True} == baseline | {"source_trainer_match": True}
+        if evidence.is_egg:
+            return incoming == asdict(original)
+        changed = {"is_egg", "met_location", "met_date", "met_level"}
+        return (all(value == incoming[key] for key, value in asdict(original).items() if key not in changed)
+                and evidence.met_level == 1 and evidence.met_location not in (None, 0)
+                and evidence.met_date is not None and evidence.met_date >= original.egg_date)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven_entity_ids, badge_egg_provenance):
     if any(not isinstance(obs.evidence, TrustedNativeIdentityEvidence) for obs in incoming):
         raise ValueError("mixed_identity_schema")
     by_pid, by_ec = defaultdict(list), defaultdict(list)
@@ -279,6 +309,11 @@ def _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven
         )}.values())
         unique = pid_counts[evidence.pid] == 1 and ec_counts[evidence.encryption_constant] == 1
         poisoned = evidence.pid in unresolved_pids or evidence.encryption_constant in unresolved_ecs
+        proofs = [proof for proof in badge_egg_provenance if badge_egg_identity_proven(evidence, proof)]
+        egg_proven = (len(proofs) == 1 and (not candidates or (
+            len(candidates) == 1 and candidates[0].id == proofs[0]["pokemon_entity_id"]
+        )) and (evidence.source_trainer_match or (
+            len(candidates) == 1 and candidates[0].id in proven_entity_ids)))
         # A proof-bound competitive transfer changes ownership, never OT evidence.
         # Only the exact previously proven entity may match a foreign OT; NEW
         # allocation, clones, eggs and altered immutable evidence stay forbidden.
@@ -287,12 +322,12 @@ def _reconcile_native(previous, incoming, namespace, unresolved_evidence, proven
                   and candidates[0].evidence.unresolved_reason is None
                   and {k: v for k, v in asdict(candidates[0].evidence).items() if k != "source_trainer_match"}
                       == {k: v for k, v in asdict(evidence).items() if k != "source_trainer_match"})
-        if (evidence.unresolved_reason is not None and not proven) or not unique or poisoned:
+        if (evidence.unresolved_reason is not None and not proven and not egg_proven) or not unique or poisoned:
             outcome = "AMBIGUOUS"
         elif not candidates:
             outcome = "NEW"
         elif (len(candidates) == 1 and candidates[0].identity_status == "unambiguous"
-              and (candidates[0].evidence.candidate_key == evidence.candidate_key or proven)):
+              and (candidates[0].evidence.candidate_key == evidence.candidate_key or proven or egg_proven)):
             outcome = "MATCHED"
         else:
             outcome = "AMBIGUOUS"

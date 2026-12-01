@@ -239,6 +239,15 @@ def registration_request(
             incoming,
             save_file_id=save_id,
             proven_entity_ids=frozenset(context.get("proven_entity_ids", ())),
+            # Authorized training replaces the scoped entity evidence before
+            # building this plan, just as its SQL finalizer does atomically.
+            # Use that current evidence, while retaining the immutable egg proof.
+            badge_egg_provenance=tuple(
+                proof | {"current_evidence": next(
+                    (asdict(entity.evidence) for entity in previous if entity.id == proof["pokemon_entity_id"]),
+                    proof.get("current_evidence") or proof["egg_evidence"],
+                )} for proof in context.get("badge_egg_provenance", ())
+            ),
             unresolved_evidence=tuple(
                 identity_evidence_from_dict(e)
                 for e in (
@@ -294,4 +303,42 @@ def registration_request(
         payload=payload,
         identity_plan=plan,
     )
+    return request
+
+
+def badge_egg_registration(sid, tid, observed, parser_version, source_save_id,
+                           output_hash, context, reward_id, spec):
+    """Only called after byte-for-byte regeneration of an authorized grant.
+
+    This helper does not authorize client-supplied species or ordinary uploads.
+    The completion transaction independently binds the resulting proof to its
+    reserved operation/output, then atomically registers the new identity.
+    """
+    from uuid import UUID
+    from app.domain.pokemon_identity import native_identity_collision
+
+    UUID(reward_id)
+    candidates = [(location, p) for location, p in observed.occupied()
+                  if location.source == "box" and location.box_number == 6
+                  and p.is_egg and p.species_id == spec["species_id"]]
+    if len(candidates) != 1:
+        reject("EGG_REWARD_VERIFICATION_REQUIRED")
+    location, pokemon = candidates[0]
+    evidence = trusted_native_identity(pokemon.identity, trainer=observed.trainer, is_egg=True)
+    if (pokemon.level != 1 or pokemon.ability_id != 54 or pokemon.form != 0
+        or not evidence.source_trainer_match or evidence.egg_date != spec["awarded_on"]
+        or evidence.met_location != 0 or evidence.met_date is not None
+        or any(native_identity_collision(evidence, identity_evidence_from_dict(row["initial_evidence"]))
+               for row in context["entities"])):
+        reject("EGG_REWARD_VERIFICATION_REQUIRED")
+    save_id = str(uuid5(NAMESPACE_URL, f"pokeapp:save:{sid}:{tid}:{output_hash}"))
+    entity_id = str(uuid5(UUID(save_id), "pokeapp-identity-v2:" + evidence.candidate_key))
+    proof = {"reward_id": reward_id, "pokemon_entity_id": entity_id, "egg_evidence": asdict(evidence)}
+    authorized = context | {"badge_egg_provenance": [*context.get("badge_egg_provenance", ()), proof]}
+    request = registration_request(sid, tid, output_hash, source_save_id, observed, parser_version, authorized)
+    bindings = [b for b in request["identity_plan"]["bindings"] if b["source"] == "box"
+                and b["box_number"] == 6 and b["slot_number"] == location.slot_number]
+    if len(bindings) != 1 or bindings[0]["outcome"] != "NEW" or bindings[0]["pokemon_entity_id"] != entity_id:
+        reject("EGG_REWARD_VERIFICATION_REQUIRED")
+    request["badge_egg_provenance"] = proof
     return request

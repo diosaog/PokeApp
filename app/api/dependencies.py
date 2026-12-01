@@ -63,6 +63,7 @@ class ApiContainer:
     training_service: object | None = None
     item_correction_service: object | None = None
     replay_service: object | None = None
+    badge_egg_service: object | None = None
     save_audit: object | None = None
     save_audit_repository: object | None = None
 
@@ -100,6 +101,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
     training_service = None
     item_correction_service = None
     replay_service = None
+    badge_egg_service = None
     save_audit = None
     save_audit_repo = None
     accounts = None
@@ -296,6 +298,15 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
                 SupabaseItemCorrectionRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
                 save_ingestion, PkhexProcessWriter(Path(parser_path)),
             )
+            if config.badge_eggs_enabled:
+                from app.application.badge_eggs import BadgeEggRewards
+                from app.repositories.supabase.badge_eggs import SupabaseBadgeEggRepository
+
+                badge_egg_service = BadgeEggRewards(
+                    SupabaseBadgeEggRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
+                    save_ingestion.parser, PkhexProcessWriter(Path(parser_path)),
+                    after_registration=save_audit.enqueue,
+                )
 
     if (
         config.item_verification_transport_enabled
@@ -392,6 +403,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         training_service=training_service,
         item_correction_service=item_correction_service,
         replay_service=replay_service,
+        badge_egg_service=badge_egg_service,
         save_audit=save_audit,
         save_audit_repository=save_audit_repo,
     )

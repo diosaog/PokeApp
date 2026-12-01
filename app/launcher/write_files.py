@@ -1,9 +1,8 @@
-"""Windows-only physical-write primitives. No copy-over-target fallback.
+"""Windows-only physical-write primitives for validated local NTFS files.
 
-ReplaceFileW is atomic on the supported local NTFS boundary, but is not a
-compare-and-swap primitive. A delete-sharing handle is needed by ReplaceFileW.
-Consequently same-user malicious renames cannot be excluded atomically; the
-engine retains the displaced file as a witness and production actions stay off.
+The engine's production protocol uses held handles and no-overwrite renames,
+retaining the original as a witness. Legacy replacement is not its write path;
+there is no copy-over-target fallback.
 """
 
 from __future__ import annotations
@@ -39,6 +38,7 @@ EMULATORS = (
     "desmume",
     "panda3ds",
     "lemonade",
+    "borked3ds",
 )
 
 

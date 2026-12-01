@@ -38,6 +38,8 @@ ERRORS = frozenset(
         "TRAINING_NO_CHANGE",
         "TRAINING_LEGALITY_UNSUPPORTED",
         "CORRECTION_ITEM_MISSING",
+        "EGG_REWARD_BOX_FULL",
+        "EGG_REWARD_COLLISION",
     }
 )
 QUICK_ITEMS = ("rare_candy", "heart_scale")
@@ -264,6 +266,8 @@ class PkhexProcessWriter:
         actual_diff = response["semantic_diff"]
         if payload["mutation"].get("kind") == "virtual_training":
             expected_diff = PkhexProcessWriter._training_diff(payload["mutation"], actual_diff)
+        if payload["mutation"].get("kind") == "grant_badge_egg":
+            expected_diff = PkhexProcessWriter._egg_diff(payload["mutation"], actual_diff)
         if (
             response["status"] != status
             or response["game"] != payload["game"]
@@ -280,6 +284,20 @@ class PkhexProcessWriter:
             )
         ):
             raise NativeWriteError("VERIFICATION_FAILED")
+
+    @staticmethod
+    def _egg_diff(mutation, diff):
+        extra = {"box_index", "slot_index", "pokemon_sha256", "ability_id", "hatch_counter"}
+        flags = {"preserved_unrelated": True, "checksums_valid": True, "signature_valid": True}
+        if (not isinstance(diff, dict) or set(diff) != set(mutation) | extra | set(flags)
+            or type(diff.get("box_index")) is not int or diff["box_index"] != 5
+            or type(diff.get("slot_index")) is not int or not 0 <= diff["slot_index"] < 30
+            or type(diff.get("ability_id")) is not int or diff["ability_id"] != 54
+            or type(diff.get("hatch_counter")) is not int or diff["hatch_counter"] != 0
+            or not isinstance(diff.get("pokemon_sha256"), str)
+            or not re.fullmatch("[0-9a-f]{64}", diff["pokemon_sha256"])):
+            raise NativeWriteError("VERIFICATION_FAILED")
+        return mutation | {key: diff[key] for key in extra} | flags
 
     @staticmethod
     def _training_diff(mutation, diff):
@@ -395,6 +413,26 @@ class PkhexProcessWriter:
             raise NativeWriteError("VERIFICATION_FAILED")
         return {"game": response["game"], "trainer_key": response["trainer_key"],
                 "source_sha256": response["source_sha256"], "party": party, "boxes": boxes}
+
+    def egg_reward_capacity(self, source):
+        """Read Box 6 only from these exact, native-validated source bytes."""
+        if type(source) is not bytes or len(source) not in NATIVE_SIZES.values():
+            raise NativeWriteError("UNSUPPORTED_FORMAT")
+        response = self._run("--egg-reward-capacity", dict(schema_version=1,
+            source_base64=base64.b64encode(source).decode("ascii")))
+        info = response["semantic_diff"]
+        if (response["status"] != "inspected" or response["source_sha256"] != _digest(source)
+            or response["game"] not in NATIVE_SIZES
+            or not isinstance(response["trainer_key"], str)
+            or not re.fullmatch("[0-9a-f]{64}", response["trainer_key"])
+            or response["output_base64"] is not None or response["output_sha256"] is not None
+            or not isinstance(info, dict) or set(info) != {"box_index", "slot_index", "can_insert"}
+            or type(info["box_index"]) is not int or info["box_index"] != 5
+            or type(info["can_insert"]) is not bool
+            or (info["can_insert"] and (type(info["slot_index"]) is not int or not 0 <= info["slot_index"] < 30))
+            or (not info["can_insert"] and info["slot_index"] is not None)):
+            raise NativeWriteError("VERIFICATION_FAILED")
+        return {key: response[key] for key in ("game", "trainer_key", "source_sha256")} | info
 
     def audit_snapshot(self, source):
         """Read-only bag and friendship of these exact bytes, for the admin audit."""

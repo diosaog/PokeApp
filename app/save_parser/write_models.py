@@ -41,6 +41,23 @@ class WriteIntent:
         clean = json.loads(_json(mutation))
         if len(_json(clean)) > 4096:
             raise WriteSafetyError("INVALID_WRITE_INTENT")
+        if clean.get("kind") == "grant_badge_egg":
+            from datetime import date
+            from uuid import UUID
+            try:
+                if (set(clean) != {"kind", "reward_id", "species_id", "egg_seed", "awarded_on"}
+                    or type(clean["species_id"]) is not int
+                    or not 1 <= clean["species_id"] <= (721 if game in {"X", "Y", "OR", "AS"} else 802 if game in {"SN", "MN"} else 807)
+                    or not isinstance(clean["reward_id"], str)
+                    or str(UUID(clean["reward_id"])) != clean["reward_id"]
+                    or not isinstance(clean["egg_seed"], str)
+                    or not re.fullmatch("[0-9a-f]{64}", clean["egg_seed"])
+                    or not isinstance(clean["awarded_on"], str)
+                    or date.fromisoformat(clean["awarded_on"]).isoformat() != clean["awarded_on"]
+                    or not 2000 <= date.fromisoformat(clean["awarded_on"]).year <= 2099):
+                    raise ValueError()
+            except (ValueError, TypeError, AttributeError):
+                raise WriteSafetyError("INVALID_WRITE_INTENT") from None
         return cls(expected_sha256, game, trainer_key, clean)
 
     def to_payload(self) -> dict:

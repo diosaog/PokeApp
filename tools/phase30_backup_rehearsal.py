@@ -573,6 +573,12 @@ def rehearse(args) -> dict:
                 report["phase093_match_replays"] = validate_replays_093(pg)
                 ok(report["phase093_match_replays"]["status"] == "PASS",
                    "093 replay permissions, revision recovery and season-only retention (rolled back)")
+            if migration.name.startswith("094_"):
+                from tools.validate_badge_eggs_sql import validate_rehearsal as validate_eggs_094
+
+                report["phase094_badge_eggs"] = validate_eggs_094(pg)
+                ok(report["phase094_badge_eggs"]["status"] == "PASS",
+                   "094 immutable claims, atomic provenance and natural hatch identity (rolled back)")
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -663,11 +669,13 @@ def rehearse(args) -> dict:
             from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'
             and c.relname in ('item_use_authorizations','item_use_verifications','item_use_artifacts','item_use_transfers',
             'item_use_transfer_legs','transfer_provenance','transfer_commit_permits','admin_incident_commands','discord_announcements',
-            'item_deliveries','item_delivery_corrections','match_replays') order by 1""",
+            'item_deliveries','item_delivery_corrections','match_replays',
+            'badge_egg_rewards','badge_egg_operations','badge_egg_provenance') order by 1""",
             "supabase_admin",
         )
-        ok(len(new_tables) == 12 and all(t.endswith("rls=true force=true") for t in new_tables),
-           "12 private operational tables exist and force RLS", new_tables)  # fmt: skip
+        expected_private = 15 if any(m.name.startswith("094_") for m in MIGRATIONS) else 12
+        ok(len(new_tables) == expected_private and all(t.endswith("rls=true force=true") for t in new_tables),
+           f"{expected_private} private operational tables exist and force RLS", new_tables)  # fmt: skip
         verifier = pg.lines(
             "select rolcanlogin::text||rolsuper::text||rolbypassrls::text from pg_roles where rolname='pokeapp_item_verifier'",
             "supabase_admin",

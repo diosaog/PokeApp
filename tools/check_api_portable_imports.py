@@ -60,6 +60,8 @@ def main() -> int:
     for name in list(os.environ):
         if name.upper().startswith(("SUPABASE", "POKEAPP_V2_SUPABASE")):
             os.environ.pop(name)
+    # Include the automatic reward routes even before production activation.
+    os.environ["POKEAPP_BADGE_EGGS_ENABLED"] = "true"
     from app.api.main import app
 
     # The hosted verifier worker runs in the same Linux image.

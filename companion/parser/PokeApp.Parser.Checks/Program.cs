@@ -3,6 +3,12 @@ using PokeApp.Parser;
 using System.Text.Json;
 using static System.Buffers.Binary.BinaryPrimitives;
 
+if (args.Length == 3 && args[0] == "--badge-egg-checks")
+{
+    BadgeEggChecks.Run(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--training-runtime-fixtures")
 {
     ChecksRuntimeSmoke.Export(args[1], args[2]);

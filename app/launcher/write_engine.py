@@ -42,15 +42,15 @@ GAMES = frozenset(("X", "Y", "OR", "AS", "SN", "MN", "US", "UM"))
 # 0.26.12 (2026-11-05). Free and unlimited like add_item, through the same
 # engine: emulator closed, exact source, verified backup, native re-read.
 PRODUCTION_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive", "grant_badge_egg"}
 )
 PUBLIC_READY_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive", "grant_badge_egg"}
 )
 # Applied only by their coordinated flow (PairedApplyPermit), never by the
 # generic «confirm» of a prepared change.
 COORDINATED_MUTATIONS: frozenset[str] = frozenset(
-    {"deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "revive"}
+    {"deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "revive", "grant_badge_egg"}
 )
 PENDING = ("PREPARED", "AWAITING_CONFIRMATION", "RECOVERY_REQUIRED")
 # Owner decision 2026-10-26: one ordinary daily restore point per save, kept 30 days.
@@ -299,6 +299,7 @@ class LocalWriteEngine:
                 "correct_item_delivery",
                 "virtual_training",
                 "max_friendship",
+                "grant_badge_egg",
             )
             or target.path == capability.fixture_root
             or not target.path.is_relative_to(capability.fixture_root)
@@ -1287,6 +1288,75 @@ class LocalWriteEngine:
             record.update(status="REJECTED", error="TRANSFER_CANCELLED_BEFORE_APPLY")
             self._save(record)
         return self._receipt(record, True)
+
+    def abandon_unapplied_badge_egg(self, operation_id: str, *, paired_permit) -> WriteReceipt:
+        """Abandon only the journal of an unstarted grant; never open its target.
+
+        A legitimate emulator resave/replacement must remain byte-for-byte intact.
+        The profile lease serializes the record with every engine mutation even
+        when that original path has disappeared or been replaced by a new file.
+        """
+        with self._mutex, self.files.operation_lock(self.profile / "physical-write.lock"):
+            record = self._load(operation_id)
+            if (type(paired_permit) is not PairedApplyPermit
+                or paired_permit.operation_id != operation_id
+                or record["intent"]["mutation"].get("kind") != "grant_badge_egg"
+                or record.get("commit_started") or record.get("phase") == "restore"
+                or record.get("status") not in (*PENDING, "REJECTED")):
+                raise WriteSafetyError("TRANSFER_COORDINATED_RECOVERY_REQUIRED")
+            record.update(status="REJECTED", error="EGG_DEFERRED_BEFORE_APPLY")
+            self._save(record)
+            return self._receipt(record, False)
+
+    @_serialized
+    def rearm_unapplied_badge_egg(self, operation_id: str, *, target: EnrolledTarget,
+                                 paired_permit, closed_emulator_confirmed=True) -> WriteReceipt:
+        """Reuse a proven unapplied egg after a fresh coordinated server claim.
+
+        A deterministic grant may have the same native operation ID after a
+        release. Re-arming revalidates the current source and every retained
+        material; it neither installs a backup nor overwrites a namespace entry.
+        """
+        record = self._load(operation_id)
+        intent = WriteIntent.create(**record["intent"])
+        self._authorize(target, intent)
+        if (type(paired_permit) is not PairedApplyPermit
+            or paired_permit.operation_id != operation_id
+            or intent.mutation.get("kind") != "grant_badge_egg"
+            or record["status"] != "REJECTED"
+            or record.get("error") not in ("EGG_DEFERRED_BEFORE_APPLY", "INTERRUPTED_WITH_ORIGINAL_PRESERVED")
+            or record.get("phase") != "apply" or record.get("mode") != "apply"
+            or record.get("protocol") != "no_replace_v1"
+            or str(target.path) != record["target"]):
+            raise WriteSafetyError("TRANSFER_COORDINATED_RECOVERY_REQUIRED")
+        self.files.assert_closed(closed_emulator_confirmed)
+        original = self._backup_bytes(record)
+        self._validate_original(original, intent)
+        prepared = self._native_prepare(original, intent)
+        stage = self._handoff_path(record, ".stage")
+        displaced = self._handoff_path(record, ".displaced")
+        with self.handoff.pin(target.path), self.handoff.held(target.path) as current:
+            if (self.handoff.identity(current) != [target.device, target.inode]
+                or self.files.read(current) != original or os.path.lexists(displaced)):
+                raise WriteSafetyError("EXTERNAL_CHANGE_PRESERVED")
+            if not os.path.lexists(stage):
+                self.files.create_verified(stage, prepared.output)
+            enrolled_stage = self.files.enroll(stage)
+            with self.handoff.held(stage, [enrolled_stage.device, enrolled_stage.inode]) as candidate:
+                self._verify(original, self.files.read(candidate), intent, prepared)
+            self.files.assert_closed(closed_emulator_confirmed)
+            self.files.assert_same_path(target.path, target.device, target.inode)
+            if self.files.read(current) != original or os.path.lexists(displaced):
+                raise WriteSafetyError("EXTERNAL_CHANGE_PRESERVED")
+            record.update(device=target.device, inode=target.inode, size=len(original),
+                park_identity=[target.device, target.inode],
+                stage_identity=[enrolled_stage.device, enrolled_stage.inode],
+                output_hash=prepared.output_hash, semantic_diff=prepared.semantic_diff,
+                contract=prepared.contract, status="AWAITING_CONFIRMATION", error=None,
+                commit_started=False, handoff_phase="PREPARED",
+                rearmed_at=datetime.now(UTC).isoformat())
+            self._save(record)
+            return self._receipt(record, True)
 
     @_serialized
     def reconcile(self, operation_id: str) -> WriteReceipt:

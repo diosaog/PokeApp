@@ -73,7 +73,7 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # browser grant or existing catalog object changed. Four new Advisor entries
 # are INFO only (private no-policy table, two audit FKs, its unused index).
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 93]
-PENDING: list[Path] = []
+PENDING: list[Path] = [m for m in MIGRATIONS if int(m.name[:3]) == 94]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

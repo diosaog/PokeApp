@@ -22,6 +22,9 @@ from app.launcher.diagnostics import failure
 from app.launcher.emulator_qualification import qualification_status
 from app.launcher.item_delivery import DeliveryRefused, DeliveryRemote, LauncherDeliveries
 from app.launcher.item_corrections import CorrectionRemote, LauncherItemCorrections
+from app.launcher.badge_eggs import (
+    BadgeEggRemote, LauncherBadgeEggs, pending_badge_eggs, qualified_emulator_path,
+)
 from app.launcher.training import LauncherTraining, TrainingRemote, validate_arguments as valid_training_arguments
 from app.launcher.journal import LocalConflict
 # Imported here, not inside the quick step: a module missing from the packaged
@@ -248,6 +251,12 @@ class LauncherRuntime:
         )
         if writer is None and had_recovery_material:
             self.save_activity.recovery_required = True
+        if writer is not None:
+            try:
+                if pending_badge_eggs(writer):
+                    self.save_activity.recovery_required = True
+            except Exception:  # an unreadable reward journal never enables sync
+                self.save_activity.recovery_required = True
         self.stop = threading.Event()
         # A new local change or a web token request runs the cloud step now
         # instead of at its next 30 s turn.
@@ -257,6 +266,8 @@ class LauncherRuntime:
         self.write_commands = Queue(maxsize=1)
         self._next_training_recovery = 0.0
         self._next_item_correction = 0.0
+        self._next_badge_eggs = 0.0
+        self._badge_egg_flows = {}
         # Owner rule 2026-11-17: a decided robbery is applied without asking.
         self._next_auto_transfer = 0.0
         self._next_session_keep = 0.0
@@ -769,6 +780,12 @@ class LauncherRuntime:
                 pass
             except Exception:  # noqa: BLE001 - automatic delivery never stops the loop
                 self._patch(transfer_auto=None)
+            try:
+                self._auto_badge_egg_step()
+            except SaveBusy:
+                pass
+            except Exception:  # silent rewards never stop reads or add UI alerts
+                self._settle_recovery()
             if time.monotonic() >= self._next_training_recovery:
                 self._next_training_recovery = time.monotonic() + 10
                 try:
@@ -781,6 +798,114 @@ class LauncherRuntime:
                 continue  # a local physical write/recovery exclusively owns the save
             except Exception:  # noqa: BLE001 - sanitized local boundary
                 self._patch(local_status="LOCAL_UNAVAILABLE")
+
+    def _auto_badge_egg_step(self):
+        """Owner-authorized badge eggs: closed/stable current save, no button.
+
+        The normal trusted upload must accept these exact bytes before claim.
+        Discovery only narrows the unattended path; native parsing and the
+        server's current identity still determine the actual League save.
+        """
+        now = time.monotonic()
+        if now < self._next_badge_eggs:
+            return
+        if not self.write_commands.empty() or self.stop.is_set():
+            for flow in self._badge_egg_flows.values():
+                flow.quiet.reset()
+            return
+        self._next_badge_eggs = now + 1
+        engine = getattr(self.writes, "engine", None)
+        if engine is None or not engine.allows("grant_badge_egg") or not self._session_usable():
+            for flow in self._badge_egg_flows.values():
+                flow.quiet.reset()
+            return
+        principal = self.session._principal
+        if principal is None:
+            return
+        tid = principal.trainer_id
+
+        def recovery_context_check():
+            return bool(not self.stop.is_set() and self.session._principal is principal
+                        and self.session._principal.trainer_id == tid)
+
+        # Recovery is independent of cached season/UI state and also works
+        # after a season ends. It only proves prior writes or releases unwritten
+        # claims; it never restores or overwrites a progressed file.
+        scopes = sorted({r["season_id"] for r in pending_badge_eggs(engine) if r["trainer_id"] == tid})
+        for sid in scopes:
+            recovering = LauncherBadgeEggs(self.writes, BadgeEggRemote(self.session, sid), trainer_id=tid,
+                stop=self.stop.is_set, recovery_context_check=recovery_context_check)
+            settled = recovering.settle()
+            if settled["completed"]:
+                self._load_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            if settled["waiting"]:
+                self._next_badge_eggs = now + 10
+                return
+        with self.lock:
+            data = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
+        season, link, receipt = data.get("season"), data.get("season_link") or {}, self.receipt
+        if (not season or not receipt or data.get("mandatory_sync") or link.get("status") != "BOUND"
+            or link.get("identity") != save_identity(receipt)):
+            for flow in self._badge_egg_flows.values():
+                flow.quiet.reset()
+            return
+        sid, expected = season["id"], save_identity(receipt)
+        game, trainer = expected["game"], expected["trainer"]
+        trainer_key = hashlib.sha256("\0".join((game, trainer["name"], str(trainer["tid"]), str(trainer["sid"]),
+            str(trainer["gender"]), str(trainer["language"]))).encode()).hexdigest()
+        selected = self.core.config.selected_save
+
+        def context_check():
+            if (self.stop.is_set() or self.core.config.selected_save != selected
+                or self.session._principal is not principal or self.session._principal.trainer_id != tid):
+                return False
+            from app.launcher.discovery import discover_emulator_saves
+            found, _report = discover_emulator_saves()
+            return qualified_emulator_path(selected, game, found)
+
+        def canonical(source_hash):
+            current = self.receipt
+            if (current is None or current.fingerprint.sha256 != source_hash
+                or save_identity(current) != expected or self.core.config.selected_save != selected):
+                return False
+            accepted = self.store.receipt(self.client.origin, tid, sid, source_hash)
+            return bool(accepted and accepted.is_current and accepted.sha256 == source_hash
+                and accepted.season_id == sid and accepted.trainer_id == tid)
+
+        key = (sid, tid, selected, game, trainer_key)
+        flow = self._badge_egg_flows.get(key)
+        if flow is None:
+            self._badge_egg_flows.clear()
+            flow = LauncherBadgeEggs(self.writes, BadgeEggRemote(self.session, sid), trainer_id=tid,
+                stop=self.stop.is_set, context_check=context_check,
+                recovery_context_check=recovery_context_check)
+            self._badge_egg_flows[key] = flow
+        else:
+            flow.context_check = context_check
+            flow.recovery_context_check = recovery_context_check
+        try:
+            result = flow.poll(game=game, trainer_key=trainer_key, canonical_receipt=canonical)
+            if result["status"] == "NEEDS_SYNC":
+                # This queues only current local bytes through the established
+                # source parser/CAS; no cloud snapshot is written onto the file.
+                self._enqueue_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            elif result["status"] in ("COMPLETED", "WRITTEN"):
+                self._load_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            elif result["status"] in ("IDLE", "BOX_FULL", "WAITING"):
+                flow.quiet.reset()
+                self._next_badge_eggs = now + 30
+        except (BackendError, WriteSafetyError, NativeWriteError, OSError):
+            # Offline/full/changed/open/wrong save simply waits. Only a durable
+            # outstanding claim or uncertain physical journal keeps sync paused.
+            flow.quiet.reset()
+            self._next_badge_eggs = now + 10
+            return
 
     def _auto_item_correction_step(self):
         """Apply an owner-authorized Shop repair when its save is safely closed.
@@ -1395,6 +1520,8 @@ class LauncherRuntime:
             pending = engine.pending() if engine is not None else ()
             self.save_activity.recovery_required = (
                 any(r.status in ("RECOVERY_REQUIRED", "PREPARED") for r in pending)
+                # The shared durable notice includes open badge-egg claims as
+                # well as transfers/training/corrections, even after restart.
                 or self.writes._transfer_notice() is not None
             )
         except Exception:  # noqa: BLE001 - an unreadable journal is uncertainty
