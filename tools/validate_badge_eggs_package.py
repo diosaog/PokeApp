@@ -24,10 +24,11 @@ MODULES = (
     "app.launcher.badge_eggs", "app.launcher.runtime", "app.launcher.write_engine",
     "app.launcher.write_control", "app.launcher.write_files", "app.launcher.save_activity",
     "app.save_parser.writer", "app.save_parser.write_models", "app.save_parser.adapter",
-    "app.domain.pokemon_identity", "app.launcher.badge_egg_review",
+    "app.domain.pokemon_identity", "app.launcher.badge_egg_review", "app.launcher.trusted_sync",
 )
 SUITES = ("tests.test_launcher_badge_eggs", "tests.test_badge_egg_write_safety",
-          "tests.test_badge_egg_native_contract", "tests.test_badge_egg_review")
+          "tests.test_badge_egg_native_contract", "tests.test_badge_egg_review",
+          "tests.test_badge_egg_receipt_recovery")
 
 
 def main():

@@ -42,6 +42,24 @@ All 54 Pokémon in the nine existing Team Locks were positively observed as
 hatched in their frozen native source and identity evidence. No historical
 snapshot was changed.
 
+## Conditional local receipt recovery
+
+An isolated reproduction found that an old blocked upload row could retain
+the selected file's hash while lacking a locally verified current receipt.
+That row is intentionally excluded from uploads, so ordinary retries could
+never recover the missing proof even if the server already accepted exactly
+those bytes. This was not established as the cause on any remote player's PC.
+
+The Launcher now reads only the existing server receipt and current PC in
+that case. It requires the exact trainer, season, SHA256, observation digest,
+parser, current receipt and matching accepted save ID. It rechecks the same
+principal object, bound season identity, selected emulator path and closed,
+unchanged file across both reads. It retains local proof only after all checks
+pass, preserving the blocked flag, discarded raw bytes, original upload CAS
+and attempt counter. Missing, superseded or mismatched proof remains blocked.
+There is no reupload, replacement or rollback. The ordinary five-second quiet
+window restarts before any egg claim or physical write.
+
 Sanitized audit and isolated test reports are retained locally under
 `data/validation/egg-hidden-and-pending-2026-12-01/`; they contain no hidden
 egg species, credentials or save bytes.
