@@ -35,7 +35,7 @@ class ScoutingTests(unittest.TestCase):
         self.assertEqual(set(data), {"season", "day", "trainers", "trainer_id", "team", "team_lock_status"})
         for mon in data["team"] or []:
             self.assertEqual(
-                set(mon), {"species", "nickname", "level", "types", "item", "item_generation", "moves"}
+                set(mon), {"species", "is_egg", "nickname", "level", "types", "item", "item_generation", "moves"}
             )
             for move in mon["moves"]:
                 self.assertEqual(set(move), {"name"})
@@ -78,6 +78,7 @@ class ScoutingTests(unittest.TestCase):
             response.json()["team"][0],
             dict(
                 species="Pikachu",
+                is_egg=None,
                 nickname="Fijado",
                 level=20,
                 types=["Electric"],
@@ -195,7 +196,7 @@ class ScoutingTests(unittest.TestCase):
         self.assertEqual(
             response.json()["team"][0],
             dict(
-                species="Pikachu", nickname="", level=None, types=[], item="", item_generation=None, moves=[]
+                species="Pikachu", is_egg=None, nickname="", level=None, types=[], item="", item_generation=None, moves=[]
             ),
         )
 

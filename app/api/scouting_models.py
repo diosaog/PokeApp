@@ -20,6 +20,7 @@ class ScoutingMove(BaseModel):
 
 class ScoutingPokemon(BaseModel):
     species: str
+    is_egg: bool | None = None
     nickname: str = ""
     level: int | None = Field(default=None, ge=1, le=100)
     types: list[str] = Field(default_factory=list)

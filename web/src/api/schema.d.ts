@@ -5382,6 +5382,8 @@ export interface components {
        * @default false
        */
       is_shiny: boolean;
+      /** Is Egg */
+      is_egg?: boolean | null;
       /** Status Flags */
       status_flags?: ("robado" | "blindado" | "revivido")[];
     };
@@ -5426,6 +5428,8 @@ export interface components {
        * @default false
        */
       is_shiny: boolean;
+      /** Is Egg */
+      is_egg?: boolean | null;
       /** Status Flags */
       status_flags?: ("robado" | "blindado" | "revivido")[];
       /**
@@ -5442,8 +5446,6 @@ export interface components {
       evs?: components["schemas"]["StatsRead"] | null;
       /** Gender */
       gender?: ("M" | "F" | "N") | null;
-      /** Is Egg */
-      is_egg?: boolean | null;
     };
     /** ProfilePage */
     ProfilePage: {
@@ -6641,6 +6643,8 @@ export interface components {
     ScoutingPokemon: {
       /** Species */
       species: string;
+      /** Is Egg */
+      is_egg?: boolean | null;
       /**
        * Nickname
        * @default

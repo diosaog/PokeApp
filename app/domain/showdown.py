@@ -283,6 +283,8 @@ def format_set(pokemon: Mapping, *, generation: int, projection: Projection, slo
 def public_names(pokemon: Mapping, generation: int | None = None) -> dict[str, str | None]:
     """English species (with form) and held-item names of a public Pokémon,
     or None where its ID has no known name. Used for public announcements."""
+    if pokemon.get("is_egg") is True:
+        return {"species": "Huevo", "item": None}
     identified = _species(pokemon, generation or 7, 0, [])
     item_id = _identify("item", pokemon.get("item")) if pokemon.get("item") else None
     return {

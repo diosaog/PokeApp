@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, PlainSerializer, field_validator
+from pydantic import BaseModel, Field, PlainSerializer, field_validator, model_validator
 from app.api.cup_models import CupSide
 from app.api.progress_models import ProgressRead
 
@@ -73,11 +73,29 @@ class PokemonRead(BaseModel):
     item: str = ""
     moves: list[MoveRead] = Field(default_factory=list)
     is_shiny: bool = False
+    # Observed in the same save, never guessed from a nickname. Older
+    # projections did not retain this fact and therefore remain unknown.
+    is_egg: bool | None = None
     # Public competitive state.  These are labels only; mutation rules remain
     # server-side and private save metadata is never exposed.
     status_flags: list[Literal["robado", "blindado", "revivido"]] = Field(
         default_factory=list, max_length=3
     )
+
+    @model_validator(mode="after")
+    def conceal_unhatched_pokemon(self):
+        # This is the browser projection only. Canonical parsed saves and
+        # identity evidence retain the real species for native verification.
+        if self.is_egg is True:
+            self.species = "Huevo"
+            self.nickname = "Huevo"
+            self.form = None
+            self.level = None
+            self.types = []
+            self.item = ""
+            self.moves = []
+            self.is_shiny = False
+        return self
 
 
 class StatsRead(BaseModel):
@@ -94,10 +112,18 @@ class PrivatePokemonRead(PokemonRead):
     nature: str = ""
     ivs: StatsRead | None = None
     evs: StatsRead | None = None
-    # From the same parsed save; absent (None) in projections stored before
-    # these facts were kept. Never inferred from species or sprites.
+    # From the same parsed save; absent (None) in older projections.
     gender: Literal["M", "F", "N"] | None = None
-    is_egg: bool | None = None
+
+    @model_validator(mode="after")
+    def conceal_unhatched_details(self):
+        if self.is_egg is True:
+            self.ability = ""
+            self.nature = ""
+            self.ivs = None
+            self.evs = None
+            self.gender = None
+        return self
 
     @field_validator("gender", mode="before")
     @classmethod

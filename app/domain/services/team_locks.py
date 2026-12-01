@@ -102,4 +102,9 @@ def snapshots_from_parsed_payload(payload: dict) -> tuple[list[dict], list[dict]
     # Free-form metadata has no public visibility contract, even inside a DTO.
     public = [to_jsonable(replace(mon, metadata={}).to_public()) for mon in private_team]
     private = [to_jsonable(mon) for mon in private_team]
+    # The native egg flag must survive a frozen snapshot too. Keep historical
+    # payloads unknown instead of guessing from a nickname or species.
+    for raw, public_mon, private_mon in zip(party, public, private):
+        if type(raw.get("is_egg")) is bool:
+            public_mon["is_egg"] = private_mon["is_egg"] = raw["is_egg"]
     return deepcopy(public), deepcopy(private)

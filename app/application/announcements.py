@@ -775,6 +775,8 @@ def _participant_status(f: Facts, s: dict) -> dict:
 
 
 def _mon(m: dict, generation: int | None = None) -> str:
+    if m.get("is_egg") is True:
+        return "**Huevo**"
     # Save IDs ("Pokémon #25", "Item #234") shown by their names.
     names = public_names(m, generation)
     species = clean(names["species"] or m.get("species"), 40)
