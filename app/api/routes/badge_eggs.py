@@ -87,15 +87,23 @@ def execute(container, operation, *args):
         raise api_error(503, "EGG_REWARD_UNAVAILABLE", "No se puede comprobar la entrega ahora.") from None
 
 
+def status_receipt(receipt):
+    # Status views do not need the native draw or write plan. Work on a new
+    # dictionary so the immutable operation/provenance receipt stays exact.
+    return {**receipt, "spec": None, "intent": None}
+
+
 @router.get("", response_model=EggList)
 def listing(season_id: UUID, principal=Reader, container=Container):
-    return execute(container, "listing", str(season_id), principal.trainer_id)
+    result = execute(container, "listing", str(season_id), principal.trainer_id)
+    return {**result, "items": [status_receipt(row) for row in result["items"]]}
 
 
 @router.get("/{reward_id}", response_model=EggReceipt)
 def load(season_id: UUID, reward_id: UUID, operation_id: UUID | None = None, principal=Reader, container=Container):
-    return execute(container, "load", str(season_id), principal.trainer_id, str(reward_id),
+    result = execute(container, "load", str(season_id), principal.trainer_id, str(reward_id),
         str(operation_id) if operation_id else None)
+    return result if operation_id else status_receipt(result)
 
 
 @router.put("/{reward_id}/claim", response_model=EggReceipt)
