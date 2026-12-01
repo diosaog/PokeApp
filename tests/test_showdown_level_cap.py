@@ -15,7 +15,7 @@ from app.api.read_models import PCRead
 from app.application.showdown_export import party_export
 from app.domain.league_levels import MATCHDAY_LEVEL_CAPS, matchday_level_cap
 from app.domain.showdown import export_team
-from test_api_frontend_reads import DAY, SID, ReadStore
+from test_api_frontend_reads import DAY, SID, PID, ReadStore
 from test_api_phase8b import FakePrincipalRepository, FakeTokenVerifier, TRAINER_ID
 from test_showdown_export import stored
 
@@ -134,3 +134,83 @@ class LeagueCapApiTests(unittest.TestCase):
     def test_anonymous_export_is_refused_before_any_source_read(self):
         self.assertEqual(self.client.get(self.path).status_code, 401)
         self.assertEqual(self.store.calls, [])
+
+
+class PersonalLeagueCapApiTests(unittest.TestCase):
+    def setUp(self):
+        self.store = ReadStore()
+        self.store.data["public_matchdays"] = [dict(id=DAY, season_id=SID, number=2, status="scheduled")]
+        self.store.data["public_season_players"] = [dict(
+            id=PID, season_id=SID, trainer_id=TRAINER_ID, status="active",
+        )]
+        self.store.data["save_files"][0]["metadata"] = {"save_identity": {"game": "Y"}}
+        self.source = pc([stored(25, level=46), stored(1, level=20)])
+        source, self.owners = self.source, []
+        owners = self.owners
+
+        class PersonalParty:
+            def pc(self, trainer_id):
+                owners.append(trainer_id)
+                return source
+
+        self.client = TestClient(create_app(container=ApiContainer(
+            token_verifier=FakeTokenVerifier(), principal_repository=FakePrincipalRepository(),
+            frontend_read_repository=self.store, personal_saves=PersonalParty(),
+        )))
+        self.addCleanup(self.client.close)
+        self.headers = {"Authorization": "Bearer validated"}
+
+    def get(self, query=""):
+        return self.client.get("/v1/me/pc/showdown" + query, headers=self.headers)
+
+    def test_newer_personal_party_keeps_its_identity_and_only_exported_levels_change(self):
+        before = self.source.model_dump(mode="json")
+        rows_before = deepcopy(self.store.data)
+        response = self.get(f"?season_id={SID}&level_cap=100&matchday_number=4&trainer_id={uuid4()}")
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual((body["matchday_number"], body["level_cap"]), (2, 44))
+        self.assertEqual(re.findall(r"^Level: (\d+)$", body["text"], re.M), ["44", "44"])
+        self.assertEqual(body["save_id"], str(self.source.save.id))
+        self.assertEqual(body["uploaded_at"], self.source.save.uploaded_at.isoformat().replace("+00:00", "Z"))
+        self.assertEqual(self.owners, [TRAINER_ID])
+        self.assertEqual(self.source.model_dump(mode="json"), before)
+        self.assertEqual(self.store.data, rows_before)
+        call = next(c for c in self.store.calls if c[0] == "public_season_players")
+        self.assertEqual(call[2], dict(season_id=SID, trainer_id=TRAINER_ID))
+
+    def test_plain_personal_export_stays_uncapped_even_for_a_league_participant(self):
+        response = self.get()
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIsNone(response.json()["level_cap"])
+        self.assertIn("Level: 46\n", response.json()["text"])
+        self.assertIn("Level: 20\n", response.json()["text"])
+        self.assertEqual(self.store.calls, [])
+
+    def test_unrelated_or_inactive_membership_cannot_supply_a_cap(self):
+        for participant in ([], [dict(id=PID, season_id=SID, trainer_id=str(uuid4()), status="active")],
+                            [dict(id=PID, season_id=SID, trainer_id=TRAINER_ID, status="retired")]):
+            with self.subTest(participant=participant):
+                self.store.data["public_season_players"] = participant
+                response = self.get(f"?season_id={SID}")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIsNone(response.json()["level_cap"])
+                self.assertIn("Level: 46\n", response.json()["text"])
+
+    def test_unknown_finished_or_discarded_context_cannot_supply_a_cap(self):
+        for change in (None, "finished", "discarded"):
+            with self.subTest(change=change):
+                self.store.data["seasons"][0]["status"] = change or "active"
+                response = self.get(f"?season_id={uuid4() if change is None else SID}")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIsNone(response.json()["level_cap"])
+                self.assertIn("Level: 46\n", response.json()["text"])
+
+    def test_other_game_or_unproven_game_binding_cannot_supply_a_cap(self):
+        for metadata in ({"save_identity": {"game": "SN"}}, {}):
+            with self.subTest(metadata=metadata):
+                self.store.data["save_files"][0]["metadata"] = metadata
+                response = self.get(f"?season_id={SID}")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIsNone(response.json()["level_cap"])
+                self.assertIn("Level: 46\n", response.json()["text"])

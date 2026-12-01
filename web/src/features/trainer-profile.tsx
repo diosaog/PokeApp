@@ -272,7 +272,13 @@ function OwnSave({ league = false }: { league?: boolean }) {
               pc.data.save &&
               pc.data.pokemon.some((s) =>
                 s.location.startsWith("Equipo · "),
-              ) && <ShowdownExport save={pc.data.save} personal={pc.personal} />
+              ) && (
+                <ShowdownExport
+                  save={pc.data.save}
+                  personal={pc.personal}
+                  leagueContext={league && !pc.seasonGame}
+                />
+              )
             }
           />
         </SpriteGeneration>

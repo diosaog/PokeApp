@@ -61,14 +61,14 @@ inventa uno.
 
 Verificaciones del 2026-12-01 sobre estas fuentes:
 
-- 145 pruebas Python de replays, paste, lecturas, Liga, ciclo de temporada,
+- 150 pruebas Python de replays, paste, lecturas, Liga, ciclo de temporada,
   esquema y puerta de publicación: PASS.
-- Suite completa de web: 440 pruebas, 51 archivos: PASS. Ocho comprobaciones
+- Suite completa de web: 444 pruebas, 51 archivos: PASS. Ocho comprobaciones
   de navegador anteriores de Liga/resultados y seis nuevas de las tres funciones
   en 1440/390 px: PASS. TypeScript y compilación de producción: PASS.
 - Formato de todos los archivos web modificados: PASS. El chequeo global
-  encuentra 16 archivos anteriores sin formato; ninguno se modificó en esta
-  tarea y no se reformatean incidentalmente.
+  también detectó incidencias de formato anteriores en archivos ajenos; no se
+  reformatean incidentalmente y los archivos modificados se verifican por separado.
 - Revisión visual de capturas reales de los componentes en escritorio y móvil,
   incluido el ajuste de los nuevos paneles al ancho de la hoja móvil: PASS.
 - Reproductor oficial real cargado en Edge sobre documento generado con CSP:
@@ -84,13 +84,36 @@ Verificaciones del 2026-12-01 sobre estas fuentes:
   datos públicos, sombra y Storage permanecen idénticas. Sin nuevos permisos de
   navegador; bootstrap y actualización producen el mismo esquema.
 
-093 está pendiente de aplicación, con SHA-256
+093 APLICADA UNA VEZ / VERIFICADA: `20261201001227`.
+Código publicado en `917cc15`, con SHA-256 de la migración
 `aa9bf536648e650016adc40ff240c64e9537b0614cd0b52de09608679273357c`.
+Lectura remota posterior: las 110 tablas existentes conservan sus hashes,
+`match_replays` está vacía y no se modifica ningún objeto anterior del catálogo.
+RLS forzada; tabla y RPC inaccesibles a `anon`/`authenticated`. Cuatro hallazgos
+nuevos del Advisor, todos INFO (tabla privada sin políticas de navegador, dos
+FK de auditoría sin índice e índice nuevo todavía sin uso). Cero ERROR/WARN
+nuevos. Las herramientas de publicación quedan cerradas en 001–093, sin pendientes.
 Ensayo y respaldo privados en
 `%LOCALAPPDATA%/PokeApp-migration-evidence/rivals-replays-093/`; capturas y logs
 locales en `data/validation/rivals-replays-cap-2026-12-01/` y comprobación SQL en
 `data/validation/replays-093-sql.json` (todos excluidos de Git).
 
-Pendientes: aplicación única de 093, publicación de API/web y comprobaciones
+El preflight identificó una pata de transferencia anterior ya adjudicada pero
+sin liberar: `13b0101f-481d-4257-843f-7d9351c2f81b`, creada el 2026-11-28.
+Se aceptó expresamente su presencia mediante `--in-flight-ok` tras comprobar
+que ya estaba en el respaldo ensayado; no se modificó ni se liberó esa operación.
+No había entregas reservadas ni jornadas abiertas.
+
+La comprobación del perfil real encontró una copia personal de Pokémon Y seis
+segundos más reciente que la de Liga. Se corrigió el recorrido real del perfil:
+el paste de su participante aplica el cap también a esa copia mostrada, mantiene
+su origen y verifica participante activo, juego vinculado y jornada en el servidor.
+El parámetro opcional `season_id` no permite elegir nivel, entrenador ni partido.
+La exportación personal fuera de Liga mantiene sus niveles reales. Se añadieron
+cinco pruebas Python de ese contexto y pruebas del perfil; los dos casos de
+navegador del paste ahora reproducen expresamente una copia personal más nueva,
+con identidad y niveles distintos de la copia de Liga.
+
+Pendientes: publicación de API/web y comprobaciones
 reales de lectura con la sesión vigente del Launcher. Launcher y verificador
 no necesitan una versión nueva.

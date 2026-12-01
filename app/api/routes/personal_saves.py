@@ -15,7 +15,7 @@ from app.api.errors import api_error
 from app.api.progress_models import ProgressRead
 from app.api.read_models import PCRead
 from app.api.showdown_models import ShowdownExportRead
-from app.application.showdown_export import ShowdownUnavailable, party_export
+from app.application.showdown_export import ShowdownUnavailable, party_export, personal_league_matchday
 from app.api.routes.cups import Reader
 from app.api.routes.saves import Hash
 from app.api.routes.season_admin import Container
@@ -93,14 +93,26 @@ def pc(principal: Reader, container: Container):
 
 
 @router.get("/pc/showdown", response_model=ShowdownExportRead)
-def pc_showdown(principal: Reader, container: Container):
-    """The owner's personal current party as Showdown text (on request only)."""
-    return showdown(execute(container, "pc", str(principal.trainer_id)))
+def pc_showdown(principal: Reader, container: Container, season_id: UUID | None = Query(default=None)):
+    """The displayed personal party, optionally at its verified League cap."""
+    pc = execute(container, "pc", str(principal.trainer_id))
+    number = None
+    if season_id is not None and pc.save is not None and pc.status == "ready":
+        try:
+            if container.frontend_read_repository is None:
+                raise PersistenceError("Missing League context backend")
+            number = personal_league_matchday(
+                container.frontend_read_repository, str(season_id),
+                str(principal.trainer_id), pc.save.game,
+            )
+        except (PersistenceError, ValueError, TypeError, KeyError, AttributeError):
+            raise api_error(503, "READ_UNAVAILABLE", "Data temporarily unavailable.") from None
+    return showdown(pc, matchday_number=number)
 
 
-def showdown(pc: PCRead) -> ShowdownExportRead:
+def showdown(pc: PCRead, *, matchday_number: int | None = None) -> ShowdownExportRead:
     try:
-        return party_export(pc)
+        return party_export(pc, matchday_number=matchday_number)
     except ShowdownUnavailable as error:
         raise api_error(409, error.code, "No hay un equipo listo para exportar.") from None
 

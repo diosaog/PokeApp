@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { TrainerProfilePage } from "./trainer-profile";
 import { TrainersPage } from "./trainers";
+import { api } from "../api/client";
 
 const mocks = vi.hoisted(() => ({
   member: true,
@@ -11,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   historyKnown: true,
   linked: true,
   party: false,
+  otherGame: true,
 }));
 const observed = (game: string) => ({
   state: "observed",
@@ -75,7 +83,7 @@ vi.mock("../state", () => ({
       dead_box: 7,
     },
     personal: true,
-    seasonGame: "SN",
+    seasonGame: mocks.otherGame ? "SN" : null,
     isPending: false,
     error: null,
   }),
@@ -173,8 +181,12 @@ beforeEach(() => {
   mocks.historyKnown = true;
   mocks.linked = true;
   mocks.party = false;
+  mocks.otherGame = true;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function expectNoInlineSettings() {
   // Name, photo, PIN and app preferences live in the «Mi perfil» dialog.
@@ -195,6 +207,41 @@ it("the own profile keeps team, boxes and Dead Box 7 without inline settings", (
     screen.getByRole("heading", { name: "Muertos · Caja 7" }),
   ).toBeVisible();
   expect(screen.getByText("Inventario")).toBeVisible();
+});
+
+it("a newer personal party in the own League profile carries its League cap context", () => {
+  mocks.party = true;
+  mocks.otherGame = false;
+  const request = vi
+    .spyOn(api, "request")
+    .mockImplementation(() => new Promise<never>(() => {}));
+  profile("me");
+  fireEvent.click(screen.getByRole("button", { name: "Generar Poképaste" }));
+  expect(request).toHaveBeenCalledExactlyOnceWith(
+    "/v1/me/pc/showdown?season_id=season",
+  );
+});
+
+it("the own personal profile outside League membership has no cap context", () => {
+  mocks.member = false;
+  mocks.party = true;
+  mocks.otherGame = false;
+  const request = vi
+    .spyOn(api, "request")
+    .mockImplementation(() => new Promise<never>(() => {}));
+  profile("me");
+  fireEvent.click(screen.getByRole("button", { name: "Generar Poképaste" }));
+  expect(request).toHaveBeenCalledExactlyOnceWith("/v1/me/pc/showdown");
+});
+
+it("the own profile never borrows a cap from a League playing another game", () => {
+  mocks.party = true;
+  const request = vi
+    .spyOn(api, "request")
+    .mockImplementation(() => new Promise<never>(() => {}));
+  profile("me");
+  fireEvent.click(screen.getByRole("button", { name: "Generar Poképaste" }));
+  expect(request).toHaveBeenCalledExactlyOnceWith("/v1/me/pc/showdown");
 });
 
 it("another trainer's profile never shows the app settings", () => {

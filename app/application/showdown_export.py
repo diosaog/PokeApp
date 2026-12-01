@@ -15,7 +15,7 @@ from app.api.showdown_models import ShowdownExportRead, ShowdownWarningRead
 from app.application.pokemon_read_context import GAME_GENERATIONS
 from app.domain.league_levels import matchday_level_cap
 from app.domain.showdown import export_team
-from app.repositories.errors import PersistenceError
+from app.repositories.errors import NotFoundError, PersistenceError
 
 _PARTY = re.compile(r"^Equipo · ([1-6])$")
 
@@ -37,6 +37,45 @@ def league_party_export(repository, season_id: str, trainer_id: str) -> Showdown
     reader = FrontendReads(repository)
     season = reader.season(season_id)
     pc = reader.pc(season_id, trainer_id)
+    return party_export(pc, matchday_number=_current_matchday_number(reader, season, season_id))
+
+
+def personal_league_matchday(repository, season_id: str, trainer_id: str, game: str | None) -> int | None:
+    """The selected League's cap context for a newer personal party.
+
+    The party source stays personal. A League context is accepted only for its
+    own active participant and the same game the League has already bound.
+    Merely supplying a season UUID cannot choose a level, a party or an actor.
+    """
+    from app.application.frontend_reads import FrontendReads
+
+    if game not in {"X", "Y"}:
+        return None
+    reader = FrontendReads(repository)
+    try:
+        season = reader.season(season_id)
+    except NotFoundError:
+        return None
+    if season["status"] != "active":
+        return None
+    participants = reader.rows(
+        "public_season_players", "id,trainer_id,status",
+        season_id=season_id, trainer_id=trainer_id,
+    )
+    if len(participants) > 1:
+        raise PersistenceError("Ambiguous League participant")
+    if not participants:
+        return None
+    participant = participants[0]
+    if str(participant["trainer_id"]) != trainer_id:
+        raise PersistenceError("Invalid League participant scope")
+    if participant["status"] != "active" or reader.league_game(season_id, trainer_id) != game:
+        return None
+    return _current_matchday_number(reader, season, season_id)
+
+
+def _current_matchday_number(reader, season: dict, season_id: str) -> int | None:
+    """A shared, read-only lookup of the authoritative current day."""
     number = None
     current_day = season.get("current_matchday_id")
     if season["status"] == "active" and current_day:
@@ -53,7 +92,7 @@ def league_party_export(repository, season_id: str, trainer_id: str) -> Showdown
                 raise PersistenceError("Invalid current matchday")
             if day["status"] in {"scheduled", "open", "closed"}:
                 number = day["number"]
-    return party_export(pc, matchday_number=number)
+    return number
 
 
 def party_export(pc: PCRead, *, matchday_number: int | None = None) -> ShowdownExportRead:

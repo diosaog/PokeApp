@@ -67,11 +67,15 @@ afterEach(() => {
   cleanup();
 });
 
-function view(personal = true) {
+function view(personal = true, leagueContext = false) {
   return render(
     <>
       <TopNotices />
-      <ShowdownExport save={save} personal={personal} />
+      <ShowdownExport
+        save={save}
+        personal={personal}
+        leagueContext={leagueContext}
+      />
     </>,
   );
 }
@@ -111,6 +115,22 @@ it("uses the League save when that is the one on screen", async () => {
   expect(mocks.request).toHaveBeenCalledWith(
     "/v1/read/seasons/season/pc/showdown",
   );
+});
+
+it("keeps the displayed personal party while requesting its selected League cap", async () => {
+  const cappedText = TEXT.replace("Level: 95", "Level: 44");
+  mocks.request.mockResolvedValue(
+    exported({ text: cappedText, level_cap: 44, matchday_number: 2 }),
+  );
+  view(true, true);
+  fireEvent.click(button());
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(cappedText));
+  expect(mocks.request).toHaveBeenCalledExactlyOnceWith(
+    "/v1/me/pc/showdown?season_id=season",
+  );
+  expect(
+    await screen.findByText(/Equipo copiado al nivel 44 de la jornada 2/),
+  ).toBeVisible();
 });
 
 it("offers the text to copy by hand when the clipboard is refused, without claiming a copy", async () => {

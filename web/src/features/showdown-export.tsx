@@ -53,16 +53,18 @@ const warningText = (w: Warning) => {
 export function ShowdownExport({
   save,
   personal,
+  leagueContext = false,
 }: {
   save: Model<"SaveRead">;
   personal: boolean;
+  leagueContext?: boolean;
 }) {
   const { season, me } = useApp();
   const [busy, setBusy] = useState(false),
     [manual, setManual] = useState<Export | null>(null);
   const running = useRef(false);
   const path = personal
-    ? "/v1/me/pc/showdown"
+    ? `/v1/me/pc/showdown${leagueContext && season ? `?season_id=${encodeURIComponent(season)}` : ""}`
     : `/v1/read/seasons/${season}/pc/showdown`;
   async function generate() {
     if (running.current) return;

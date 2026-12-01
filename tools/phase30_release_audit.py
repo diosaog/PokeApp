@@ -67,9 +67,13 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # service-only correction journal was empty, with forced RLS and no browser
 # grants. Four added Advisor entries are INFO only (private no-policy table,
 # two unindexed audit FKs and the newly unused owner index).
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 92]
-# Owner-approved Rivales/replays/paste release (2026-12-01), not applied yet.
-PENDING: list[Path] = [m for m in MIGRATIONS if int(m.name[:3]) == 93]
+# 093 (season-long Showdown replays, owner-approved 2026-12-01) was applied
+# once as 20261201001227 after a fresh backup and 18-check rehearsal. All
+# 110 pre-existing public/shadow/storage tables stayed byte-identical; no
+# browser grant or existing catalog object changed. Four new Advisor entries
+# are INFO only (private no-policy table, two audit FKs, its unused index).
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 93]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

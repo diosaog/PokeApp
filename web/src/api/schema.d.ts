@@ -1571,7 +1571,7 @@ export interface paths {
     };
     /**
      * Pc Showdown
-     * @description The owner's personal current party as Showdown text (on request only).
+     * @description The displayed personal party, optionally at its verified League cap.
      */
     get: operations["pc_showdown_v1_me_pc_showdown_get"];
     put?: never;
@@ -11301,7 +11301,9 @@ export interface operations {
   };
   pc_showdown_v1_me_pc_showdown_get: {
     parameters: {
-      query?: never;
+      query?: {
+        season_id?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -11315,6 +11317,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ShowdownExportRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

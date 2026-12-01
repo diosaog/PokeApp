@@ -456,15 +456,27 @@ for (const width of [1440, 390]) {
       uploaded_at: timestamp,
       game: "Y",
     };
+    const personalSave = {
+      ...save,
+      id: id(71),
+      uploaded_at: "2026-12-01T00:00:06Z",
+    };
     const team = [46, 20, 44, 80, 100, 1].map((level, i) => ({
       location: `Equipo · ${i + 1}`,
       pokemon: { ...pokemon, level, gender: "M", form: 0, is_egg: false },
     }));
     await page.route("**/v1/read/seasons/*/pc", (route) =>
-      json(route, { save, status: "ready", pokemon: team }),
+      json(route, {
+        save,
+        status: "ready",
+        pokemon: team.map((slot) => ({
+          ...slot,
+          pokemon: { ...slot.pokemon, level: 30 },
+        })),
+      }),
     );
     await page.route("**/v1/me/pc", (route) =>
-      json(route, { save, status: "ready", pokemon: team }),
+      json(route, { save: personalSave, status: "ready", pokemon: team }),
     );
     const text =
       team
@@ -473,18 +485,20 @@ for (const width of [1440, 390]) {
             "Lucario (M) @ Life Orb\nAbility: Inner Focus\nLevel: 44\nEVs: 1 HP / 1 Atk / 1 Def / 1 SpA / 1 SpD / 1 Spe\nModest Nature\nIVs: 31 HP / 20 Atk / 25 Def / 31 SpA / 28 SpD / 30 Spe\n- Aura Sphere",
         )
         .join("\n\n") + "\n";
-    await page.route("**/v1/read/seasons/*/pc/showdown", (route) =>
-      json(route, {
-        save_id: save.id,
-        uploaded_at: timestamp,
+    const exports: string[] = [];
+    await page.route(/\/v1\/me\/pc\/showdown\?.*$/, (route) => {
+      exports.push(route.request().url());
+      return json(route, {
+        save_id: personalSave.id,
+        uploaded_at: personalSave.uploaded_at,
         game: "Y",
         text,
         count: 6,
         warnings: [],
         matchday_number: 2,
         level_cap: 44,
-      }),
-    );
+      });
+    });
     await page.addInitScript(() =>
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
@@ -522,6 +536,8 @@ for (const width of [1440, 390]) {
       }),
     ).toHaveValue(text);
     expect(text.match(/^Level: 44$/gm)).toHaveLength(6);
+    expect(exports).toHaveLength(1);
+    expect(new URL(exports[0]).searchParams.get("season_id")).toBe(sid);
     await noOverflow(page);
     await screenshot(page, `paste-cap-${width}.png`, false);
     await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
