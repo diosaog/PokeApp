@@ -3,7 +3,16 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest publication (2026-11-30): Hall artwork reduced to a balanced size and Shop
+Latest publication (2026-12-01): Liga > Rivales, season-long Showdown replays and
+matchday-capped private party text are PUBLISHED / VERIFIED. Sources `917cc15`
+and `5a0f579`; SQL 001-093, no pending migration. The actual own profile may show
+a newer personal copy: its export carries verified League context without
+changing the displayed party or any save. Replays are purged only when the
+whole season finishes, not at matchday close. Continue from the tip of
+`origin/claude/net-friendship-discord`.
+[Publication, behavior and real verification](../work-in-progress/rivals-replays-paste-cap.md).
+
+Previous publication (2026-11-30): Hall artwork reduced to a balanced size and Shop
 identities corrected for Lupa, Baya Ziuela and Baya Atania. Source `66cde90` on
 `claude/net-friendship-discord`; API `76edbc31`, web `08bff8ff`, Launcher 0.26.18,
 SQL 091 `20261130222409`, no pending migration. Production reads and browser

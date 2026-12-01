@@ -23,14 +23,15 @@ seleccionada.
   conservan.
 - «Generar Poképaste» del equipo actual de Liga normaliza todos los niveles al
   cap de la jornada actual, también los inferiores al cap. Jornada 2: nivel 44.
-  Solo cambia el texto generado/copied; no escribe el SAV ni altera Pokémon,
+  Solo cambia el texto generado/copiado; no escribe el SAV ni altera Pokémon,
   Team Locks, objetos, habilidades, movimientos, IVs o EVs almacenados. La copia
   personal sin contexto de Liga conserva sus niveles reales.
 
 ## Estado de trabajo
 
-IMPLEMENTADO / VALIDADO LOCALMENTE; publicación pendiente. Base: `e5a7e47`, rama
-`claude/net-friendship-discord`.
+PUBLICADO / VERIFICADO. Base: `e5a7e47`, rama `claude/net-friendship-discord`.
+Implementación `917cc15`; integración del paste con la copia personal mostrada y
+cierre de publicación SQL en `5a0f579dc1afc08c490264558ce03270d0fa47ff`.
 Última publicación verificada antes de este trabajo: SQL 001–092, API
 `9b8ad621`, web `92114175`, Launcher 0.26.19. La publicación y las pruebas de esta
 fase se registrarán aquí; una maqueta o un test con respuestas interceptadas no
@@ -108,12 +109,48 @@ La comprobación del perfil real encontró una copia personal de Pokémon Y seis
 segundos más reciente que la de Liga. Se corrigió el recorrido real del perfil:
 el paste de su participante aplica el cap también a esa copia mostrada, mantiene
 su origen y verifica participante activo, juego vinculado y jornada en el servidor.
-El parámetro opcional `season_id` no permite elegir nivel, entrenador ni partido.
+El parámetro opcional `season_id` no permite elegir nivel, entrenador ni equipo exportado.
 La exportación personal fuera de Liga mantiene sus niveles reales. Se añadieron
 cinco pruebas Python de ese contexto y pruebas del perfil; los dos casos de
 navegador del paste ahora reproducen expresamente una copia personal más nueva,
 con identidad y niveles distintos de la copia de Liga.
 
-Pendientes: publicación de API/web y comprobaciones
-reales de lectura con la sesión vigente del Launcher. Launcher y verificador
-no necesitan una versión nueva.
+## Publicación comprobada
+
+- SQL 093: `20261201001227`, aplicada una sola vez. No pendientes.
+- API Railway: `7f10d3f0-6aed-4118-af9e-450d073f3bdb`, SUCCESS. Paquete nuevo
+  exportado del commit `5a0f579`, 371 archivos permitidos con manifiesto de hashes;
+  nunca se subió el directorio de trabajo completo.
+- Web Cloudflare: `b71d3bed-6bb7-421d-8635-3aad60a3c829`, 100 %. HTML, los 24
+  recursos JS/CSS y configuración pública coinciden con la compilación local.
+- Launcher estable 0.26.19 y verificador sin cambios; esta fase no precisa un
+  instalador nuevo.
+
+Verificación pública final: 136 comprobaciones PASS, 45 solicitudes de API
+contadas, incluidas 23 lecturas del navegador; cero errores JavaScript y cero
+comandos o renovaciones de sesión desde el navegador. Se utilizó exclusivamente
+el acceso vigente de Anto en Launcher, leído mediante DPAPI y pasado en memoria,
+sin guardar tokens ni iniciar sesión con credenciales de prueba.
+
+Se comprobaron los balances reales de los seis entrenadores, historial y modal de
+replay en J1 cerrada, lápiz de edición y límites de permisos; vista de escritorio
+y móvil sin desbordamientos. El perfil real elige la copia personal de Y más
+reciente: sus seis Pokémon salen a nivel 44 en el paste contextual de J2. Las
+identidades, fechas y todos los niveles observados de ambas copias siguen iguales,
+incluido Clefable a nivel 46 en la partida. El export personal sin contexto sigue
+sin cap. Los dos POST de vista previa solo analizaron un archivo sintético y un
+HTML inválido (200/422): no se adjuntó ningún combate de prueba ni se cambió
+ningún resultado; la lista real de replays sigue vacía para los jugadores.
+
+La primera pasada recibió un 503 aislado en `/v1/me/pc`, recuperado por los
+reintentos existentes del cliente, y por ello falló su condición estricta de
+cero respuestas fallidas. El registro del servidor confirma esa respuesta, sin
+una causa interna registrada; no se atribuye a un motivo no verificado. La pasada
+completa posterior pasó todas las condiciones con sus 23 lecturas de navegador
+correctas. Se conserva `public-verification-first.json` junto al reporte final.
+
+Evidencia privada de publicación en
+`data/validation/rivals-replays-cap-2026-12-01/public-verification.json` y capturas
+`public-*.png`. Versiones anteriores: API `9b8ad621-30e0-475f-a5f8-ad7b72082e4f`,
+web `92114175-25b5-476c-ac6d-7e2b67f67480`. Cualquier corrección SQL posterior
+es aditiva: no reaplicar ni modificar la 093.

@@ -5,6 +5,13 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
+- Rivales, replays y cap del paste (2026-12-01): PUBLICADO / VERIFICADO.
+  Liga incorpora balances e historial por rival; los HTML de Showdown pueden
+  adjuntarse y sustituirse hasta terminar la temporada. El paste del equipo
+  mostrado usa el cap de la jornada, también si la copia personal es más nueva,
+  sin modificar el SAV. SQL 001–093, sin pendientes; API y web verificadas con
+  datos reales. [Publicación y evidencia](work-in-progress/rivals-replays-paste-cap.md).
+
 - Hall compacto y objetos correctos (2026-11-30): PUBLICADO / VERIFICADO. Código
   `66cde90` en `claude/net-friendship-discord`, API `76edbc31`, web `08bff8ff`,
   Launcher 0.26.18 y SQL 091 `20261130222409`, sin migraciones pendientes. Lupa,
