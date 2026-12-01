@@ -48,7 +48,12 @@ def main():
                 )
             )
 
-        jobs = []
+        jobs = [
+            (
+                "pokemon/egg.png",
+                f"{RAW}/smogon/sprites/{SHOWDOWN}/src/_uncategorized/canonical/home/large-misc/Egg.png",
+            )
+        ]
         for i in range(1, 722):
             generation = "generation-v/black-white" if i <= 649 else "generation-vi/x-y"
             jobs.append(

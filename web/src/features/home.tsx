@@ -151,12 +151,15 @@ export function HomePage() {
                 {party.map((p, i) => (
                   <span className="home-sprite-slot" key={i}>
                     <PokemonSprite
+                      isEgg={p.pokemon.is_egg}
                       species={p.pokemon.species}
                       form={p.pokemon.form}
                       shiny={p.pokemon.is_shiny}
                       animated
                     />
-                    <PokemonStatusFlags flags={p.pokemon.status_flags} />
+                    {!p.pokemon.is_egg && (
+                      <PokemonStatusFlags flags={p.pokemon.status_flags} />
+                    )}
                   </span>
                 ))}
               </div>

@@ -160,12 +160,17 @@ function FixTeamDialog({
               {party.map((slot) => (
                 <li key={slot.location}>
                   <PokemonSprite
+                    isEgg={slot.pokemon.is_egg}
                     species={slot.pokemon.species}
                     form={slot.pokemon.form}
                     shiny={slot.pokemon.is_shiny}
                   />
                   <span>{pokemonTitle(slot.pokemon)}</span>
-                  <small>Nv. {slot.pokemon.level ?? "—"}</small>
+                  <small>
+                    {slot.pokemon.is_egg
+                      ? "Sin eclosionar"
+                      : `Nv. ${slot.pokemon.level ?? "—"}`}
+                  </small>
                 </li>
               ))}
             </ol>

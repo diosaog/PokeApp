@@ -21,7 +21,11 @@ type Public = Pick<
   | "form"
   | "item_generation"
   | "status_flags"
-> & { moves?: { name: string }[] | null; is_shiny?: boolean };
+> & {
+  moves?: { name: string }[] | null;
+  is_shiny?: boolean;
+  is_egg?: boolean | null;
+};
 export type DetailPokemon =
   | { visibility: "public"; pokemon: Public }
   | { visibility: "self"; pokemon: Model<"PrivatePokemonRead"> };
@@ -36,6 +40,22 @@ export function PokemonDetailModal(
 }
 export function PokemonDetails(props: DetailPokemon) {
   const p = props.pokemon;
+  if (p.is_egg) {
+    return (
+      <div className="pokemon-detail-layout">
+        <section className="detail-identity">
+          <div className="dex-stage">
+            <PokemonSprite species="" isEgg large />
+          </div>
+          <h3>Huevo</h3>
+          <p>Sin eclosionar</p>
+        </section>
+        <section className="detail-data" aria-label="Información del huevo">
+          <p>Descubrirás qué Pokémon contiene cuando eclosione.</p>
+        </section>
+      </div>
+    );
+  }
   const dex = catalogId("species", p.species);
   return (
     <div className={`pokemon-detail-layout ${typeClass(p.types?.[0])}`}>

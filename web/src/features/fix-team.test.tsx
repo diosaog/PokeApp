@@ -131,6 +131,23 @@ const open = () => {
   return screen.getByRole("dialog", { name: "Fijar Equipo" });
 };
 
+it("does not reveal an unhatched egg in the confirmation team", () => {
+  const first = mocks.pc!.pokemon[0].pokemon;
+  Object.assign(first, {
+    species: "Ekans",
+    nickname: "Ekans secreto",
+    is_egg: true,
+    is_shiny: true,
+    form: 3,
+  });
+  const dialog = open();
+  expect(within(dialog).getByAltText("Huevo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/egg.png",
+  );
+  expect(dialog.innerHTML).not.toMatch(/Ekans|23\.png|shiny|form-3/);
+});
+
 it("confirms the six of the official save, prepares J1 when needed and fixes them for it", async () => {
   const dialog = open();
   expect(dialog).toHaveTextContent(

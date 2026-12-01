@@ -295,71 +295,77 @@ function Roster({
   return (
     <SpriteGeneration value={generation}>
       <div className="battle-roster">
-        {team.map((pokemon, index) => (
-          <article
-            className={`battle-pokemon ${typeClass(pokemon.types?.[0])}`}
-            key={index}
-          >
-            <div className="battle-identity">
+        {team.map((pokemon, index) =>
+          pokemon.is_egg ? (
+            <article className="battle-pokemon" key={index}>
               <Pokemon pokemon={pokemon} />
-              <span className="held-item">
-                {pokemon.item && (
-                  <ItemIcon
-                    name={pokemonName(
-                      "item",
-                      pokemon.item,
-                      pokemon.item_generation ?? undefined,
-                    )}
-                  />
+            </article>
+          ) : (
+            <article
+              className={`battle-pokemon ${typeClass(pokemon.types?.[0])}`}
+              key={index}
+            >
+              <div className="battle-identity">
+                <Pokemon pokemon={pokemon} />
+                <span className="held-item">
+                  {pokemon.item && (
+                    <ItemIcon
+                      name={pokemonName(
+                        "item",
+                        pokemon.item,
+                        pokemon.item_generation ?? undefined,
+                      )}
+                    />
+                  )}
+                  {pokemon.item
+                    ? pokemonName(
+                        "item",
+                        pokemon.item,
+                        pokemon.item_generation ?? undefined,
+                      )
+                    : "Sin objeto"}
+                </span>
+                {self && "ability" in pokemon && (
+                  <dl className="battle-private">
+                    <dt>Habilidad</dt>
+                    <dd>
+                      {pokemon.ability
+                        ? pokemonName("ability", pokemon.ability)
+                        : "—"}
+                    </dd>
+                    <dt>Naturaleza</dt>
+                    <dd>
+                      {pokemon.nature
+                        ? pokemonName("nature", pokemon.nature)
+                        : "—"}
+                    </dd>
+                  </dl>
                 )}
-                {pokemon.item
-                  ? pokemonName(
-                      "item",
-                      pokemon.item,
-                      pokemon.item_generation ?? undefined,
-                    )
-                  : "Sin objeto"}
-              </span>
+              </div>
+              <div className="battle-moves" aria-label="Movimientos">
+                {Array.from({ length: 4 }, (_, i) =>
+                  pokemon.moves?.[i] ? (
+                    <MovePopover
+                      key={i}
+                      name={pokemon.moves[i].name}
+                      pp={pokemon.moves[i].pp}
+                    />
+                  ) : (
+                    <span className="move-vacant" key={i}>
+                      No disponible
+                    </span>
+                  ),
+                )}
+              </div>
               {self && "ability" in pokemon && (
-                <dl className="battle-private">
-                  <dt>Habilidad</dt>
-                  <dd>
-                    {pokemon.ability
-                      ? pokemonName("ability", pokemon.ability)
-                      : "—"}
-                  </dd>
-                  <dt>Naturaleza</dt>
-                  <dd>
-                    {pokemon.nature
-                      ? pokemonName("nature", pokemon.nature)
-                      : "—"}
-                  </dd>
-                </dl>
+                <details className="battle-values">
+                  <summary>Ver IVs</summary>
+                  <PrivateDetails pokemon={pokemon} />
+                </details>
               )}
-            </div>
-            <div className="battle-moves" aria-label="Movimientos">
-              {Array.from({ length: 4 }, (_, i) =>
-                pokemon.moves?.[i] ? (
-                  <MovePopover
-                    key={i}
-                    name={pokemon.moves[i].name}
-                    pp={pokemon.moves[i].pp}
-                  />
-                ) : (
-                  <span className="move-vacant" key={i}>
-                    No disponible
-                  </span>
-                ),
-              )}
-            </div>
-            {self && "ability" in pokemon && (
-              <details className="battle-values">
-                <summary>Ver IVs</summary>
-                <PrivateDetails pokemon={pokemon} />
-              </details>
-            )}
-          </article>
-        ))}
+            </article>
+          ),
+        )}
       </div>
     </SpriteGeneration>
   );
@@ -382,6 +388,13 @@ function MatchupRoster({
     <SpriteGeneration value={generation}>
       <div className="battle-roster matchup-roster">
         {team.map((pokemon, index) => {
+          if (pokemon.is_egg) {
+            return (
+              <article className="battle-pokemon matchup-pokemon" key={index}>
+                <Pokemon pokemon={pokemon} />
+              </article>
+            );
+          }
           const item = pokemon.item
             ? pokemonName(
                 "item",

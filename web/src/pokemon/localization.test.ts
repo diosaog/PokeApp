@@ -3,6 +3,15 @@ import catalog from "./catalog.es.json";
 import { catalogId, pokemonName, pokemonTitle, statName } from "./localization";
 
 describe("pinned Spanish presentation catalog", () => {
+  it("only the explicit egg flag hides a Pokémon's species and nickname", () => {
+    expect(
+      pokemonTitle({ species: "Ekans", nickname: "Ekans", is_egg: true }),
+    ).toBe("Huevo");
+    expect(
+      pokemonTitle({ species: "Ekans", nickname: "Huevo", is_egg: false }),
+    ).toBe("Huevo");
+    expect(pokemonTitle({ species: "Ekans", is_egg: false })).toBe("Ekans");
+  });
   it.each([
     [647, "Keldeo"],
     [718, "Zygarde"],

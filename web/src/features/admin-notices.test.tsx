@@ -137,6 +137,21 @@ const overview = (notices: Overview["notices"]): Overview => ({
   notices,
 });
 
+it("uses the standard egg art in administrative scouting while retaining audit facts", () => {
+  mocks.data = overview([
+    { ...ivs, pokemon: { ...ivs.pokemon!, is_egg: true } },
+  ]);
+  render(<NoticesDesk />);
+  expect(screen.getByAltText("Huevo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/egg.png",
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /Los seis IVs han pasado a 31/ }),
+  );
+  expect(screen.getByText("IV de PS")).toBeVisible();
+});
+
 it("names exactly what changed: IVs before and after, with the reason", () => {
   mocks.data = overview([ivs]);
   render(<NoticesDesk />);

@@ -71,13 +71,14 @@ export function Pokemon({
   pokemon: Pick<
     Model<"PokemonRead">,
     "species" | "nickname" | "level" | "types" | "status_flags" | "form"
-  > & { is_shiny?: boolean };
+  > & { is_shiny?: boolean; is_egg?: boolean | null };
   onClick?: () => void;
   animated?: boolean;
 }) {
   const body = (
     <>
       <PokemonSprite
+        isEgg={pokemon.is_egg}
         species={pokemon.species}
         form={pokemon.form}
         shiny={pokemon.is_shiny}
@@ -85,26 +86,36 @@ export function Pokemon({
       />
       <div>
         <strong>{pokemonTitle(pokemon)}</strong>
-        {!!pokemon.form && <small>Forma {pokemon.form}</small>}
+        {!pokemon.is_egg && !!pokemon.form && (
+          <small>Forma {pokemon.form}</small>
+        )}
         <span className="muted">
-          {pokemon.nickname
-            ? pokemonName("species", pokemon.species)
-            : "Pokémon"}{" "}
-          · Nv. {pokemon.level ?? "—"}
+          {pokemon.is_egg ? (
+            "Sin eclosionar"
+          ) : (
+            <>
+              {pokemon.nickname
+                ? pokemonName("species", pokemon.species)
+                : "Pokémon"}{" "}
+              · Nv. {pokemon.level ?? "—"}
+            </>
+          )}
         </span>
-        <div className="tags">
-          {pokemon.types?.map((t) => (
-            <TypeBadge key={t} type={t} />
-          ))}
-          {pokemon.is_shiny && <Sparkles size={15} />}
-        </div>
-        <PokemonStatusFlags flags={pokemon.status_flags} />
+        {!pokemon.is_egg && (
+          <div className="tags">
+            {pokemon.types?.map((t) => (
+              <TypeBadge key={t} type={t} />
+            ))}
+            {pokemon.is_shiny && <Sparkles size={15} />}
+          </div>
+        )}
+        {!pokemon.is_egg && <PokemonStatusFlags flags={pokemon.status_flags} />}
       </div>
       {onClick && <ArrowUpRight size={18} />}
     </>
   );
   // The card wears its primary type colour.
-  const tone = `pokemon ${typeClass(pokemon.types?.[0])}`;
+  const tone = `pokemon ${typeClass(pokemon.is_egg ? undefined : pokemon.types?.[0])}`;
   return onClick ? (
     <button className={tone} onClick={onClick}>
       {body}

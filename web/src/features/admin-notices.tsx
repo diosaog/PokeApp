@@ -431,6 +431,7 @@ function NoticeCard({
           {p ? (
             <SpriteGeneration.Provider value={generation}>
               <PokemonSprite
+                isEgg={p.is_egg}
                 species={p.species}
                 form={p.form}
                 shiny={p.shiny}

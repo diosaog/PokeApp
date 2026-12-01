@@ -79,6 +79,8 @@ module.exports = {
     "assets/icon.ico",
     "assets/items/50.png",
     "assets/items/93.png",
+    "assets/pokemon/egg.png",
+    "assets/pokemon/ATTRIBUTION.md",
     "assets/fonts/rubik-latin-wght.woff2",
     "assets/fonts/OFL.txt",
     "quantity.js",

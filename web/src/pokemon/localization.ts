@@ -116,7 +116,12 @@ export function pokemonName(
   return text;
 }
 
-export function pokemonTitle(pokemon: { nickname?: string; species: string }) {
+export function pokemonTitle(pokemon: {
+  nickname?: string;
+  species: string;
+  is_egg?: boolean | null;
+}) {
+  if (pokemon.is_egg) return "Huevo";
   // Nicknames are user data; never translate or reinterpret them as catalog keys.
   return pokemon.nickname || pokemonName("species", pokemon.species);
 }

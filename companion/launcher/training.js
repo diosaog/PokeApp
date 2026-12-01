@@ -888,6 +888,7 @@
     "718:4": "718-form-4",
   };
   function sprite(pokemon) {
+    if (pokemon.is_egg === true) return "assets/pokemon/egg.png";
     const id = speciesId(pokemon);
     if (!Number.isInteger(id) || id < 1 || id > 807) return null;
     const variant = pokemon.form ? forms[`${id}:${pokemon.form}`] : String(id);
@@ -965,6 +966,7 @@
     return natures[id]?.name || "Naturaleza no disponible";
   }
   function name(pokemon) {
+    if (pokemon.is_egg === true) return "Huevo";
     return pokemon.nickname || speciesName(pokemon);
   }
   function speciesId(pokemon) {
@@ -981,6 +983,7 @@
     );
   }
   function speciesName(pokemon) {
+    if (pokemon.is_egg === true) return "Huevo";
     return (
       pokemon.species_name ||
       speciesNames[speciesId(pokemon)] ||

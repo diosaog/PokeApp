@@ -60,6 +60,36 @@ function fixture(total: string | null, historySource: string | null = null) {
   };
 }
 
+it("keeps an unhatched member of the home party hidden", () => {
+  fixture("0");
+  mocks.pc = {
+    status: "ready",
+    save: { game: "Y" },
+    pokemon: [
+      {
+        location: "Equipo · 1",
+        pokemon: {
+          species: "Ekans",
+          nickname: "Ekans",
+          form: 3,
+          is_egg: true,
+          is_shiny: true,
+        },
+      },
+    ],
+  };
+  const { container } = render(
+    <MemoryRouter>
+      <HomePage />
+    </MemoryRouter>,
+  );
+  expect(screen.getByAltText("Huevo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/egg.png",
+  );
+  expect(container.innerHTML).not.toMatch(/Ekans|23\.png|shiny|form-3/);
+});
+
 it("shows exact zero points as 0 instead of the decimal artefact", () => {
   fixture("0.000000000000000000000");
   render(

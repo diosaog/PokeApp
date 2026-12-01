@@ -16,6 +16,9 @@ not transfer Pokémon trademark or image ownership.
 - Physical/Special/Status: canonical Gen6 game icons from the Showdown sprite
   repository. Its README is retained; community art requiring prior permission
   is not included. Source: https://github.com/smogon/sprites.
+- Unhatched eggs: the canonical Pokémon HOME egg image from the same pinned
+  Showdown repository (`src/_uncategorized/canonical/home/large-misc/Egg.png`).
+  All eggs use this identical local image until they hatch.
 - Move reference: pinned PokeAPI CSV, exact version-group 15 Spanish flavor text
   and X/Y mechanics with later changes reversed. Display explicitly says X/Y;
   it is not the source team's game or competitive authority. License retained.

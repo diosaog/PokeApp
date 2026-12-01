@@ -47,9 +47,13 @@ const robberyOpen = (transfers) =>
           !["COMMITTED", "CANCELLED", "RECONCILED"].includes(t.status)),
   );
 function details(p, location) {
-  text("pokemon-title", p.nickname || `Pokémon #${p.species_id}`);
+  const egg = p.is_egg === true;
+  text("pokemon-title", egg ? "Huevo" : p.nickname || `Pokémon #${p.species_id}`);
   $("pokemon-details").replaceChildren();
-  const fields = {
+  const fields = egg ? {
+    Estado: "Huevo sin eclosionar",
+    Ubicación: location,
+  } : {
     Especie: `#${p.species_id}`,
     Nivel: p.level,
     Ubicación: location,
@@ -81,8 +85,9 @@ function slots(id, data, prefix) {
     el.className = "slot" + (p ? "" : " empty");
     if (p) {
       // 2026-11-18: the team is drawn, not listed by number.
-      const species = PokeTraining.speciesName({ species: p.species_id });
-      const sprite = PokeTraining.sprite({ species: p.species_id, form: p.form });
+      const egg = p.is_egg === true;
+      const species = PokeTraining.speciesName(p);
+      const sprite = PokeTraining.sprite(p);
       const image = document.createElement("img");
       image.className = "slot-sprite";
       image.alt = "";
@@ -92,8 +97,8 @@ function slots(id, data, prefix) {
       if (sprite) image.src = sprite;
       const name = document.createElement("strong"),
         meta = document.createElement("span");
-      name.textContent = p.nickname || species;
-      meta.textContent = `${species} · Nv. ${p.level}`;
+      name.textContent = egg ? "Huevo" : p.nickname || species;
+      meta.textContent = egg ? "Sin eclosionar" : `${species} · Nv. ${p.level}`;
       el.append(image, name, meta);
       el.addEventListener("click", () => details(p, `${prefix} · ${i + 1}`));
     } else el.textContent = `Vacío · ${i + 1}`;

@@ -183,7 +183,7 @@ export async function fixture(
   page: Page,
   longNames = false,
   apiOrigin = "http://127.0.0.1:8000",
-  displayPokemon = pokemon,
+  displayPokemon: typeof pokemon & { is_egg?: boolean | null } = pokemon,
 ) {
   const pokemon = displayPokemon;
   const commands: {
@@ -283,7 +283,7 @@ export async function fixture(
     else if (path.endsWith("/scouting")) {
       const selected =
         new URL(request.url()).searchParams.get("trainer_id") || tid;
-      const { species, nickname, level, types, item, moves } = pokemon;
+      const { species, nickname, level, types, item, moves, is_egg } = pokemon;
       result = {
         season: overview.season,
         day: overview.days[0],
@@ -298,6 +298,7 @@ export async function fixture(
             ? null
             : Array.from({ length: 6 }, () => ({
                 species,
+                is_egg,
                 nickname,
                 level,
                 types,

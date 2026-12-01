@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   unsynced: false,
   day: true,
   error: null as Error | null,
+  egg: false,
   reads: vi.fn(),
   pc: vi.fn(),
   execute: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("../state", () => ({
     const mon = {
       species: "Pikachu",
       nickname: "Fijado",
+      is_egg: mocks.egg,
       moves: [{ name: "Impactrueno" }],
       item: "Baya",
     };
@@ -85,11 +87,9 @@ vi.mock("../state", () => ({
     };
   },
 }));
-vi.mock("./core", () => ({
+vi.mock("./core", async (original) => ({
+  ...(await original<typeof import("./core")>()),
   WithSeason: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  Pokemon: ({ pokemon }: { pokemon: { nickname: string } }) => (
-    <span>{pokemon.nickname}</span>
-  ),
 }));
 vi.mock("../ui", async (original) => ({
   ...(await original<typeof import("../ui")>()),
@@ -115,6 +115,24 @@ beforeEach(() => {
   mocks.unsynced = false;
   mocks.day = true;
   mocks.error = null;
+  mocks.egg = false;
+});
+
+it("hides eggs in both public matchup rosters and the private battle roster", () => {
+  mocks.egg = true;
+  const { container } = show();
+  expect(screen.getAllByAltText("Huevo")).toHaveLength(12);
+  for (const image of screen.getAllByAltText("Huevo"))
+    expect(image).toHaveAttribute("src", "/visuals/v1/pokemon/egg.png");
+  expect(container.innerHTML).not.toMatch(
+    /Pikachu|25\.png|Fijado|Impactrueno|Baya/,
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Batalla" }));
+  expect(screen.getAllByAltText("Huevo")).toHaveLength(6);
+  expect(container.innerHTML).not.toMatch(
+    /Pikachu|25\.png|Fijado|Impactrueno|Baya|Estática privada|Miedosa privada/,
+  );
+  expect(screen.queryByText("Ver IVs")).not.toBeInTheDocument();
 });
 
 it("spectator has two independent public selectors without a scheduled match", () => {

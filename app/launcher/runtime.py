@@ -47,6 +47,7 @@ from app.launcher.trusted_sync import (
     PERSONAL,
     TrustedStore,
     deliver_trusted,
+    recover_blocked_readback,
     save_paths,
 )
 from app.launcher.write_control import LocalWriteController
@@ -54,6 +55,7 @@ from app.launcher.write_engine import EngineeringCapability, LocalWriteEngine
 from app.launcher.write_files import WriteSafetyError
 from app.save_parser.files import SaveSource, SnapshotReader
 from app.save_parser.models import SaveError
+from app.save_parser.registration import observation_digest
 from app.save_parser.writer import NativeWriteError, PkhexProcessWriter
 
 PRODUCTION_API = "https://pokeapp-api-production.up.railway.app"
@@ -1017,6 +1019,34 @@ class LauncherRuntime:
                     return {"status": "SAVE_NOT_CONFIRMED"}
             result = flow.poll(game=game, trainer_key=trainer_key, canonical_receipt=canonical)
             if result["status"] == "NEEDS_SYNC":
+                # A refused upload stays refused. If the server already holds
+                # these exact bytes as current, only recover its existing proof;
+                # never renew the old CAS or upload that row again.
+                current = self.receipt
+                row = self.store.blocked_receipt_candidate(self.client.origin, tid, sid,
+                    current.fingerprint.sha256) if current is not None else None
+                if row is not None and row["digest"] == observation_digest(current.observation, current.parser_version):
+                    snapshot = flow.quiet.capture()
+
+                    def still_current():
+                        local = self.receipt
+                        with self.lock:
+                            cloud = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
+                        bound = cloud.get("season_link") or {}
+                        if (not context_check() or self.session._principal is not principal
+                            or (cloud.get("season") or {}).get("id") != sid or cloud.get("mandatory_sync")
+                            or bound.get("status") != "BOUND" or bound.get("identity") != expected
+                            or local is None or local.fingerprint.sha256 != snapshot.sha256
+                            or local.parser_version != current.parser_version or save_identity(local) != expected):
+                            return False
+                        flow.quiet.require_current(snapshot)
+                        return True
+
+                    recovered = recover_blocked_readback(self.session, self.store, row,
+                        selected_hash=snapshot.sha256, parser_version=current.parser_version, still_current=still_current)
+                    if recovered is not None:
+                        flow.quiet.reset()
+                    self._next_badge_eggs = now + 10
                 # This queues only current local bytes through the established
                 # source parser/CAS; no cloud snapshot is written onto the file.
                 self._enqueue_local()

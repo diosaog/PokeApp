@@ -15,6 +15,29 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+it("keeps every unhatched egg identical, including its accessible name and error fallback", () => {
+  const { rerender, container } = render(
+    <SpriteGeneration value={7}>
+      <PokemonSprite species="Ekans" form={3} shiny animated isEgg />
+    </SpriteGeneration>,
+  );
+  expect(screen.getByAltText("Huevo")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/egg.png",
+  );
+  expect(container.innerHTML).not.toMatch(
+    /Ekans|23\.png|shiny|form-3|animated/,
+  );
+  fireEvent.error(screen.getByAltText("Huevo"));
+  expect(screen.getByRole("img", { name: "Huevo" })).toBeVisible();
+  expect(container.innerHTML).not.toMatch(/Ekans|23\.png|shiny|form-3/);
+  // Hatching switches back to the actual species without guessing from a nickname.
+  rerender(<PokemonSprite species="Ekans" isEgg={false} />);
+  expect(screen.getByAltText("Ekans")).toHaveAttribute(
+    "src",
+    "/visuals/v1/pokemon/23.png",
+  );
+});
 it("shows an uploaded portrait and safely falls back when its signed URL expires", () => {
   render(<TrainerPhoto name="Nuevo" url="https://example.invalid/portrait" />);
   const image = screen.getByAltText("Retrato de Nuevo");

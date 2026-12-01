@@ -143,6 +143,46 @@ export function TrainerPhoto({
   );
 }
 export function PokemonSprite({
+  isEgg = false,
+  ...props
+}: {
+  species: string;
+  form?: number | null;
+  large?: boolean;
+  animated?: boolean;
+  shiny?: boolean;
+  isEgg?: boolean | null;
+}) {
+  return isEgg ? (
+    <EggSprite large={props.large} />
+  ) : (
+    <SpeciesSprite {...props} />
+  );
+}
+
+function EggSprite({ large = false }: { large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <ImageOff
+      className={`pokemon-sprite unresolved ${large ? "large" : ""}`}
+      role="img"
+      aria-label="Huevo"
+    />
+  ) : (
+    <img
+      className={`pokemon-sprite ${large ? "large" : ""}`}
+      src={`${base}/pokemon/egg.png`}
+      width={96}
+      height={96}
+      alt="Huevo"
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function SpeciesSprite({
   species,
   form,
   large = false,

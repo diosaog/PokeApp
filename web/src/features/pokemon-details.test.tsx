@@ -17,6 +17,36 @@ const pokemon: Model<"PrivatePokemonRead"> = {
   evs: null,
 };
 afterEach(cleanup);
+it.each(["self", "public"] as const)(
+  "shows only the generic egg in %s details even on an overfull object",
+  (visibility) => {
+    const egg: Model<"PrivatePokemonRead"> = {
+      ...pokemon,
+      is_egg: true,
+      nickname: "Greninja secreto",
+      is_shiny: true,
+      form: 3,
+      gender: "F",
+    };
+    const { container } = render(
+      visibility === "self" ? (
+        <PokemonDetails visibility="self" pokemon={egg} />
+      ) : (
+        <PokemonDetails visibility="public" pokemon={egg} />
+      ),
+    );
+    expect(screen.getByAltText("Huevo")).toHaveAttribute(
+      "src",
+      "/visuals/v1/pokemon/egg.png",
+    );
+    expect(screen.getByRole("heading", { name: "Huevo" })).toBeVisible();
+    expect(container.innerHTML).not.toMatch(
+      /Greninja|658|secreto|Agua|Siniestro|Restos|Levitación|Miedosa|Rayo|IVs|EVs|Hembra|Forma|shiny/,
+    );
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Movimientos")).not.toBeInTheDocument();
+  },
+);
 it("localizes existing private details without altering the source object", () => {
   const source = JSON.stringify(pokemon);
   render(<PokemonDetails visibility="self" pokemon={pokemon} />);

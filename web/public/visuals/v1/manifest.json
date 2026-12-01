@@ -3,6 +3,11 @@
   "data": "81d20919845b6a445969b9265aab5cec6b04cece",
   "showdown": "8d8d474e677e5a524f6564f2f208111d70cc3a4a",
   "files": {
+    "pokemon/egg.png": {
+      "url": "https://raw.githubusercontent.com/smogon/sprites/8d8d474e677e5a524f6564f2f208111d70cc3a4a/src/_uncategorized/canonical/home/large-misc/Egg.png",
+      "sha256": "c55ef84e1ed9f98b579233c64c76bdc0011ebb77f258c3a992aedc1d256a5490",
+      "bytes": 64293
+    },
     "POKEAPI-DATA-LICENSE.txt": {
       "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/81d20919845b6a445969b9265aab5cec6b04cece/LICENSE.md",
       "sha256": "1c04595dc662981c20956ae4251dfa7b62b475c345eddf98bc9b904cb2373f2c",

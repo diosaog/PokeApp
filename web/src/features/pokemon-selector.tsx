@@ -61,19 +61,26 @@ function TargetCard({
       onClick={onSelect}
     >
       <PokemonSprite
+        isEgg={target.pokemon.is_egg}
         species={target.pokemon.species}
         form={target.pokemon.form}
       />
       <span className="pokemon-selector-copy">
         <strong>{pokemonTitle(target.pokemon)}</strong>
         <small>
-          {target.pokemon.nickname
-            ? pokemonName("species", target.pokemon.species)
-            : "Pokémon"}
-          {target.pokemon.level != null && ` · Nv. ${target.pokemon.level}`}
+          {target.pokemon.is_egg
+            ? "Sin eclosionar"
+            : target.pokemon.nickname
+              ? pokemonName("species", target.pokemon.species)
+              : "Pokémon"}
+          {!target.pokemon.is_egg &&
+            target.pokemon.level != null &&
+            ` · Nv. ${target.pokemon.level}`}
         </small>
         <span className="muted">{target.location}</span>
-        <PokemonStatusFlags flags={target.pokemon.status_flags} />
+        {!target.pokemon.is_egg && (
+          <PokemonStatusFlags flags={target.pokemon.status_flags} />
+        )}
         {refused && (
           <span className="selector-refusal">
             {target.message}

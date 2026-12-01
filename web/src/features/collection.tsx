@@ -83,18 +83,23 @@ export function Collection({
         aria-label={`${pokemonTitle(p)} · ${label}`}
       >
         <PokemonSprite
+          isEgg={p.is_egg}
           species={p.species}
           form={p.form}
           shiny={p.is_shiny}
           animated={animated}
         />
-        <PokemonStatusFlags flags={p.status_flags} />
+        {!p.is_egg && <PokemonStatusFlags flags={p.status_flags} />}
         <span>{pokemonTitle(p)}</span>
-        {visibility === "self" && "gender" in p && (
+        {!p.is_egg && visibility === "self" && "gender" in p && (
           <GenderMark gender={p.gender} />
         )}
-        <small>Nv. {p.level ?? "—"}</small>
-        {!!p.form && <small>Forma {p.form}</small>}
+        {p.is_egg ? (
+          <small>Sin eclosionar</small>
+        ) : (
+          <small>Nv. {p.level ?? "—"}</small>
+        )}
+        {!p.is_egg && !!p.form && <small>Forma {p.form}</small>}
       </button>
     ) : (
       <div
@@ -107,7 +112,10 @@ export function Collection({
     );
   }
   const found = located.filter((s) =>
-    `${pokemonName("species", s.pokemon.species)} ${s.pokemon.nickname}`
+    (s.pokemon.is_egg
+      ? "Huevo"
+      : `${pokemonName("species", s.pokemon.species)} ${s.pokemon.nickname}`
+    )
       .toLocaleLowerCase("es")
       .includes(search.toLocaleLowerCase("es")),
   );

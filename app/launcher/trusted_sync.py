@@ -122,6 +122,26 @@ class TrustedStore(CloudStore):
             ).fetchone()
         return SaveRegistration.model_validate_json(row["receipt"]) if row else None
 
+    def blocked_receipt_candidate(self, origin, trainer, season, oid):
+        """An exact refused snapshot may only regain proof by server readback."""
+        with self.journal.connection() as db:
+            row = db.execute(
+                "SELECT * FROM trusted_save_outbox WHERE origin=? AND trainer=? AND season=? AND id=? "
+                "AND blocked=1 AND verified=0 AND raw IS NULL",
+                (origin, trainer, season, oid),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def retain_blocked_readback(self, row, receipt):
+        """Retain proof without reopening the immutable upload/CAS attempt."""
+        with self.journal.connection() as db:
+            updated = db.execute(
+                "UPDATE trusted_save_outbox SET receipt=?,verified=1 WHERE origin=? AND trainer=? AND season=? AND id=? "
+                "AND digest=? AND blocked=1 AND verified=0 AND raw IS NULL",
+                (receipt.model_dump_json(), *self.scope(row), row["digest"]),
+            ).rowcount
+        return updated == 1
+
     def update(self, row, **fields):
         if not set(fields) <= {
             "attempts",
@@ -173,6 +193,52 @@ def save_paths(season):
     return f"/v1/seasons/{season}/saves", f"/v1/read/seasons/{season}/pc"
 
 
+def _validated_receipt(raw, row, *, parser_version=None):
+    receipt = SaveRegistration.model_validate(raw)
+    if (
+        receipt.trainer_id,
+        receipt.season_id,
+        receipt.sha256,
+        receipt.observation_digest,
+    ) != (row["trainer"], row["season"], row["id"], row["digest"]) or (
+        parser_version is not None and receipt.parser_version != parser_version
+    ):
+        raise BackendError("SAVE_RECEIPT_MISMATCH")
+    return receipt
+
+
+def _confirm_readback(session, pc_path, receipt):
+    pc = session.request("GET", pc_path)
+    if (
+        pc.get("status") != "ready"
+        or (pc.get("save") or {}).get("id") != receipt.save_id
+    ):
+        raise BackendError("SAVE_READBACK_PENDING")
+
+
+def recover_blocked_readback(session, store, row, *, selected_hash, parser_version, still_current):
+    """GET existing proof only; never retry refused uploads or renew their CAS.
+
+    A missing/noncurrent receipt leaves the row refused. The caller must retain
+    its exact principal, bound season, path and stable selected bytes across
+    both reads before local proof can be stored.
+    """
+    if (row["id"] != selected_hash or row["blocked"] != 1 or row["verified"] != 0
+        or row["raw"] is not None or not still_current()):
+        return None
+    base, pc_path = save_paths(row["season"])
+    raw = session.request("GET", base + "/receipt?" + urlencode({"sha256": selected_hash}), missing=True)
+    if raw is None or not still_current():
+        return None
+    receipt = _validated_receipt(raw, row, parser_version=parser_version)
+    if not receipt.is_current:
+        return None
+    _confirm_readback(session, pc_path, receipt)
+    if not still_current():
+        return None
+    return receipt if store.retain_blocked_readback(row, receipt) else None
+
+
 def deliver_trusted(session, store, row, *, selected_hash):
     """GET receipt first, retain acceptance before readback, never renew a stale CAS."""
     base, pc_path = save_paths(row["season"])
@@ -202,24 +268,12 @@ def deliver_trusted(session, store, row, *, selected_hash):
             ),
             row["raw"],
         )
-    receipt = SaveRegistration.model_validate(raw)
-    if (
-        receipt.trainer_id,
-        receipt.season_id,
-        receipt.sha256,
-        receipt.observation_digest,
-    ) != (row["trainer"], row["season"], row["id"], row["digest"]):
-        raise BackendError("SAVE_RECEIPT_MISMATCH")
+    receipt = _validated_receipt(raw, row)
     store.update(row, receipt=receipt.model_dump_json())
     if not receipt.is_current:
         store.update(row, blocked=1, raw=None)
         raise BackendError("SAVE_SUPERSEDED")
-    pc = session.request("GET", pc_path)
-    if (
-        pc.get("status") != "ready"
-        or (pc.get("save") or {}).get("id") != receipt.save_id
-    ):
-        raise BackendError("SAVE_READBACK_PENDING")
+    _confirm_readback(session, pc_path, receipt)
     store.update(row, verified=1, raw=None)
     with store.journal.connection() as db:
         db.execute(
