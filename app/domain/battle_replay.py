@@ -95,6 +95,11 @@ def parse_replay_html(html):
         if command == "player":
             if len(fields) < 4 or fields[2] not in ("p1", "p2"):
                 raise ReplayRejected("REPLAY_UNSUPPORTED_FORMAT")
+            # Showdown onLeave emits exactly |player|p1| (or p2), even after
+            # |win|. It clears the room seat, not the battle's identity. Drop
+            # this presence update so the viewer retains the known name.
+            if len(fields) == 4 and fields[3] == "" and fields[2] in players:
+                continue
             name = fields[3].strip()
             if not 1 <= len(name) <= 80 or not name.isprintable() or "&" in name:
                 raise ReplayRejected("REPLAY_INVALID_PLAYERS")

@@ -154,3 +154,27 @@ Evidencia privada de publicación en
 `public-*.png`. Versiones anteriores: API `9b8ad621-30e0-475f-a5f8-ad7b72082e4f`,
 web `92114175-25b5-476c-ac6d-7e2b67f67480`. Cualquier corrección SQL posterior
 es aditiva: no reaplicar ni modificar la 093.
+
+## Compatibilidad con salidas de la sala (2026-12-01)
+
+Dos descargas reales se rechazaban con `REPLAY_INVALID_PLAYERS`: al abandonar
+la sala, Showdown añade `|player|p1|` / `|player|p2|`, también después de `|win|`.
+El [servidor oficial, `onLeave`](https://github.com/smogon/pokemon-showdown/blob/master/server/room-battle.ts)
+emite ese aviso de presencia con nombre vacío. El parser lo confundía con una
+identidad inválida.
+
+Se omite únicamente ese aviso de cuatro campos, nombre exactamente vacío y
+asiento p1/p2 previamente identificado. Se conservan las identidades del combate
+y se retira el aviso del protocolo del reproductor. También permite salir y
+volver con la misma identidad durante la partida. Los nombres contradictorios,
+asientos desconocidos, campos extra, archivos incompletos y acciones después
+del resultado siguen rechazándose. No se relajan los controles de HTML.
+
+Verificación local: 18 pruebas de replays/ocultación PASS, incluidas tres nuevas
+regresiones con victoria, empate, reconexión y entradas inválidas. Los cinco
+HTML reales de Descargas pasan también la ruta HTTP de vista previa (200),
+usando el parser y servicio reales: `diosjoc` contra `PICHABRAVA69` (15 turnos)
+y `ByVisan` contra `kekonhete17` (21 turnos) incluidos. Los hashes de los cinco
+originales permanecen iguales. Evidencia local excluida de Git:
+`data/validation/replay-player-departures-2026-12-01/downloads-local.json`.
+Sin cambios SQL, de frontend, resultados o adjuntos de los jugadores.

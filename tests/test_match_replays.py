@@ -46,6 +46,39 @@ class ReplayParserTests(unittest.TestCase):
         result = parse_replay_html(downloaded("|player|p1|Iker|\n|player|p2|Samu|\n|teampreview\n|win|Samu"))
         self.assertEqual((0, "Samu"), (result.turns, result.winner))
 
+    def test_player_departures_after_a_win_or_tie_keep_battle_identity(self):
+        for terminal in ("|win|Iker", "|tie"):
+            with self.subTest(terminal=terminal):
+                battle = LOG.replace("|win|Iker", terminal)
+                replay = parse_replay_html(downloaded(
+                    battle + "\n|l|Iker\n|player|p1|\n|l|Samu\n|player|p2|\n|player|p1|"))
+                self.assertEqual(("Iker", "Samu", "Iker" if terminal == "|win|Iker" else None, 1),
+                    (replay.player_a, replay.player_b, replay.winner, replay.turns))
+                self.assertEqual(battle + "\n", replay.log)
+
+    def test_known_player_may_leave_and_rejoin_during_the_battle(self):
+        battle = LOG.replace("|turn|1", "|player|p1|\n|player|p1|Iker|1|\n|turn|1")
+        replay = parse_replay_html(downloaded(battle))
+        self.assertEqual(("Iker", "Samu", "Iker", 1),
+            (replay.player_a, replay.player_b, replay.winner, replay.turns))
+        self.assertNotIn("\n|player|p1|\n", replay.log)
+        self.assertIn("|player|p1|Iker|1|", replay.log)
+
+    def test_departures_do_not_allow_missing_or_changed_identities_or_late_actions(self):
+        for battle in (
+            "|player|p1|\n" + LOG,
+            LOG.replace("|player|p2|Samu|2|", "|player|p2|"),
+            LOG + "\n|player|p3|",
+            LOG + "\n|player|p1|   ",
+            LOG + "\n|player|p1||1|",
+            LOG + "\n|player|p1|Other|1|",
+            LOG + "\n|player|p1|\n|turn|2",
+            LOG + "\n|player|p1|\n|move|p1a: Farfetch'd|Slash|p2a: Snorlax",
+            LOG.replace("|win|Iker", "|player|p1|"),
+        ):
+            with self.subTest(battle=battle), self.assertRaises(ReplayRejected):
+                parse_replay_html(downloaded(battle))
+
     def test_chat_and_rich_html_messages_are_removed_from_protocol(self):
         raw = LOG.replace("|turn|1", "|raw|<img src=x onerror=alert(1)>\n|c|Spectator|private chat\n|turn|1")
         result = parse_replay_html(downloaded(raw))
