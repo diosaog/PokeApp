@@ -14,6 +14,12 @@ egg flags remain unknown; names are never used to guess an egg. Newly frozen
 teams retain the observed flag, and public announcements describe an egg
 generically. Showdown export continues to omit eggs.
 
+Team Lock confirmation receipts use the same egg allowlist without changing
+ordinary receipts. Reward status listing and receipt lookup without an
+operation nonce return `spec=null` and `intent=null`, so the review button's
+network response does not disclose species, seed or native write plan. Native
+claim and operation-specific recovery retain the complete required contract.
+
 ## Production audit
 
 Read-only production metadata showed the following earned/completed counts:
@@ -71,4 +77,42 @@ Frontend and native Launcher tests cover identical egg images for different
 species/forms/shininess, generic details, inaccessible species searches and
 unchanged hatched Pokémon. The image is bundled locally with attribution.
 
-Release verification details are added after publication below.
+Launcher **0.26.23** is published through the signed stable feed. The installer
+is 159,663,915 bytes, SHA256
+`49ecd22347220b2e46a6b4c940650383635edc407f4d47a8111a5a5787b6bea5`.
+The publisher downloaded the full public installer and verified SHA512 before
+publishing the feed last.
+
+Validation:
+
+- 102 focused frontend tests, TypeScript/production build and two real browser
+  cases at 1440 and 390 pixels passed. Both screen sizes show generic Box 6
+  eggs and details; hidden species/nickname queries and underlying species
+  image requests are absent.
+- All 76 native Launcher JavaScript tests passed. Actual packaged Electron
+  loaded the ASAR egg image, opened the real generic detail dialog on card
+  click, and restored ordinary details for a hatched fixture. The fresh native
+  profile remained anonymous with no selected save or physical operation.
+  The detail screenshot was visually reviewed; an optional separate party
+  screenshot hit the hidden compositor's time limit and was omitted.
+- Frozen bytecode matched all 12 critical source modules, including
+  `runtime` and `trusted_sync`. The shipped parser passed 113 checks across
+  eight derived game fixtures, followed by 47 frozen regression tests with
+  no failures, errors or skips. No actual player save was used.
+- Team Lock receipt/privacy and reward status projections passed their
+  authenticated API tests, including persistence remaining unchanged and
+  operation-specific native recovery keeping its plan.
+- Public verification passed 149 checks using 37 GET/HEAD requests: 27 hosted
+  web artifacts including the egg image, the signed feed and installer size,
+  API health, all 153 routes and unauthenticated access guards. Roulette
+  remains unmounted and absent from the compiled public UI.
+
+Authenticated production GETs confirmed the public/private egg flag contract
+and ready PC/collection reads. The current accepted owner save already had no
+unhatched Pokémon, so actual concealment was proved using controlled native
+and API fixtures rather than claiming a live unhatched sample.
+
+No database migration, historical grant change, Team Lock modification or
+manual remote save replacement was performed. The pending trainers still
+need their updated Launcher running against their own stable closed game
+save; the explicit medal-reward review uses that same safe automatic flow.
