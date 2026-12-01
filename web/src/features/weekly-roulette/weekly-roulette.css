@@ -1,6 +1,7 @@
 /* Isolated, unmounted prototype. Import only with WeeklyRoulette. */
 .weekly-roulette {
-  --roulette-tone: var(--c-text-muted);
+  --c-roulette-common: #a3a3a3;
+  --roulette-tone: var(--c-roulette-common);
   --roulette-card-width: 148px;
   width: 100%;
   max-width: 1060px;
@@ -9,7 +10,7 @@
 }
 .weekly-roulette [data-tier="common"],
 .weekly-roulette[data-tier="common"] {
-  --roulette-tone: var(--c-text-muted);
+  --roulette-tone: var(--c-roulette-common);
 }
 .weekly-roulette [data-tier="rare"],
 .weekly-roulette[data-tier="rare"] {

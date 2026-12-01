@@ -142,3 +142,12 @@ Evidencia privada, excluida de Git:
 - `data/validation/weekly-roulette-foundation/sql-report.json`: SQL local.
 - `data/validation/weekly-roulette-2026-12-01/`: 13 capturas, medición PCM y helper
   reproducible de audio offline. Los nombres «Muestra…» no son premios propuestos.
+
+Vista solicitada con objetos de ejemplo (2026-12-01): común gris `#a3a3a3`,
+raro azul `#5f9dff`, épico morado `#a68bff` y legendario amarillo `#ffcc3d`.
+Las tres capturas del componente real, su helper y la comprobación de colores
+están en `data/validation/weekly-roulette-preview-2026-12-01/`, excluidos de Git.
+Baya Zidra, Lupa, Master Ball y los demás objetos aparecen únicamente en ese
+harness privado para ilustrar el diseño; no constituyen un catálogo activo,
+porcentajes definitivos ni entregas. Cero peticiones a la API, cero errores de
+navegador y sin desbordamiento en móvil durante esta vista.
