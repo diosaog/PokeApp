@@ -74,8 +74,10 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # are INFO only (private no-policy table, two audit FKs, its unused index).
 # 094 (automatic badge eggs) applied once as 20261201203848 after the exact
 # snapshot rehearsal; existing 111 data tables and 116 reads stayed identical.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 94]
-PENDING: list[Path] = [m for m in MIGRATIONS if int(m.name[:3]) == 95]
+# 095 (badge eggs with a frozen competitive team) applied once as
+# 20261201213023; fresh rehearsal preserved every existing row and browser ACL.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 95]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
