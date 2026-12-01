@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld("launcher", {
         "entrenamiento",
         "felicidad",
         "revivir",
+        "recompensas-medallas",
         "selector",
         "update",
         "restore",

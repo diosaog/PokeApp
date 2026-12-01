@@ -94,3 +94,33 @@ test("native review IPC authorizes its frame and accepts no renderer parameters"
   assert.equal(handler({ native: true }).status, "QUEUED");
   assert.deepEqual(calls, [["badge_eggs_review"]]);
 });
+
+test("the actual preload delivers the fixed reward modal and forwards no review arguments", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "preload.cjs"), "utf8");
+  const listeners = new Map(), calls = [], navigations = [];
+  let api;
+  vm.runInNewContext(source, {
+    require: (name) => {
+      assert.equal(name, "electron");
+      return {
+        contextBridge: { exposeInMainWorld: (_name, value) => { api = value; } },
+        ipcRenderer: {
+          on: (channel, callback) => { listeners.set(channel, callback); },
+          invoke: (...args) => { calls.push(args); return Promise.resolve({ status: "QUEUED" }); },
+        },
+      };
+    },
+  });
+  api.onNavigate((navigation) => navigations.push(navigation));
+  const receive = listeners.get("launcher:navigate");
+  receive({}, { view: "modal", panel: "recompensas-medallas", item: "force" });
+  assert.equal(navigations.length, 1);
+  assert.equal(navigations[0].view, "modal");
+  assert.equal(navigations[0].panel, "recompensas-medallas");
+  assert.equal(navigations[0].item, undefined);
+  for (const panel of ["recompensas-medallas?force=true", "recompensas-medallas/443", "unknown"])
+    receive({}, { view: "modal", panel });
+  assert.equal(navigations.length, 1);
+  await api.badgeEggsReview({ force: true, species_id: 443 });
+  assert.deepEqual(calls, [["launcher:badge-eggs-review"]]);
+});
