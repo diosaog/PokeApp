@@ -112,6 +112,13 @@ and ready PC/collection reads. The current accepted owner save already had no
 unhatched Pokémon, so actual concealment was proved using controlled native
 and API fixtures rather than claiming a live unhatched sample.
 
+Final API deployment `f5d4e4cf-923d-4fe3-8a99-cef90998b077` and web deployment
+`875a2010-480a-4f5f-a53c-e4b57a7abb19` are successful. Authenticated GETs against
+the deployed API confirmed concealed draw plans in listing and ordinary
+receipt detail, while an operation-specific recovery read retained its
+native plan. Public verification was repeated successfully against this
+final API. At 23:10 Madrid the earned/completed counts above remained unchanged.
+
 No database migration, historical grant change, Team Lock modification or
 manual remote save replacement was performed. The pending trainers still
 need their updated Launcher running against their own stable closed game
