@@ -19,6 +19,12 @@ whole season finishes, not at matchday close. Continue from the tip of
 `origin/claude/net-friendship-discord`.
 [Publication, behavior and real verification](../work-in-progress/rivals-replays-paste-cap.md).
 
+Replay compatibility follow-up (2026-12-01): source `929c000`, API `58095a84`
+SUCCESS / VERIFIED. Official empty `player` room-departure updates no longer
+invalidate completed downloads. All five real local files pass hosted preview;
+no attachments/results changed. Same 148 API paths, web and SQL 001-093.
+Details remain in the publication record above; roulette remains hidden.
+
 Previous publication (2026-11-30): Hall artwork reduced to a balanced size and Shop
 identities corrected for Lupa, Baya Ziuela and Baya Atania. Source `66cde90` on
 `claude/net-friendship-discord`; API `76edbc31`, web `08bff8ff`, Launcher 0.26.18,

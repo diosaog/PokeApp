@@ -178,3 +178,15 @@ y `ByVisan` contra `kekonhete17` (21 turnos) incluidos. Los hashes de los cinco
 originales permanecen iguales. Evidencia local excluida de Git:
 `data/validation/replay-player-departures-2026-12-01/downloads-local.json`.
 Sin cambios SQL, de frontend, resultados o adjuntos de los jugadores.
+
+Corrección PUBLICADA / VERIFICADA: fuente `929c000`, API Railway
+`58095a84-f116-4fa3-897d-895a2823bf29` SUCCESS (rollback `7f10d3f0`). Paquete
+permitido de 374 archivos exportado del commit, con manifiesto de hashes. Los
+cinco originales pasan la vista previa de la API publicada con HTTP 200 y sus
+nombres, turnos y ganador correctos. Las listas de adjuntos y resultados se
+leen antes/después y conservan sus hashes; los archivos originales y el
+contenido de la sesión vigente permanecen iguales. No se inicia/renueva sesión
+ni se guarda ningún replay de prueba. Reporte privado:
+`data/validation/replay-player-departures-2026-12-01/downloads-live-after.json`.
+Contrato de API (148 paths), 27 artefactos web públicos y ventana de migraciones
+001–093 sin cambios; ruleta todavía oculta y propuesta SQL sin aplicar.
