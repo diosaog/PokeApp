@@ -4,9 +4,9 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
-from app.api.read_models import PokemonRead
+from app.api.read_models import PokemonRead, PrivatePokemonRead
 
 
 class HealthResponse(BaseModel):
@@ -372,3 +372,20 @@ class TeamLockResponse(BaseModel):
     private_team_snapshot: list[dict[str, Any]] = Field(min_length=6, max_length=6)
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def conceal_unhatched_snapshots(self):
+        # A mutation receipt is also a browser read boundary. Preserve the
+        # established receipt shape for ordinary Pokemon while using the same
+        # egg allowlist as PC/preview reads. Never modify persisted snapshots.
+        self.public_team_snapshot = [
+            PokemonRead.model_validate(mon).model_dump(mode="json")
+            if mon.get("is_egg") is True else mon
+            for mon in self.public_team_snapshot
+        ]
+        self.private_team_snapshot = [
+            PrivatePokemonRead.model_validate(mon).model_dump(mode="json")
+            if mon.get("is_egg") is True else mon
+            for mon in self.private_team_snapshot
+        ]
+        return self
