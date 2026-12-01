@@ -254,6 +254,8 @@ class ReviveVerificationTests(unittest.TestCase):
             {
                 "add_item",
                 "deliver_item",
+                "correct_item_delivery",
+                "grant_badge_egg",
                 "transfer_remove",
                 "transfer_insert",
                 "virtual_training",
