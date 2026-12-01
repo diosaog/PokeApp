@@ -47,11 +47,26 @@ test.describe("inside an updated Launcher", () => {
     await page.route("**/__launcher/**", (route) =>
       route.fulfill({ status: 204 }),
     );
-    await page.route("**/escritorio/recompensas-medallas", (route) => {
-      native.push(new URL(route.request().url()).pathname);
-      return route.fulfill({ status: 204 });
-    });
     const { card, methods, complete } = await rewards(page);
+    // The real Launcher observes SPA in-page navigation. Do not mask a full
+    // document reload with a 204 route: that would hide a lost web session.
+    page.on("framenavigated", (frame) => {
+      if (
+        frame === page.mainFrame() &&
+        new URL(frame.url()).pathname === "/escritorio/recompensas-medallas"
+      )
+        native.push(new URL(frame.url()).pathname);
+    });
+    const documentRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "document")
+        documentRequests.push(request.url());
+    });
+    const originalDocument = await page.evaluate(() => {
+      (window as unknown as Record<string, unknown>).__badgeReviewMemory =
+        "session-kept";
+      return performance.timeOrigin;
+    });
     expect(
       await card.evaluate((element) =>
         element.previousElementSibling?.classList.contains("wipe-revivals"),
@@ -65,7 +80,25 @@ test.describe("inside an updated Launcher", () => {
     });
     await review.click();
     await expect.poll(() => native.length).toBe(1);
-    await expect(review).toBeEnabled();
+    await expect(page).toHaveURL(/\/escritorio\/recompensas-medallas$/);
+    await expect(
+      page.getByRole("heading", { name: "Recompensas de medallas" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as Record<string, unknown>).__badgeReviewMemory,
+      ),
+    ).toBe("session-kept");
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(
+      originalDocument,
+    );
+    expect(documentRequests).toEqual([]);
+    await expect(
+      page.getByRole("button", { name: "Entrar a PokeApp" }),
+    ).toHaveCount(0);
+    await page.goBack();
+    await expect(card).toContainText("0 de 2 huevos entregados");
     await review.click();
     await expect.poll(() => native.length).toBe(2);
     expect(native).toEqual([
@@ -73,6 +106,8 @@ test.describe("inside an updated Launcher", () => {
       "/escritorio/recompensas-medallas",
     ]);
     expect(methods.every((method) => method === "GET")).toBe(true);
+    expect(documentRequests).toEqual([]);
+    await page.goBack();
     await expect(card).toContainText("0 de 2 huevos entregados");
     complete();
     await page.evaluate(() =>

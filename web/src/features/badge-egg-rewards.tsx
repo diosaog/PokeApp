@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Egg, LoaderCircle, Medal, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useApp, useRead } from "../state";
 import {
   insideLauncher,
@@ -52,7 +53,8 @@ function OwnBadgeEggRewards({
   seasonId: string;
   trainerId: string;
 }) {
-  const query = useRead<BadgeEggRewardsRead>(
+  const navigate = useNavigate(),
+    query = useRead<BadgeEggRewardsRead>(
       `/v1/launcher/seasons/${seasonId}/badge-eggs`,
     ),
     [checking, setChecking] = useState(false),
@@ -95,7 +97,7 @@ function OwnBadgeEggRewards({
       inFlight.current = false;
       if (currentScope.current) {
         setChecking(false);
-        if (nativeReview) requestBadgeEggReview();
+        if (nativeReview) requestBadgeEggReview(navigate);
       }
     }
   };

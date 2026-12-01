@@ -76,8 +76,10 @@ export function launcherReviewsBadgeEggs() {
   const [major, minor, patch] = version.slice(1).map(Number);
   return major > 0 || minor > 26 || (minor === 26 && patch >= 22);
 }
-export function requestBadgeEggReview() {
-  if (launcherReviewsBadgeEggs()) window.location.assign(badgeEggRewardsPath);
+export function requestBadgeEggReview(navigate: (path: string) => void) {
+  // Keep the authenticated web document alive, like the inventory's native
+  // doors. A full reload would discard its memory-only Launcher session.
+  if (launcherReviewsBadgeEggs()) navigate(badgeEggRewardsPath);
 }
 // Links from 27C (Mi partida, Copias, Conexión) now live in the hub's tabs.
 export const legacyDesktopPanels = ["partida", "copias", "nube"] as const;

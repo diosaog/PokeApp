@@ -25,6 +25,10 @@ authoritative states at 2/4/6/8 badges. Browser/older Launcher clients can read
 the ledger and get update guidance; 0.26.22 uses a fixed data-free native door
 `/escritorio/recompensas-medallas`. Remote web content receives no IPC bridge.
 The native frame alone can queue `badge_eggs_review`, with no arguments.
+The profile opens that fixed door through React Router's in-page navigation,
+preserving the Launcher's memory-only web session. A full-document reload can
+lose that session and close the modal; the packaged acceptance check caught
+this before publication. Its initial failed attempts remain in private evidence.
 
 An explicit review reads own server receipts, wakes the ordinary current-local
 parse/upload and the existing automatic coordinator, and explains stable-save,

@@ -1,12 +1,14 @@
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderInDom,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import type { ReactElement, ReactNode } from "react";
 import { ApiError, api } from "../api/client";
 import { BadgeEggRewards, type BadgeEggRewardsRead } from "./badge-egg-rewards";
 
@@ -20,6 +22,25 @@ const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
   read: vi.fn(),
 }));
+function CurrentRoute() {
+  const location = useLocation();
+  return (
+    <output data-testid="review-route" hidden>
+      {location.pathname}
+      {location.search}
+      {location.hash}
+    </output>
+  );
+}
+function Router({ children }: { children: ReactNode }) {
+  return (
+    <MemoryRouter initialEntries={["/entrenadores/owner"]}>
+      {children}
+      <CurrentRoute />
+    </MemoryRouter>
+  );
+}
+const render = (ui: ReactElement) => renderInDom(ui, { wrapper: Router });
 vi.mock("../state", () => ({
   useApp: () => ({ me: { trainer_id: mocks.trainer }, season: mocks.season }),
   useRead: (path: string) => {
@@ -100,12 +121,13 @@ it("repeated reviews only refetch GET status and open the fixed native door", as
   render(<BadgeEggRewards trainerId="owner" active />);
   fireEvent.click(button());
   await waitFor(() =>
-    expect(assign).toHaveBeenCalledExactlyOnceWith(
+    expect(screen.getByTestId("review-route")).toHaveTextContent(
       "/escritorio/recompensas-medallas",
     ),
   );
   fireEvent.click(button());
-  await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(mocks.refetch).toHaveBeenCalledTimes(2));
+  expect(assign).not.toHaveBeenCalled();
   expect(mocks.refetch).toHaveBeenCalledTimes(2);
   expect(request).not.toHaveBeenCalled();
   expect(screen.getByText("0 de 2 huevos entregados")).toBeVisible();
@@ -126,8 +148,16 @@ it("a review already in flight cannot enqueue another native request", async () 
   fireEvent.click(button());
   expect(mocks.refetch).toHaveBeenCalledTimes(1);
   expect(assign).not.toHaveBeenCalled();
+  expect(screen.getByTestId("review-route")).toHaveTextContent(
+    "/entrenadores/owner",
+  );
   done();
-  await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(screen.getByTestId("review-route")).toHaveTextContent(
+      "/escritorio/recompensas-medallas",
+    ),
+  );
+  expect(assign).not.toHaveBeenCalled();
 });
 
 it("changing account or season while reading cancels the old native navigation", async () => {
@@ -147,6 +177,9 @@ it("changing account or season while reading cancels the old native navigation",
   done();
   await waitFor(() => expect(mocks.refetch).toHaveBeenCalledTimes(1));
   expect(assign).not.toHaveBeenCalled();
+  expect(screen.getByTestId("review-route")).toHaveTextContent(
+    "/entrenadores/owner",
+  );
 });
 
 it.each(["0.26.21", null])(
@@ -163,6 +196,9 @@ it.each(["0.26.21", null])(
     );
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByTestId("review-route")).toHaveTextContent(
+      "/entrenadores/owner",
+    );
     expect(screen.getByText(/0\.26\.22 o posterior/)).toBeVisible();
   },
 );
@@ -202,7 +238,12 @@ it("read failures keep an honest unknown status and allow native diagnosis", asy
     screen.queryByText(/0 de 0 huevos entregados/),
   ).not.toBeInTheDocument();
   fireEvent.click(button());
-  await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(screen.getByTestId("review-route")).toHaveTextContent(
+      "/escritorio/recompensas-medallas",
+    ),
+  );
+  expect(assign).not.toHaveBeenCalled();
 });
 
 it("an unearned season has no misleading delivered or pending grant", () => {

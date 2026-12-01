@@ -123,22 +123,26 @@ it("Launcher events refresh the web for known changes only", async () => {
 
 it("badge reward review uses one fixed data-free door on supported Launchers", () => {
   const assign = navigation();
+  const navigate = vi.fn();
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
     "Mozilla/5.0 PokeAppLauncher/0.26.22",
   );
   expect(launcherReviewsBadgeEggs()).toBe(true);
-  requestBadgeEggReview();
+  requestBadgeEggReview(navigate);
   expect(badgeEggRewardsPath).toBe("/escritorio/recompensas-medallas");
-  expect(assign).toHaveBeenCalledExactlyOnceWith(badgeEggRewardsPath);
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(badgeEggRewardsPath);
+  expect(assign).not.toHaveBeenCalled();
 });
 
 it.each(["Mozilla/5.0", "PokeAppLauncher/0.26.21", "PokeAppLauncher/0.25.99"])(
   "%s never sends a badge review navigation",
   (userAgent) => {
     const assign = navigation();
+    const navigate = vi.fn();
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
     expect(launcherReviewsBadgeEggs()).toBe(false);
-    requestBadgeEggReview();
+    requestBadgeEggReview(navigate);
+    expect(navigate).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
   },
 );
