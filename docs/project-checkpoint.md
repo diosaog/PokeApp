@@ -5,8 +5,8 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
-- Revisión de huevos y Team Lock (2026-12-01): IMPLEMENTADO / PUBLICACIÓN EN CURSO,
-  Launcher 0.26.22 y migración 095. Botón bajo el contador de wipes con estados
+- Revisión de huevos y Team Lock (2026-12-01): PUBLICADO / VERIFICADO,
+  Launcher 0.26.22, fuente nativa `6e35090`, web `58cfeab1` y migración 095. Botón bajo el contador de wipes con estados
   de entrega; se elimina el bloqueo competitivo heredado sin tocar el equipo
   fijado. [Diagnóstico y pruebas](work-in-progress/badge-egg-review-2026-12-01.md).
 

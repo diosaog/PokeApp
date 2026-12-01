@@ -3,13 +3,15 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Active release (2026-12-01): badge egg review, target Launcher 0.26.22 and SQL
-095, IMPLEMENTED / VERIFYING PUBLICATION. Fix the private egg guard's inherited
-Team Lock refusal; preserve all physical safeguards and frozen teams. Add the
-owner's explicit profile review button without replacing silent automatic grants.
+Latest release (2026-12-01): badge egg review, Launcher 0.26.22, native source
+`6e35090`, web `58cfeab1` and SQL 095, PUBLISHED / VERIFIED. Anto and Víctor
+both have two verified deliveries; real frozen teams match the backup exactly.
+The private egg guard no longer inherits training's Team Lock refusal. The own
+profile review button supplements silent automatic grants. Its SPA navigation
+preserves the web session; both native modal whitelists include the new door.
 [Diagnosis and release evidence](../work-in-progress/badge-egg-review-2026-12-01.md).
 
-Latest release (2026-12-01): automatic badge eggs, source `56a6849`, Launcher
+Previous release (2026-12-01): automatic badge eggs, source `56a6849`, Launcher
 0.26.21 and migration 094, PUBLISHED / VERIFIED. API `635f4522`, verifier
 `458f7cbf`, web `e0e38fe1`. Never deploy an older
 verifier with the new egg provenance: API and worker share registration logic.
