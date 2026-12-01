@@ -332,6 +332,22 @@ export function errorText(error: unknown) {
       "Tu partida aún no está lista en PokeApp. Sincronízala desde el Launcher y vuelve a intentarlo.",
     SHOWDOWN_TEAM_EMPTY:
       "Tu partida sincronizada no tiene Pokémon en el equipo para exportar.",
+    REPLAY_REVISION_CONFLICT:
+      "Otra persona ha cambiado este replay. Cierra la ventana y revisa la versión actual antes de sustituirlo.",
+    REPLAY_IDEMPOTENCY_CONFLICT:
+      "Esta subida ya se registró con otros datos. Revisa el replay actual antes de volver a guardarlo.",
+    REPLAY_SEASON_CLOSED:
+      "La liga ha terminado y sus replays ya se han retirado.",
+    REPLAY_CONTENDER_REQUIRED:
+      "Solo los dos entrenadores del combate y Administración pueden añadir o cambiar su replay.",
+    REPLAY_MATCH_NOT_FOUND:
+      "Este enfrentamiento ya no está disponible. Actualiza la Liga antes de continuar.",
+    REPLAY_NOT_FOUND:
+      "Este replay ya no está disponible. Puede haberse sustituido o haber finalizado la liga.",
+    REPLAY_UNAVAILABLE:
+      "No se pudo consultar el replay. Vuelve a intentarlo en unos segundos.",
+    REPLAY_TOO_LARGE:
+      "El replay supera el límite de 2 MB. Selecciona el archivo HTML descargado de Pokémon Showdown.",
     PENDING_RETRY_REQUIRED:
       "Primero confirma el resultado de la solicitud pendiente con «Reintentar la misma solicitud».",
   };

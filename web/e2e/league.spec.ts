@@ -76,25 +76,36 @@ for (const state of [
     ).toHaveCount(0);
     await expect(page.getByRole("columnheader")).toHaveText([
       "Entrenador",
-      "Puntos totales",
+      "Puntos",
+      "Muertos",
       "Monedas",
-      "Pokémon muertos",
     ]);
     await expect(
-      page.getByRole("cell", { name: /^5\.12345678901234567890123456789/ }),
+      page.getByRole("cell", {
+        name: "5,12345678901234567890123456789",
+        exact: true,
+      }),
     ).toHaveCount(2);
     await expect(
-      page.getByRole("cell", { name: /^-9007199254740993\.123456789/ }),
+      page.getByRole("cell", {
+        name: "-9.007.199.254.740.993,123456789",
+        exact: true,
+      }),
     ).toHaveCount(2);
     await expect(page.getByText("-4294967294", { exact: true })).toBeVisible();
-    await expect(page.getByText("Desconocido", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: "—", exact: true }),
+    ).toHaveCount(1);
     await expect(page.getByText(/Retirado/)).toBeVisible();
     const visibleDays = page
       .getByRole("navigation", { name: "Vistas de Liga" })
       .getByRole("button");
     await expect(visibleDays).toHaveCount(
-      state === "no-days" ? 1 : state === "current-first" ? 2 : 3,
+      state === "no-days" ? 2 : state === "current-first" ? 3 : 4,
     );
+    await expect(
+      page.getByRole("button", { name: "RIVALES", exact: true }),
+    ).toBeVisible();
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       expect(

@@ -3,6 +3,7 @@ import type { Model, Overview } from "../api/types";
 import { TrainerPhoto } from "../pokemon/presentation";
 import { useRead } from "../state";
 import { Card, CommandState, Loading, Modal, Notice, useCommand } from "../ui";
+import { LeagueReplayCard } from "./league-replays";
 
 export function ParticipantResults({
   data,
@@ -73,50 +74,23 @@ export function ParticipantResults({
       </div>
       <p>
         {editable
-          ? "Toca un combate para elegir el ganador. Puedes revisar cualquier resultado antes de cerrar la jornada."
+          ? "Abre la tarjeta para ver o añadir el replay. Registra el ganador con el botón de resultado."
           : "Esta jornada ya no admite cambios ordinarios. Las correcciones oficiales se realizan desde Administración."}
       </p>
       {/* While the dialog is open the page behind it is inert: the dialog
           shows the outcome, including the retry of an uncertain save. */}
       {!selected && <CommandState command={cmd} />}
       <div className="league-match-grid">
-        {day.matches.map((match) => {
-          const winnerName = match.winner_id ? name(match.winner_id) : null;
-          const content = (
-            <>
-              <div
-                className={`match-trainer ${match.winner_id === match.player_a_id ? "is-winner" : ""}`}
-              >
-                <TrainerPhoto name={name(match.player_a_id)} />
-                <strong>{name(match.player_a_id)}</strong>
-              </div>
-              <span className="match-vs">VS</span>
-              <div
-                className={`match-trainer ${match.winner_id === match.player_b_id ? "is-winner" : ""}`}
-              >
-                <strong>{name(match.player_b_id)}</strong>
-                <TrainerPhoto name={name(match.player_b_id)} />
-              </div>
-              <div className="match-result">
-                {winnerName ? `GANADOR: ${winnerName}` : "PENDIENTE"}
-              </div>
-            </>
-          );
-          return editable ? (
-            <button
-              type="button"
-              className="league-match-card"
-              key={match.id}
-              onClick={() => openMatch(match)}
-            >
-              {content}
-            </button>
-          ) : (
-            <article className="league-match-card" key={match.id}>
-              {content}
-            </article>
-          );
-        })}
+        {day.matches.map((match) => (
+          <LeagueReplayCard
+            key={match.id}
+            data={data}
+            match={match}
+            dayNumber={dayNumber}
+            onResult={editable ? () => openMatch(match) : undefined}
+            resultDisabled={cmd.pending || cmd.uncertain}
+          />
+        ))}
       </div>
       {selected && (
         <Modal

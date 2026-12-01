@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '093_match_replays.sql': 'aa9bf536648e650016adc40ff240c64e9537b0614cd0b52de09608679273357c',
     '092_item_delivery_corrections.sql': 'dab8d8d6313ed0f69232a08406b8ecd13aec31a7d041551b494ebf3d57007f94',
     '091_shop_item_identity.sql': '4739419960d6d42be8e32534121de9cddbb8adf3905dd73918024aa58c7ca7c9',
     '090_dead_history_source_scope.sql': '0d8145dd21d84597176393d4deabed970ca24daa21d888655c664e781196f7fe',
@@ -177,6 +178,10 @@ def preflight(args) -> dict:
             corrections = rehearsal.get("phase092_item_corrections")
             if not isinstance(corrections, dict) or corrections.get("status") != "PASS":
                 problems.append("092 focused item-correction RPC verification did not pass")
+        if any(m.name.startswith("093_") for m in PENDING):
+            replays = rehearsal.get("phase093_match_replays")
+            if not isinstance(replays, dict) or replays.get("status") != "PASS":
+                problems.append("093 focused replay permissions/retention verification did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

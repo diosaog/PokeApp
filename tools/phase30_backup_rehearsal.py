@@ -567,6 +567,12 @@ def rehearse(args) -> dict:
                 report["phase092_item_corrections"] = validate_corrections_092(pg)
                 ok(report["phase092_item_corrections"]["status"] == "PASS",
                    "092 owner isolation, eligible queue, bound CAS/recovery and browser denial (rolled back)")
+            if migration.name.startswith("093_"):
+                from tools.validate_phase093_match_replays import validate as validate_replays_093
+
+                report["phase093_match_replays"] = validate_replays_093(pg)
+                ok(report["phase093_match_replays"]["status"] == "PASS",
+                   "093 replay permissions, revision recovery and season-only retention (rolled back)")
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -657,11 +663,11 @@ def rehearse(args) -> dict:
             from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'
             and c.relname in ('item_use_authorizations','item_use_verifications','item_use_artifacts','item_use_transfers',
             'item_use_transfer_legs','transfer_provenance','transfer_commit_permits','admin_incident_commands','discord_announcements',
-            'item_deliveries','item_delivery_corrections') order by 1""",
+            'item_deliveries','item_delivery_corrections','match_replays') order by 1""",
             "supabase_admin",
         )
-        ok(len(new_tables) == 11 and all(t.endswith("rls=true force=true") for t in new_tables),
-           "11 private operational tables exist and force RLS", new_tables)  # fmt: skip
+        ok(len(new_tables) == 12 and all(t.endswith("rls=true force=true") for t in new_tables),
+           "12 private operational tables exist and force RLS", new_tables)  # fmt: skip
         verifier = pg.lines(
             "select rolcanlogin::text||rolsuper::text||rolbypassrls::text from pg_roles where rolname='pokeapp_item_verifier'",
             "supabase_admin",

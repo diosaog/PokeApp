@@ -23,7 +23,7 @@ from app.api.progress_models import ProgressQuery, ProgressRead
 from app.application.scouting import scouting
 from app.repositories.errors import NotFoundError, PersistenceError
 from app.api.showdown_models import ShowdownExportRead
-from app.api.routes.personal_saves import showdown
+from app.application.showdown_export import ShowdownUnavailable, league_party_export
 from app.repositories.supabase.frontend_reads import _report_failure
 
 router = APIRouter(prefix="/v1/read", tags=["frontend reads"])
@@ -38,9 +38,13 @@ def read(container, operation, *args):
             return team_preview(container.frontend_read_repository, *args)
         if operation == "scouting":
             return scouting(container.frontend_read_repository, *args)
+        if operation == "showdown":
+            return league_party_export(container.frontend_read_repository, *args)
         return getattr(FrontendReads(container.frontend_read_repository), operation)(
             *args
         )
+    except ShowdownUnavailable as exc:
+        raise api_error(409, exc.code, "No hay un equipo listo para exportar.") from None
     except NotFoundError as exc:
         raise api_error(404, "NOT_FOUND", "Resource not found.") from exc
     except (PersistenceError, ValueError, TypeError, KeyError, AttributeError) as exc:
@@ -86,7 +90,7 @@ def pc(season_id: UUID, principal: Reader, container: Container):
 @router.get("/seasons/{season_id}/pc/showdown", response_model=ShowdownExportRead)
 def pc_showdown(season_id: UUID, principal: Reader, container: Container):
     """The owner's League-save current party as Showdown text (on request only)."""
-    return showdown(read(container, "pc", str(season_id), str(principal.trainer_id)))
+    return read(container, "showdown", str(season_id), str(principal.trainer_id))
 
 
 @router.get("/seasons/{season_id}/progress", response_model=ProgressRead)

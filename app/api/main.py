@@ -29,6 +29,7 @@ from app.api.routes import saves
 from app.api.routes import personal_saves
 from app.api.routes import accounts, incidents, item_delivery, item_use, transfers, training, item_corrections
 from app.api.routes import save_audit
+from app.api.routes import replays
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -132,6 +133,7 @@ def create_app(
     api.include_router(transfers.router)
     api.include_router(incidents.router)
     api.include_router(save_audit.router)
+    api.include_router(replays.router)
     return api
 
 

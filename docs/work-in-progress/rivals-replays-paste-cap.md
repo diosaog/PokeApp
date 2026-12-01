@@ -1,0 +1,96 @@
+# Rivales, replays y cap del paste
+
+## Autorización y alcance
+
+El propietario aprobó las tres maquetas el 2026-12-01: «perfecto, mete eso
+directamente, asi me encanta». Se implementan en la aplicación existente y se
+publican después de validar SQL, API, web y navegación. Las estadísticas de las
+maquetas eran ejemplos: la aplicación utiliza los resultados reales de la liga
+seleccionada.
+
+- Liga incorpora la pestaña **Rivales**, con selector de entrenador, balance
+  total, victorias y derrotas contra todos los demás participantes, y acceso a
+  sus enfrentamientos. Los encuentros pendientes o anulados no son derrotas.
+- Las tarjetas de enfrentamiento abren su replay en una pestaña del navegador;
+  si falta, permiten adjuntar el archivo HTML descargado de Pokémon Showdown.
+  Un lápiz discreto permite corregir el archivo. Registrar/cambiar el ganador
+  conserva una acción independiente: subir una replay no modifica el resultado.
+- Los dos contendientes y Administración pueden adjuntar o corregir una replay.
+  Los lectores de la liga pueden verla. Las jornadas cerradas mantienen sus
+  archivos durante toda la temporada. La última corrección del propietario
+  prevalece: **se eliminan todas las replays al terminar la liga completa**, no
+  al cerrar una jornada. Resultados, clasificación e historial de Rivales se
+  conservan.
+- «Generar Poképaste» del equipo actual de Liga normaliza todos los niveles al
+  cap de la jornada actual, también los inferiores al cap. Jornada 2: nivel 44.
+  Solo cambia el texto generado/copied; no escribe el SAV ni altera Pokémon,
+  Team Locks, objetos, habilidades, movimientos, IVs o EVs almacenados. La copia
+  personal sin contexto de Liga conserva sus niveles reales.
+
+## Estado de trabajo
+
+IMPLEMENTADO / VALIDADO LOCALMENTE; publicación pendiente. Base: `e5a7e47`, rama
+`claude/net-friendship-discord`.
+Última publicación verificada antes de este trabajo: SQL 001–092, API
+`9b8ad621`, web `92114175`, Launcher 0.26.19. La publicación y las pruebas de esta
+fase se registrarán aquí; una maqueta o un test con respuestas interceptadas no
+se considera verificación real de producción.
+
+Se mantienen intactos los archivos ajenos preexistentes y el documento protegido
+`docs/pokeapp-guia-completa-pestanas-y-producto.md`. No se repite ninguna compra,
+corrección de Iker ni operación de juego para validar estas funciones.
+
+## Decisiones técnicas
+
+Las replays se importan como log de combate y metadatos: no se ejecuta el HTML
+adjuntado. La reproducción usa una página reconstruida con el reproductor oficial
+de Showdown y una dirección no listada que funciona al abrir el navegador desde
+Launcher. La sustitución invalida la dirección anterior. El cierre completo de
+la temporada elimina el contenido de forma transaccional.
+
+Fuente del formato HTML: [BattleLog.createReplayFile](https://github.com/smogon/pokemon-showdown-client/blob/master/play.pokemonshowdown.com/src/battle-log.ts).
+El log está en `script.battle-log-data`, con barras escapadas; el reproductor
+se carga desde `https://play.pokemonshowdown.com/js/replay-embed.js`.
+
+El cap se obtiene del contexto de la jornada actual del servidor, sin confiar
+en un número enviado por el navegador. Los caps de la normativa vigente son
+30, 44, 58 y 82 para las cuatro jornadas. Si no existe un cap aplicable, no se
+inventa uno.
+
+## Validación y publicación
+
+Verificaciones del 2026-12-01 sobre estas fuentes:
+
+- 145 pruebas Python de replays, paste, lecturas, Liga, ciclo de temporada,
+  esquema y puerta de publicación: PASS.
+- Suite completa de web: 440 pruebas, 51 archivos: PASS. Ocho comprobaciones
+  de navegador anteriores de Liga/resultados y seis nuevas de las tres funciones
+  en 1440/390 px: PASS. TypeScript y compilación de producción: PASS.
+- Formato de todos los archivos web modificados: PASS. El chequeo global
+  encuentra 16 archivos anteriores sin formato; ninguno se modificó en esta
+  tarea y no se reformatean incidentalmente.
+- Revisión visual de capturas reales de los componentes en escritorio y móvil,
+  incluido el ajuste de los nuevos paneles al ancho de la hoja móvil: PASS.
+- Reproductor oficial real cargado en Edge sobre documento generado con CSP:
+  combate sintético reproducido hasta el ganador, sprites cargados, cero errores
+  JavaScript y cero peticiones fallidas. La CSP bloquea una prueba de capacidad
+  de eventos inline de jQuery 1.11, sin afectar a reproducción ni controles; no
+  se autoriza ejecución inline para evitar ese aviso de la dependencia.
+- PostgreSQL 001–093: ocho grupos de permisos, CAS, recuperación, retención y
+  conservación de hechos: PASS. Dos pruebas de concurrencia reales: una sola
+  primera subida vence y finalizar espera la subida antes de retirar su archivo.
+- Respaldo fresco de V2 (`uwleqeuzsveqlugugzba`), 132 tablas restauradas exactas;
+  ensayo 092 → 093 con 18 comprobaciones: PASS. Las 110 tablas anteriores de
+  datos públicos, sombra y Storage permanecen idénticas. Sin nuevos permisos de
+  navegador; bootstrap y actualización producen el mismo esquema.
+
+093 está pendiente de aplicación, con SHA-256
+`aa9bf536648e650016adc40ff240c64e9537b0614cd0b52de09608679273357c`.
+Ensayo y respaldo privados en
+`%LOCALAPPDATA%/PokeApp-migration-evidence/rivals-replays-093/`; capturas y logs
+locales en `data/validation/rivals-replays-cap-2026-12-01/` y comprobación SQL en
+`data/validation/replays-093-sql.json` (todos excluidos de Git).
+
+Pendientes: aplicación única de 093, publicación de API/web y comprobaciones
+reales de lectura con la sesión vigente del Launcher. Launcher y verificador
+no necesitan una versión nueva.

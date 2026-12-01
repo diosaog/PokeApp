@@ -13,7 +13,9 @@ import re
 from app.api.read_models import PCRead
 from app.api.showdown_models import ShowdownExportRead, ShowdownWarningRead
 from app.application.pokemon_read_context import GAME_GENERATIONS
+from app.domain.league_levels import matchday_level_cap
 from app.domain.showdown import export_team
+from app.repositories.errors import PersistenceError
 
 _PARTY = re.compile(r"^Equipo · ([1-6])$")
 
@@ -24,7 +26,37 @@ class ShowdownUnavailable(Exception):
         self.code = code
 
 
-def party_export(pc: PCRead) -> ShowdownExportRead:
+def league_party_export(repository, season_id: str, trainer_id: str) -> ShowdownExportRead:
+    """Use the server's current matchday, never a browser-selected day or badges.
+
+    A missing/finished League context retains the party's actual levels. The
+    lookup and export are read-only; neither a save nor a Team Lock is rewritten.
+    """
+    from app.application.frontend_reads import FrontendReads
+
+    reader = FrontendReads(repository)
+    season = reader.season(season_id)
+    pc = reader.pc(season_id, trainer_id)
+    number = None
+    current_day = season.get("current_matchday_id")
+    if season["status"] == "active" and current_day:
+        days = reader.rows(
+            "public_matchdays", "id,number,status",
+            season_id=season_id, id=current_day,
+        )
+        if len(days) > 1:
+            raise PersistenceError("Ambiguous current matchday")
+        if days:
+            day = days[0]
+            if (str(day["id"]) != str(current_day)
+                or type(day["number"]) is not int or day["number"] < 1):
+                raise PersistenceError("Invalid current matchday")
+            if day["status"] in {"scheduled", "open", "closed"}:
+                number = day["number"]
+    return party_export(pc, matchday_number=number)
+
+
+def party_export(pc: PCRead, *, matchday_number: int | None = None) -> ShowdownExportRead:
     if pc.status != "ready" or pc.save is None:
         raise ShowdownUnavailable("SHOWDOWN_SAVE_NOT_READY")
     party = sorted(
@@ -38,8 +70,14 @@ def party_export(pc: PCRead) -> ShowdownExportRead:
     if not party:
         raise ShowdownUnavailable("SHOWDOWN_TEAM_EMPTY")
     generation = GAME_GENERATIONS.get(pc.save.game or "", 6)
+    level_cap = matchday_level_cap(pc.save.game, matchday_number)
+    # Work on new dictionaries only. A capped export normalizes every slot,
+    # including Pokémon below the cap or without an observed level.
+    team = [pokemon.model_dump(mode="json") for _, pokemon in party]
+    if level_cap is not None:
+        team = [{**pokemon, "level": level_cap} for pokemon in team]
     result = export_team(
-        (pokemon.model_dump(mode="json") for _, pokemon in party),
+        team,
         generation=generation,
         projection="private",
     )
@@ -53,6 +91,8 @@ def party_export(pc: PCRead) -> ShowdownExportRead:
         game=pc.save.game,
         text=result.text,
         count=result.count,
+        matchday_number=matchday_number if level_cap is not None else None,
+        level_cap=level_cap,
         warnings=[
             ShowdownWarningRead(
                 code=w.code, slot=slots[w.slot - 1], detail=w.detail[:200]

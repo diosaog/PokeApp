@@ -1,0 +1,54 @@
+dialog.app-dialog.showdown-manual {
+  width: min(780px, calc(100vw - 32px));
+}
+
+.showdown-cap-intro {
+  margin-bottom: 20px;
+}
+
+.showdown-cap-intro p {
+  margin: 10px 0 0;
+}
+
+.showdown-cap-intro p + p {
+  margin-top: 4px;
+}
+
+.showdown-level-cap {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--c-gold);
+  border-radius: 999px;
+  padding: 5px 12px;
+  color: var(--c-gold-soft);
+  background: color-mix(in srgb, var(--c-gold) 8%, var(--c-bg-1));
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+
+dialog.app-dialog.showdown-manual textarea {
+  min-height: min(430px, 42dvh);
+  max-height: 48dvh;
+  padding: 14px;
+  line-height: 1.4;
+  color: var(--c-text);
+  background: var(--c-bg-0);
+}
+
+dialog.app-dialog.showdown-manual .toolbar {
+  margin-top: 18px;
+}
+
+@media (max-width: 520px) {
+  dialog.app-dialog.showdown-manual textarea {
+    font-size: 0.75rem;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  dialog.app-dialog.showdown-manual {
+    width: 100%;
+  }
+}

@@ -20,6 +20,7 @@ import "./design/notices.css";
 import "./design/matchup.css";
 import "./design/hall.css";
 import "./design/dialogs.css";
+import "./design/league-social.css";
 installPreferences();
 installSound();
 installIdleMotion();

@@ -169,6 +169,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 "090_dead_history_source_scope.sql",
                 "091_shop_item_identity.sql",
                 "092_item_delivery_corrections.sql",
+                "093_match_replays.sql",
             ],
         )
         for path in _migration_files():
@@ -379,7 +380,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
         self.assertTrue(bootstrap.startswith("-- ONLY FOR EMPTY POKEAPP V2 DATABASE."))
         self.assertEqual(bootstrap, render_bootstrap())
         self.assertIn(
-            "Source of truth: supabase/v2/migrations/001_core.sql through 092_item_delivery_corrections.sql",
+            "Source of truth: supabase/v2/migrations/001_core.sql through 093_match_replays.sql",
             bootstrap,
         )
         self.assertNotIn("drop table", lowered)
@@ -451,6 +452,12 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 self.assertIn('revoke all on public.launcher_observations from public,anon,authenticated,service_role', security_sql)
                 self.assertIn('grant select,insert on public.launcher_observations to service_role', security_sql)
                 continue
+            if table == 'match_replays':
+                self.assertIn('alter table public.match_replays enable row level security', security_sql)
+                self.assertIn('alter table public.match_replays force row level security', security_sql)
+                self.assertIn('revoke all on public.match_replays from public,anon,authenticated,service_role', security_sql)
+                self.assertIn('grant select,insert,update,delete on public.match_replays to service_role', security_sql)
+                continue
             if table in ('league_championship_resolutions', 'league_finalizations'):
                 self.assertIn(f'alter table public.{table} enable row level security', security_sql)
                 self.assertIn(f'revoke all on public.{table} from public,anon,authenticated', security_sql)
@@ -487,7 +494,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 self.assertIn(f"'{table}'", security_sql, table)
 
         # 075 adds the separately revoked death-history RLS group. 077 adds no table.
-        self.assertEqual(security_sql.count("enable row level security"), 46)  # 092 adds the private delivery correction journal.
+        self.assertEqual(security_sql.count("enable row level security"), 47)  # 093 adds private season replay storage.
         self.assertIn("alter table public.%i enable row level security", security_sql)
 
 

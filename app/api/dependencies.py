@@ -62,6 +62,7 @@ class ApiContainer:
     item_delivery_repository: object | None = None
     training_service: object | None = None
     item_correction_service: object | None = None
+    replay_service: object | None = None
     save_audit: object | None = None
     save_audit_repository: object | None = None
 
@@ -98,6 +99,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
     personal_saves = None
     training_service = None
     item_correction_service = None
+    replay_service = None
     save_audit = None
     save_audit_repo = None
     accounts = None
@@ -224,6 +226,11 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         read_repo = SupabaseFrontendReadRepository.from_url_key(
             config.supabase_url, config.supabase_service_role_key
         )
+        from app.application.replays import Replays
+        from app.repositories.supabase.replays import SupabaseReplayRepository
+
+        replay_service = Replays(SupabaseReplayRepository.from_url_key(
+            config.supabase_url, config.supabase_service_role_key))
         from app.repositories.supabase.wipe_revivals import (
             SupabaseWipeRevivalsRepository,
         )
@@ -384,6 +391,7 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         item_delivery_repository=item_delivery_repo,
         training_service=training_service,
         item_correction_service=item_correction_service,
+        replay_service=replay_service,
         save_audit=save_audit,
         save_audit_repository=save_audit_repo,
     )

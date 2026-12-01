@@ -23,3 +23,5 @@ class ShowdownExportRead(BaseModel):
     text: Annotated[str, Field(max_length=6000)]
     count: Annotated[int, Field(ge=1, le=6)]
     warnings: list[ShowdownWarningRead] = Field(default_factory=list, max_length=60)
+    matchday_number: Annotated[int | None, Field(ge=1)] = None
+    level_cap: Annotated[int | None, Field(ge=1, le=100)] = None

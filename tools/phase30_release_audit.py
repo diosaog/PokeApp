@@ -68,7 +68,8 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # grants. Four added Advisor entries are INFO only (private no-policy table,
 # two unindexed audit FKs and the newly unused owner index).
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 92]
-PENDING: list[Path] = []
+# Owner-approved Rivales/replays/paste release (2026-12-01), not applied yet.
+PENDING: list[Path] = [m for m in MIGRATIONS if int(m.name[:3]) == 93]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

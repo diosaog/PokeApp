@@ -127,7 +127,7 @@ it("offers the text to copy by hand when the clipboard is refused, without claim
   expect(screen.queryByText(COPIED)).toBeNull();
   expect(screen.getByText(/Custom Game/)).toBeVisible();
   // The dialog's own button is a fresh gesture.
-  fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copiar equipo" }));
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
   expect(await screen.findAllByText(COPIED)).not.toHaveLength(0);
 });
@@ -145,6 +145,59 @@ it("without any clipboard API it still shows the text, not a success", async () 
     }),
   ).toHaveValue(TEXT);
   expect(screen.queryByText(COPIED)).toBeNull();
+});
+
+it("copies the server-normalized League text and announces the applied cap", async () => {
+  const cappedText = TEXT.replace("Level: 95", "Level: 44");
+  mocks.request.mockResolvedValue(
+    exported({
+      text: cappedText,
+      level_cap: 44,
+      matchday_number: 2,
+    }),
+  );
+  view(false);
+  fireEvent.click(button());
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(cappedText));
+  expect(
+    await screen.findByText(/Equipo copiado al nivel 44 de la jornada 2/),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("shows the authoritative cap in the manual-copy dialog and retries the same text", async () => {
+  const cappedText = TEXT.replace("Level: 95", "Level: 44");
+  mocks.request.mockResolvedValue(
+    exported({
+      text: cappedText,
+      level_cap: 44,
+      matchday_number: 2,
+    }),
+  );
+  writeText.mockRejectedValueOnce(
+    new DOMException("denied", "NotAllowedError"),
+  );
+  view(false);
+  fireEvent.click(button());
+  expect(await screen.findByText("JORNADA 2 · NIVEL 44")).toBeVisible();
+  expect(
+    screen.getByText("Este ajuste solo afecta al texto del paste."),
+  ).toBeVisible();
+  expect(screen.getByRole("textbox")).toHaveValue(cappedText);
+  fireEvent.click(screen.getByRole("button", { name: "Copiar equipo" }));
+  await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(cappedText));
+  expect(writeText).toHaveBeenCalledTimes(2);
+});
+
+it("keeps personal exports without a fabricated cap badge", async () => {
+  writeText.mockRejectedValueOnce(
+    new DOMException("denied", "NotAllowedError"),
+  );
+  view();
+  fireEvent.click(button());
+  await screen.findByRole("textbox");
+  expect(screen.queryByText(/JORNADA.*NIVEL/)).toBeNull();
+  expect(screen.getByRole("textbox")).toHaveValue(TEXT);
 });
 
 it("never copies a team from another sync than the one displayed", async () => {

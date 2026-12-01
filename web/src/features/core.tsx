@@ -16,12 +16,13 @@ import { points } from "../points";
 import { ParticipantResults } from "./league-results";
 import { gameName } from "./progress";
 import { purchaseBlock, useSummary } from "./item-uses";
-import { matchLabel } from "./admin-labels";
 import { LeagueOperations } from "./league-operations";
 import { CloseMatchday } from "./league-matchday";
 import { TeamLockWarning } from "./team-lock-warning";
 import { HallLegends } from "./hall-legends-section";
 import { totalDeaths } from "./trainer-league-stats";
+import { LeagueRivals } from "./league-rivals";
+import { LeagueReplayCard, LeagueReplayProvider } from "./league-replays";
 import {
   Card,
   CommandState,
@@ -340,19 +341,14 @@ function LeagueDay({ dayId }: { dayId: string }) {
                   {data.matches
                     .filter((m) => m.matchday_id === dayId)
                     .map((m) => (
-                      <Card key={m.id}>
-                        <Tag>{matchLabel(m.status)}</Tag>
-                        <h3>
-                          {playerName(data, m.player_a_id)}{" "}
-                          <span className="muted">vs</span>{" "}
-                          {playerName(data, m.player_b_id)}
-                        </h3>
-                        <p>
-                          {m.winner_id
-                            ? `Victoria de ${playerName(data, m.winner_id)}`
-                            : "Resultado pendiente"}
-                        </p>
-                      </Card>
+                      <LeagueReplayCard
+                        key={m.id}
+                        data={data}
+                        match={m}
+                        dayNumber={
+                          data.days.find((d) => d.id === dayId)?.number
+                        }
+                      />
                     ))}
                 </div>
               </>
@@ -464,16 +460,18 @@ export function LeaguePage() {
                   d.id === data.season.current_matchday_id,
               )
               .sort((a, b) => a.number - b.number),
+            rivals =
+              selected.season === data.season.id && selected.day === "rivals",
             day =
               selected.season === data.season.id
                 ? days.find((d) => d.id === selected.day)
                 : undefined;
 
           return (
-            <>
+            <LeagueReplayProvider key={data.season.id} season={data.season.id}>
               <nav className="tabs" aria-label="Vistas de Liga">
                 <button
-                  aria-pressed={!day}
+                  aria-pressed={!day && !rivals}
                   onClick={() =>
                     setSelected({ season: data.season.id, day: "" })
                   }
@@ -491,8 +489,18 @@ export function LeaguePage() {
                     J{d.number}
                   </button>
                 ))}
+                <button
+                  aria-pressed={rivals}
+                  onClick={() =>
+                    setSelected({ season: data.season.id, day: "rivals" })
+                  }
+                >
+                  RIVALES
+                </button>
               </nav>
-              {!day ? (
+              {rivals ? (
+                <LeagueRivals />
+              ) : !day ? (
                 <>
                   <LeagueGeneral data={data} />
                   <LeagueOperations
@@ -508,7 +516,7 @@ export function LeaguePage() {
                   <LeagueDay dayId={day.id} />
                 </>
               )}
-            </>
+            </LeagueReplayProvider>
           );
         }}
       </LeagueState>

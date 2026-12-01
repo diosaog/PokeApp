@@ -101,6 +101,7 @@ EXPECTED_MIGRATIONS = [
     "090_dead_history_source_scope.sql",
     "091_shop_item_identity.sql",
     "092_item_delivery_corrections.sql",
+    "093_match_replays.sql",
 ]
 
 FORBIDDEN_TOKENS = [

@@ -4,11 +4,16 @@ import { api, errorText } from "../api/client";
 import type { Model } from "../api/types";
 import { queries, useApp } from "../state";
 import { Modal, notify } from "../ui";
+import "./showdown-export.css";
 
 type Export = Model<"ShowdownExportRead">;
 type Warning = Model<"ShowdownWarningRead">;
 
 export const COPIED = "Equipo copiado. Ya puedes pegarlo en Pokémon Showdown.";
+const copiedMessage = (result: Export) =>
+  result.level_cap != null && result.matchday_number != null
+    ? `Equipo copiado al nivel ${result.level_cap} de la jornada ${result.matchday_number}. Ya puedes pegarlo en Pokémon Showdown.`
+    : COPIED;
 const LEGALITY =
   "El texto se importa tal cual en Pokémon Showdown. Un formato con validador puede rechazar combinaciones de una partida aleatorizada; en ese caso usa «Custom Game».";
 
@@ -54,7 +59,7 @@ export function ShowdownExport({
 }) {
   const { season, me } = useApp();
   const [busy, setBusy] = useState(false),
-    [manual, setManual] = useState<string | null>(null);
+    [manual, setManual] = useState<Export | null>(null);
   const running = useRef(false);
   const path = personal
     ? "/v1/me/pc/showdown"
@@ -90,10 +95,10 @@ export function ShowdownExport({
       try {
         if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
         await navigator.clipboard.writeText(result.text);
-        notify(COPIED, "ok", { key: "showdown-export" });
+        notify(copiedMessage(result), "ok", { key: "showdown-export" });
       } catch {
         // Never claim a copy that did not happen: offer the text instead.
-        setManual(result.text);
+        setManual(result);
       }
     } catch (error) {
       notify(errorText(error), "error", { key: "showdown-export" });
@@ -120,13 +125,21 @@ export function ShowdownExport({
         Generar Poképaste
       </button>
       {manual !== null && (
-        <ManualCopy text={manual} onClose={() => setManual(null)} />
+        <ManualCopy result={manual} onClose={() => setManual(null)} />
       )}
     </>
   );
 }
 
-function ManualCopy({ text, onClose }: { text: string; onClose: () => void }) {
+function ManualCopy({
+  result,
+  onClose,
+}: {
+  result: Export;
+  onClose: () => void;
+}) {
+  const { text, level_cap, matchday_number } = result;
+  const capped = level_cap != null && matchday_number != null;
   const area = useRef<HTMLTextAreaElement>(null);
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
@@ -135,10 +148,22 @@ function ManualCopy({ text, onClose }: { text: string; onClose: () => void }) {
       onClose={onClose}
       className="showdown-manual"
     >
-      <p>
-        No se pudo copiar automáticamente. Selecciona el texto y cópialo
-        (Ctrl+C) para pegarlo en Pokémon Showdown.
-      </p>
+      {capped ? (
+        <div className="showdown-cap-intro">
+          <span className="showdown-level-cap">
+            JORNADA {matchday_number} · NIVEL {level_cap}
+          </span>
+          <p>
+            <strong>Tu equipo se copia al nivel de esta jornada.</strong>
+          </p>
+          <p className="muted">Este ajuste solo afecta al texto del paste.</p>
+        </div>
+      ) : (
+        <p>
+          No se pudo copiar automáticamente. Selecciona el texto y cópialo
+          (Ctrl+C) para pegarlo en Pokémon Showdown.
+        </p>
+      )}
       <textarea
         ref={area}
         readOnly
@@ -157,16 +182,16 @@ function ManualCopy({ text, onClose }: { text: string; onClose: () => void }) {
             try {
               await navigator.clipboard.writeText(text);
               setState("copied");
-              notify(COPIED, "ok", { key: "showdown-export" });
+              notify(copiedMessage(result), "ok", { key: "showdown-export" });
             } catch {
               setState("failed");
             }
           }}
         >
-          <ClipboardCopy size={16} aria-hidden="true" /> Copiar
+          <ClipboardCopy size={16} aria-hidden="true" /> Copiar equipo
         </button>
       </div>
-      {state === "copied" && <p role="status">{COPIED}</p>}
+      {state === "copied" && <p role="status">{copiedMessage(result)}</p>}
       {state === "failed" && (
         <p role="status">
           El navegador no permite copiar desde aquí: usa Ctrl+C con el texto

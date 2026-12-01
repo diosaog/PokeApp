@@ -65,7 +65,7 @@ try {
         for (const title of ['Puntos totales', 'Monedas', 'Pokémon muertos'])
           await expect(page.getByRole('columnheader', { name: title, exact: true })).toBeVisible();
         await expect(page.locator('.league-standings tbody tr')).toHaveCount(checks.rows);
-        await expect(tabs.getByRole('button')).toHaveCount(checks.days.length + 1);
+        await expect(tabs.getByRole('button')).toHaveCount(checks.days.length + 2);
         if (input.wipe_checks) {
           // Inspect the participant-owned value without filling or submitting it.
           const wipe = input.wipe_checks;

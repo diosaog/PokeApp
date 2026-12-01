@@ -82,10 +82,11 @@ async function participant(
   return { requests, reads };
 }
 
-// Results are recorded per match: its card opens «¿Quién ganó?», where the
-// winner (or «Sin resultado») is chosen and saved.
+// Replay cards keep the official result on an explicit, separate action.
 const card = (page: Page) =>
-  page.getByRole("button", { name: /Marcos.*VS.*Elena/ });
+  page.getByRole("button", {
+    name: /(?:Registrar|Cambiar) resultado: Marcos contra Elena/,
+  });
 const dialog = (page: Page) =>
   page.getByRole("dialog", { name: "¿Quién ganó?" });
 async function record(

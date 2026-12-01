@@ -2500,6 +2500,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/read/seasons/{season_id}/replays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listing */
+    get: operations["listing_v1_read_seasons__season_id__replays_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/seasons/{season_id}/matches/{match_id}/replay/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preview */
+    post: operations["preview_v1_seasons__season_id__matches__match_id__replay_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/seasons/{season_id}/matches/{match_id}/replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace */
+    put: operations["replace_v1_seasons__season_id__matches__match_id__replay_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/replays/{watch_token}/watch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Watch */
+    get: operations["watch_v1_replays__watch_token__watch_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6015,6 +6083,59 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /** ReplayPage */
+    ReplayPage: {
+      /**
+       * Season Id
+       * Format: uuid
+       */
+      season_id: string;
+      /** Items */
+      items: components["schemas"]["ReplayRead"][];
+    };
+    /** ReplayPreview */
+    ReplayPreview: {
+      /** Player A */
+      player_a: string;
+      /** Player B */
+      player_b: string;
+      /** Winner */
+      winner: string | null;
+      /** Turns */
+      turns: number;
+    };
+    /** ReplayRead */
+    ReplayRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Match Id
+       * Format: uuid
+       */
+      match_id: string;
+      /** Filename */
+      filename: string;
+      /** Player A */
+      player_a: string;
+      /** Player B */
+      player_b: string;
+      /** Winner */
+      winner: string | null;
+      /**
+       * Uploaded At
+       * Format: date-time
+       */
+      uploaded_at: string;
+      /** Revision */
+      revision: number;
+      /** Watch Url */
+      watch_url: string;
+      /** Can Edit */
+      can_edit: boolean;
+    };
     /** ResetPinRequest */
     ResetPinRequest: {
       /** New Pin */
@@ -6802,6 +6923,10 @@ export interface components {
       count: number;
       /** Warnings */
       warnings?: components["schemas"]["ShowdownWarningRead"][];
+      /** Matchday Number */
+      matchday_number?: number | null;
+      /** Level Cap */
+      level_cap?: number | null;
     };
     /** ShowdownWarningRead */
     ShowdownWarningRead: {
@@ -13021,6 +13146,154 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SaveAuditNotice"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listing_v1_read_seasons__season_id__replays_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_v1_seasons__season_id__matches__match_id__replay_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+        match_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Filename */
+          filename: string;
+          /** Html */
+          html: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayPreview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  replace_v1_seasons__season_id__matches__match_id__replay_put: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        season_id: string;
+        match_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Filename */
+          filename: string;
+          /** Html */
+          html: string;
+          /** Expected Revision */
+          expected_revision: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  watch_v1_replays__watch_token__watch_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        watch_token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
         };
       };
       /** @description Validation Error */
