@@ -3,6 +3,13 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
+Current preparation (2026-12-01): a weekly case-style roulette foundation is
+implemented and tested but MUST remain hidden/unmounted. The owner will decide
+rewards/probabilities later. No numbered migration, production data, public route
+or frontend bundle changed; SQL stays in `supabase/v2/proposals/weekly_roulette.sql`.
+Do not activate it or apply that proposal merely because its tests pass.
+[Scope, contracts and private validation](../work-in-progress/weekly-roulette-foundation.md).
+
 Latest publication (2026-12-01): Liga > Rivales, season-long Showdown replays and
 matchday-capped private party text are PUBLISHED / VERIFIED. Sources `917cc15`
 and `5a0f579`; SQL 001-093, no pending migration. The actual own profile may show

@@ -1,0 +1,2 @@
+# Standalone, unmounted weekly roulette foundation: IANA zones on Windows too.
+tzdata==2026.4

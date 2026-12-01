@@ -5,6 +5,12 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
+- Base de ruleta semanal (2026-12-01): CÓDIGO PREPARADO / VALIDADO, OCULTO Y SIN
+  ACTIVAR por instrucción expresa. Cuatro rarezas, cinta, audio original y núcleo
+  semanal persistente probados con fixtures; premios/porcentajes pendientes.
+  Propuesta SQL sin aplicar, fuera de migraciones; no modifica API/web visibles.
+  [Contrato y evidencia](work-in-progress/weekly-roulette-foundation.md).
+
 - Rivales, replays y cap del paste (2026-12-01): PUBLICADO / VERIFICADO.
   Liga incorpora balances e historial por rival; los HTML de Showdown pueden
   adjuntarse y sustituirse hasta terminar la temporada. El paste del equipo
