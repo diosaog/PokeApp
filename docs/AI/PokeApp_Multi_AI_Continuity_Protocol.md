@@ -10,7 +10,18 @@ or frontend bundle changed; SQL stays in `supabase/v2/proposals/weekly_roulette.
 Do not activate it or apply that proposal merely because its tests pass.
 [Scope, contracts and private validation](../work-in-progress/weekly-roulette-foundation.md).
 
-Latest publication (2026-12-01): Liga > Rivales, season-long Showdown replays and
+Latest publication (2026-12-01): automatic robbery recovery without acceptance,
+source `fdec6e3`, Launcher 0.26.20 and web `bd27daf5`, PUBLISHED / VERIFIED.
+Fresh control reads/current native identity resume even without a cached receipt;
+decided robberies have no acceptance controls. Queued, unclaimed obligations no
+longer block updates in the new client. Samu's old client may need one manual
+upgrade; his physical removal is STILL PENDING until his actual Launcher supplies
+the verified result. Never fabricate completion from a fixture/cloud copy.
+Aaron's Azahar black-screen was resolved by OpenGL -> Vulkan, owner confirmed;
+his valid save/fossil were not changed. API `58095a84`, verifier `79e5308c` and SQL
+001-093 unchanged. [Evidence and remaining local step](../work-in-progress/aaron-azahar-and-robbery-recovery-2026-12-01.md).
+
+Previous publication (2026-12-01): Liga > Rivales, season-long Showdown replays and
 matchday-capped private party text are PUBLISHED / VERIFIED. Sources `917cc15`
 and `5a0f579`; SQL 001-093, no pending migration. The actual own profile may show
 a newer personal copy: its export carries verified League context without

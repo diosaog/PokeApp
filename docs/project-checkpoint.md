@@ -5,6 +5,14 @@ milestone record; it does not maintain a second live phase-status ledger.
 
 ## Current project position
 
+- Robos automáticos sin aceptación (2026-12-01): PUBLICADO / VERIFICADO,
+  fuente `fdec6e3`, Launcher 0.26.20 y web `bd27daf5`. Reanuda sin recibo en caché,
+  retira controles manuales y permite actualizar entregas aún no iniciadas.
+  Samu debe actualizar una vez si su 0.26.19 está bloqueado; su retirada física
+  sigue pendiente del recibo real. Aaron confirmó arranque de Azahar al cambiar
+  OpenGL por Vulkan, sin modificar SAV/fósil. API, verificador y SQL 093 sin
+  cambios. [Registro y evidencia](work-in-progress/aaron-azahar-and-robbery-recovery-2026-12-01.md).
+
 - Base de ruleta semanal (2026-12-01): CÓDIGO PREPARADO / VALIDADO, OCULTO Y SIN
   ACTIVAR por instrucción expresa. Cuatro rarezas, cinta, audio original y núcleo
   semanal persistente probados con fixtures; premios/porcentajes pendientes.

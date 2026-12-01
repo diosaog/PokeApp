@@ -22,7 +22,7 @@ fósil ni ROM, y no hizo falta publicar una corrección de PokeApp para ese caso
 
 Evidencia privada: `data/incidents/aaron-fossil-2026-12-01/`.
 
-## Samu — código validado, publicación pendiente
+## Samu — corrección publicada; retirada física pendiente de su Launcher
 
 La regla del propietario se mantiene: un robo adjudicado no requiere solicitud,
 consentimiento ni aceptación. Una incidencia la gestiona Administración.
@@ -68,3 +68,46 @@ regresiones verifican que un `begin` remoto conserva el original y reanuda una
 sola vez, y que una confirmación física ya iniciada termina su diario.
 `tools.validate_robbery_recovery_package` permite repetir los casos de runtime
 con los módulos congelados finales, sin recurrir a fuentes de la aplicación.
+
+## Publicación y límite de la comprobación
+
+PUBLICADO / VERIFICADO el 2026-12-01, fuente `fdec6e3` en
+`claude/net-friendship-discord`:
+
+- Launcher estable 0.26.20: 159557327 bytes, SHA-256
+  `130d67dce02ee7337a40c9f8f86c44da08a4fe7d54b5deb2a9b336e9974a3a2e`.
+  Manifiesto Ed25519 verificado con la clave pública del propio paquete;
+  política de distribución privada sin Authenticode ya autorizada. Se subió
+  primero el instalador, se releyó entero por HTTPS y se comprobó su SHA-512
+  antes de publicar el feed.
+- Web Cloudflare `bd27daf5-6dd7-47e6-a90f-997e489be23e`, descarga 0.26.20.
+  Rollback de web: `b71d3bed-6bb7-421d-8635-3aad60a3c829`. Para Launcher se
+  conserva el instalador/feed 0.26.19; no se fuerzan downgrades.
+- API `58095a84` y verificador `79e5308c` sin redesplegar. SQL 001–093,
+  sin migraciones nuevas. Ruleta oculta, sin imports ni rutas públicas.
+
+Build externo `%LOCALAPPDATA%/PokeApp-builds/0.26.20-public/`, SDK 9.0.318
+verificado contra SHA-512 oficial y parser autónomo .NET 8.0.29. Auditoría
+del paquete PASS (334 archivos de runtime). Pruebas sobre bytecode congelado:
+27 de recuperación automática PASS; integración nativa del paquete: 21 de
+entregas y 17 de corrección de objetos PASS. Arranque Electron con perfil
+vacío aislado, IPC real y recuperación de caída del núcleo: nueve checks PASS.
+No se instaló un candidato sobre el perfil real del propietario.
+
+Comprobación pública final: 143 checks PASS, 35 GET/HEAD, los 26 recursos web
+(JS/CSS, HTML y configuración) coinciden con la compilación, feed y ambas
+rutas de descarga corresponden al instalador publicado, API de 148 paths y
+permisos intactos. Cero credenciales, inicios/renovaciones de sesión o comandos
+de juego en ese validador. Reporte privado:
+`data/validation/robbery-auto-recovery-2026-12-01/public-verification.json`.
+La primera consulta coincidió con la propagación de dos recursos y devolvió
+el fallback SPA anterior; la pasada final comprueba sus bytes nuevos. Se
+corrigió además el helper para consultar `index.html` por su ruta canónica `/`,
+manteniendo prohibidos los redirects. Se conservan ambas pasadas previas.
+
+La lectura real posterior mantiene la obligación de Samu sin claim/begin ni
+resultado. No se fabricó una prueba ni se marcó retirada usando una copia.
+Debe instalar 0.26.20 desde `/launcher/download` si 0.26.19 aplaza la actualización,
+abrir su partida de Liga y dejar Azahar cerrado: el flujo automático procesará
+sus bytes actuales, replanificando si ha jugado desde el origen. Solo el recibo
+real de su Launcher y la prueba del servidor podrán cerrar la retirada.
