@@ -132,6 +132,10 @@ test("only the web's own routes open native views, from a fixed list", () => {
     panel: "felicidad",
     modal: true,
   });
+  assert.deepEqual(w.desktopPanel(o + "/escritorio/recompensas-medallas", o), {
+    panel: "recompensas-medallas",
+    modal: true,
+  });
   for (const item of ["menta_naturaleza", "chapa_plateada", "chapa_dorada"])
     assert.deepEqual(
       w.desktopPanel(o + "/escritorio/entrenamiento/" + item, o),
@@ -157,6 +161,23 @@ test("only the web's own routes open native views, from a fixed list", () => {
     "not a url",
   ])
     assert.equal(w.desktopPanel(url, o), null, url);
+});
+
+test("badge reward door has an exact origin and carries no parameters", () => {
+  const o = w.PRODUCTION_WEB;
+  assert.deepEqual(w.desktopPanel(o + "/escritorio/recompensas-medallas/", o), {
+    panel: "recompensas-medallas", modal: true,
+  });
+  for (const url of [
+    o + "/escritorio/recompensas-medallas?trainer_id=other",
+    o + "/escritorio/recompensas-medallas#force",
+    o + "/escritorio/recompensas-medallas/443",
+    o + "/escritorio/recompensas-medallas/claim",
+    o + "/escritorio/recompensas%2Dmedallas",
+    "https://u:p@pokeapp-web.pokeapp-v2.workers.dev/escritorio/recompensas-medallas",
+    "https://evil.test/escritorio/recompensas-medallas",
+    "http://pokeapp-web.pokeapp-v2.workers.dev/escritorio/recompensas-medallas",
+  ]) assert.equal(w.desktopPanel(url, o), null, url);
 });
 
 test("session bridge codes carry no data and only exist on the web origin", () => {

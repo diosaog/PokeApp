@@ -472,6 +472,38 @@
       <div id="sheet-body"></div>
     </dialog>
     <dialog
+      id="badge-eggs-dialog"
+      class="game-dialog badge-eggs-dialog"
+      aria-labelledby="badge-eggs-title"
+    >
+      <header class="dialog-head">
+        <h2 id="badge-eggs-title">Recompensas de medallas</h2>
+        <button type="button" class="icon-close" data-close aria-label="Cerrar">
+          ×
+        </button>
+      </header>
+      <div class="badge-eggs-hero">
+        <svg class="badge-eggs-icon" viewBox="0 0 64 72" aria-hidden="true">
+          <path d="M32 5C22 5 8 30 8 44a24 24 0 0 0 48 0C56 30 42 5 32 5Z" />
+          <path d="m17 39 8-5 5 8-8 6Zm20-17 7 6-4 9-8-4Zm0 28 8-3 5 8-7 6Z" />
+        </svg>
+        <div>
+          <span class="badge-eggs-kicker">CADA DOS MEDALLAS, UN HUEVO</span>
+          <p id="badge-eggs-summary" class="badge-eggs-summary">Sin comprobar</p>
+          <p class="muted">Los huevos se entregan en la Caja 6.</p>
+        </div>
+      </div>
+      <div id="badge-eggs-milestones" class="badge-eggs-milestones" aria-label="Recompensas por medallas"></div>
+      <p id="badge-eggs-state" class="badge-eggs-state" role="status" aria-live="polite">
+        Comprobando tus recompensas…
+      </p>
+      <p id="badge-eggs-checked" class="muted badge-eggs-checked"></p>
+      <div class="dialog-actions">
+        <button type="button" data-close>Volver a PokeApp</button>
+        <button id="badge-eggs-review" type="button" class="primary">Revisar de nuevo</button>
+      </div>
+    </dialog>
+    <dialog
       id="training-dialog"
       class="game-dialog wide"
       aria-labelledby="training-title"

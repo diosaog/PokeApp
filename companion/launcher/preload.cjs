@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("launcher", {
       ticket,
     ),
   quickItems: () => ipcRenderer.invoke("launcher:quick-items"),
+  badgeEggsReview: () => ipcRenderer.invoke("launcher:badge-eggs-review"),
   addQuickItem: (item, quantity, ticket) =>
     ipcRenderer.invoke("launcher:quick-item-add", item, quantity, ticket),
   // 072: paid Shop objects waiting for the bag, and one delivery.

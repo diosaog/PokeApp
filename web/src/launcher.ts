@@ -65,6 +65,20 @@ export function launcherRevives() {
   const [major, minor, patch] = version.slice(1).map(Number);
   return major > 0 || minor > 26 || (minor === 26 && patch >= 13);
 }
+// Badge review opens a native status/check dialog; the web carries no save,
+// species, reward id or write parameters through this fixed navigation.
+export const badgeEggRewardsPath = "/escritorio/recompensas-medallas";
+export function launcherReviewsBadgeEggs() {
+  const version = /PokeAppLauncher\/(\d+)\.(\d+)\.(\d+)/.exec(
+    typeof navigator === "undefined" ? "" : navigator.userAgent,
+  );
+  if (!version) return false;
+  const [major, minor, patch] = version.slice(1).map(Number);
+  return major > 0 || minor > 26 || (minor === 26 && patch >= 22);
+}
+export function requestBadgeEggReview() {
+  if (launcherReviewsBadgeEggs()) window.location.assign(badgeEggRewardsPath);
+}
 // Links from 27C (Mi partida, Copias, Conexión) now live in the hub's tabs.
 export const legacyDesktopPanels = ["partida", "copias", "nube"] as const;
 // Launchers before 0.26.0 have no native hub at /saves: they still open their

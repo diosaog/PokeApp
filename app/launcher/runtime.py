@@ -25,6 +25,7 @@ from app.launcher.item_corrections import CorrectionRemote, LauncherItemCorrecti
 from app.launcher.badge_eggs import (
     BadgeEggRemote, LauncherBadgeEggs, pending_badge_eggs, qualified_emulator_path,
 )
+from app.launcher.badge_egg_review import error_outcome as badge_egg_error, review_view as badge_egg_view
 from app.launcher.training import LauncherTraining, TrainingRemote, validate_arguments as valid_training_arguments
 from app.launcher.journal import LocalConflict
 # Imported here, not inside the quick step: a module missing from the packaged
@@ -268,6 +269,10 @@ class LauncherRuntime:
         self._next_item_correction = 0.0
         self._next_badge_eggs = 0.0
         self._badge_egg_flows = {}
+        self._badge_egg_review_principal = None
+        self._badge_egg_review_listing = None
+        self._badge_egg_review_sid = None
+        self._badge_egg_review_until = self._badge_egg_review_next = 0.0
         # Owner rule 2026-11-17: a decided robbery is applied without asking.
         self._next_auto_transfer = 0.0
         self._next_session_keep = 0.0
@@ -329,6 +334,8 @@ class LauncherRuntime:
             "revive_error": None,
             "revive_result": None,
             "revive_seq": 0,
+            "badge_eggs": None,
+            "badge_eggs_seq": 0,
             "emulator_saves": [],
             # What the last search checked, so «no saves» can say why.
             "discovery": None,
@@ -372,6 +379,10 @@ class LauncherRuntime:
 
     def state(self, known_receipt=None):
         with self.lock:
+            if self.session._principal is not self._badge_egg_review_principal:
+                self.value["badge_eggs"] = None
+                self._badge_egg_review_listing = None
+                self._badge_egg_review_until = 0
             result = {k: v for k, v in self.value.items() if k != "observation"}
             if known_receipt != self.value["receipt_id"] or known_receipt is None:
                 result["observation"] = self.value["observation"]
@@ -543,6 +554,15 @@ class LauncherRuntime:
                 self.write_commands.put_nowait((name, dict(args)))
             except Full:
                 return {"status": "BUSY"}
+            return {"status": "QUEUED"}
+        if name == "badge_eggs_review":
+            if args:
+                raise ValueError("unexpected_badge_egg_review_arguments")
+            try:
+                self.write_commands.put_nowait((name, {}))
+            except Full:
+                return {"status": "BUSY"}
+            self._patch(badge_eggs=badge_egg_view(None, "CHECKING"))
             return {"status": "QUEUED"}
         if name in FRIENDSHIP_COMMANDS:
             # One exact place: a party slot (no box) or a PC box and slot.
@@ -799,7 +819,97 @@ class LauncherRuntime:
             except Exception:  # noqa: BLE001 - sanitized local boundary
                 self._patch(local_status="LOCAL_UNAVAILABLE")
 
+    def _badge_egg_review_step(self):
+        """Explicit review wakes the ordinary flow, without bypassing a guard."""
+        self._badge_egg_review_principal = self.session._principal
+        self._badge_egg_review_until = time.monotonic() + 120
+        self._badge_egg_review_next = 0
+        self._badge_egg_review_sid = self._badge_egg_review_listing = None
+        self._badge_egg_review_checked_at = None
+        if self.core.config.selected_save and not self.stop.is_set():
+            # A newly earned badge may not be in the official head yet, even
+            # when all previously known rewards are complete. Always ask the
+            # ordinary read/upload path to check the current local bytes.
+            self._enqueue_local()
+            self.next_cloud_refresh = 0
+            self._cloud_wake.set()
+        if not self._session_usable():
+            self._review_badge_egg_outcome({"status": "LOGIN_REQUIRED" if self.session._principal is None else "CONNECTING"})
+            self.next_cloud_refresh = 0
+            self._cloud_wake.set()
+            return
+        try:
+            data = self._transfer_control()
+            if self.session._principal is not self._badge_egg_review_principal:
+                self._review_badge_egg_outcome({"status": "LOGIN_REQUIRED"})
+                return
+            if not data.get("season"):
+                self._review_badge_egg_outcome({"status": "NO_SEASON"})
+                return
+            self._badge_egg_review_sid = data["season"]["id"]
+            self._review_badge_egg_outcome({"status": "CHECKING"}, refresh=True)
+            if self.session._principal is not self._badge_egg_review_principal:
+                return
+            if (self.value.get("badge_eggs") or {}).get("status") in ("ALL_DELIVERED", "NO_REWARDS"):
+                return
+            self._next_badge_eggs = 0
+            self._auto_badge_egg_step()
+        except (BackendError, WriteSafetyError, NativeWriteError, OSError) as error:
+            self._review_badge_egg_outcome(badge_egg_error(error))
+        except SaveBusy:
+            self._review_badge_egg_outcome({"status": "BUSY"})
+        except (ValueError, KeyError, TypeError):
+            self._review_badge_egg_outcome({"status": "UNAVAILABLE"})
+
+    def _review_badge_egg_outcome(self, outcome, *, refresh=False):
+        """Review state exists only after a click, bound to that exact session."""
+        principal = self._badge_egg_review_principal
+        if self.session._principal is not principal:
+            self._badge_egg_review_until = 0
+            self._badge_egg_review_listing = None
+            self._patch(badge_eggs=None)
+            return
+        if self._badge_egg_review_until <= 0 or time.monotonic() > self._badge_egg_review_until:
+            return
+        try:
+            if (principal is not None and self._badge_egg_review_sid is not None
+                and (refresh or time.monotonic() >= self._badge_egg_review_next)):
+                listed = BadgeEggRemote(self.session, self._badge_egg_review_sid).list()
+                if (self.session._principal is not principal
+                    or listed.get("season_id") != self._badge_egg_review_sid
+                    or listed.get("trainer_id") != principal.trainer_id):
+                    raise ValueError("badge_egg_review_context_changed")
+                # Validate/sanitize before retaining the own authoritative list.
+                validated = badge_egg_view(listed, "CHECKING")
+                self._badge_egg_review_listing = listed
+                self._badge_egg_review_checked_at = validated["checked_at"]
+                self._badge_egg_review_next = time.monotonic() + 5
+            view = badge_egg_view(self._badge_egg_review_listing, outcome["status"], message=outcome.get("message"))
+            view["checked_at"] = getattr(self, "_badge_egg_review_checked_at", None)
+        except BackendError as error:
+            view = badge_egg_view(None, **badge_egg_error(error))
+        except (ValueError, KeyError, TypeError):
+            view = badge_egg_view(None, "UNAVAILABLE")
+        if self.session._principal is not principal:
+            self._badge_egg_review_until = 0
+            self._badge_egg_review_listing = None
+            self._patch(badge_eggs=None)
+            return
+        with self.lock:
+            self.value["badge_eggs"] = view
+            self.value["badge_eggs_seq"] += 1
+
     def _auto_badge_egg_step(self):
+        try:
+            outcome = self._badge_egg_delivery_step()
+        except (BackendError, WriteSafetyError, NativeWriteError, OSError) as error:
+            outcome = badge_egg_error(error)
+        except SaveBusy:
+            outcome = {"status": "BUSY"}
+        if outcome is not None:
+            self._review_badge_egg_outcome(outcome, refresh=outcome.get("status") == "DELIVERED")
+
+    def _badge_egg_delivery_step(self):
         """Owner-authorized badge eggs: closed/stable current save, no button.
 
         The normal trusted upload must accept these exact bytes before claim.
@@ -818,10 +928,10 @@ class LauncherRuntime:
         if engine is None or not engine.allows("grant_badge_egg") or not self._session_usable():
             for flow in self._badge_egg_flows.values():
                 flow.quiet.reset()
-            return
+            return {"status": "UNAVAILABLE" if engine is None or not engine.allows("grant_badge_egg") else "LOGIN_REQUIRED" if self.session._principal is None else "CONNECTING"}
         principal = self.session._principal
         if principal is None:
-            return
+            return {"status": "LOGIN_REQUIRED"}
         tid = principal.trainer_id
 
         def recovery_context_check():
@@ -842,7 +952,7 @@ class LauncherRuntime:
                 self._cloud_wake.set()
             if settled["waiting"]:
                 self._next_badge_eggs = now + 10
-                return
+                return {"status": "VERIFYING"}
         with self.lock:
             data = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
         season, link, receipt = data.get("season"), data.get("season_link") or {}, self.receipt
@@ -850,7 +960,21 @@ class LauncherRuntime:
             or link.get("identity") != save_identity(receipt)):
             for flow in self._badge_egg_flows.values():
                 flow.quiet.reset()
-            return
+            if not season:
+                return {"status": "NO_SEASON"}
+            if data.get("mandatory_sync"):
+                return {"status": "TRANSFER_PENDING"}
+            if not self.core.config.selected_save:
+                return {"status": "SAVE_REQUIRED"}
+            if link.get("status") != "BOUND":
+                return {"status": "SAVE_UNBOUND"}
+            if receipt is not None and link.get("identity") != save_identity(receipt):
+                return {"status": "SAVE_NOT_CONFIRMED"}
+            if 0 < self._badge_egg_review_until and time.monotonic() <= self._badge_egg_review_until:
+                self._enqueue_local()
+                self.next_cloud_refresh = 0
+                self._cloud_wake.set()
+            return {"status": "SYNCING"}
         sid, expected = season["id"], save_identity(receipt)
         game, trainer = expected["game"], expected["trainer"]
         trainer_key = hashlib.sha256("\0".join((game, trainer["name"], str(trainer["tid"]), str(trainer["sid"]),
@@ -886,6 +1010,11 @@ class LauncherRuntime:
             flow.context_check = context_check
             flow.recovery_context_check = recovery_context_check
         try:
+            if 0 < self._badge_egg_review_until and time.monotonic() <= self._badge_egg_review_until:
+                engine.files.assert_closed(True)
+                if not context_check():
+                    flow.quiet.reset()
+                    return {"status": "SAVE_NOT_CONFIRMED"}
             result = flow.poll(game=game, trainer_key=trainer_key, canonical_receipt=canonical)
             if result["status"] == "NEEDS_SYNC":
                 # This queues only current local bytes through the established
@@ -900,12 +1029,14 @@ class LauncherRuntime:
             elif result["status"] in ("IDLE", "BOX_FULL", "WAITING"):
                 flow.quiet.reset()
                 self._next_badge_eggs = now + 30
-        except (BackendError, WriteSafetyError, NativeWriteError, OSError):
+            return {"status": {"NEEDS_SYNC": "SYNCING", "QUIET_WAIT": "WAITING_STABLE",
+                "COMPLETED": "DELIVERED", "WRITTEN": "VERIFYING", "WAITING": "BUSY"}.get(result["status"], result["status"])}
+        except (BackendError, WriteSafetyError, NativeWriteError, OSError) as error:
             # Offline/full/changed/open/wrong save simply waits. Only a durable
             # outstanding claim or uncertain physical journal keeps sync paused.
             flow.quiet.reset()
             self._next_badge_eggs = now + 10
-            return
+            return badge_egg_error(error)
 
     def _auto_item_correction_step(self):
         """Apply an owner-authorized Shop repair when its save is safely closed.
@@ -1816,6 +1947,12 @@ class LauncherRuntime:
         try:
             name, args = self.write_commands.get_nowait()
         except Empty:
+            return
+        if name == "badge_eggs_review":
+            try:
+                self._badge_egg_review_step()
+            finally:
+                self.write_commands.task_done()
             return
         if name in QUICK_COMMANDS:
             try:

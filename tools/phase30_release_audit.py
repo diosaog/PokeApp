@@ -75,7 +75,7 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # 094 (automatic badge eggs) applied once as 20261201203848 after the exact
 # snapshot rehearsal; existing 111 data tables and 116 reads stayed identical.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 94]
-PENDING: list[Path] = []
+PENDING: list[Path] = [m for m in MIGRATIONS if int(m.name[:3]) == 95]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

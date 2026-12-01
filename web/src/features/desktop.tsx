@@ -9,6 +9,10 @@ const tools: Record<string, [string, string]> = {
     "Caramelos Raros y Escamas Corazón, a la bolsa de tu partida",
   ],
   robos: ["Robos y entregas", "Retiradas y recepciones de robos en tu partida"],
+  "recompensas-medallas": [
+    "Recompensas de medallas",
+    "Comprueba los huevos entregados y las recompensas pendientes de tu Liga",
+  ],
 };
 
 // /escritorio/<tool>: inside PokeApp Launcher the native dialog opens over this

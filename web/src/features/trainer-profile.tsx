@@ -14,6 +14,7 @@ import { TrainerGame, useActiveSaves } from "./trainers";
 import { Collection } from "./collection";
 import { Inventory } from "./inventory";
 import { WipeRevivals } from "./wipe-revivals";
+import { BadgeEggRewards } from "./badge-egg-rewards";
 import { PokemonDetailModal } from "./pokemon-details";
 import { ShowdownExport } from "./showdown-export";
 import { participantLabel } from "./admin-labels";
@@ -150,6 +151,13 @@ export function Profile({
           <div className="profile-licence-column">
             {licence}
             {league.data && <WipeRevivals data={league.data} />}
+            <BadgeEggRewards
+              trainerId={trainer}
+              active={
+                player.status === "active" &&
+                league.data?.season.status === "active"
+              }
+            />
             {player.status === "active" && <OwnDeathHistory />}
           </div>
         ) : (

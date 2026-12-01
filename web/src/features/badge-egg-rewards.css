@@ -1,0 +1,112 @@
+.card.badge-egg-rewards {
+  margin: 0;
+  padding: 18px 20px;
+  overflow: hidden;
+  border-color: #506ba1;
+  background:
+    radial-gradient(ellipse at 100% 0, #5f9dff16, transparent 65%),
+    linear-gradient(130deg, #1d2852e8, #151b3be8);
+}
+.badge-egg-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.badge-egg-emblem {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #ffdc7f65;
+  border-radius: 14px;
+  color: #ffdc7f;
+  background: #ffdc7f12;
+}
+.badge-egg-heading h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.badge-egg-heading p,
+.badge-egg-help,
+.badge-egg-launcher-help p {
+  margin: 0;
+  color: #b6c1e0;
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+.badge-egg-summary {
+  margin: 16px 0 12px;
+  font-weight: 750;
+  font-size: 0.88rem;
+  color: #f0f3ff;
+}
+.badge-egg-milestones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.badge-egg-milestone {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 5px;
+  text-align: center;
+  border: 1px solid #58658e70;
+  border-radius: 12px;
+  color: #929fbd;
+  background: #090f283f;
+}
+.badge-egg-milestone strong {
+  font-size: 0.74rem;
+}
+.badge-egg-milestone span {
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+.badge-egg-milestone.pending {
+  color: #9dc3ff;
+  border-color: #6a9ce674;
+  background: #5f9dff12;
+}
+.badge-egg-milestone.reserved {
+  color: #ffdc7f;
+  border-color: #ffdc7f65;
+  background: #ffdc7f0c;
+}
+.badge-egg-milestone.completed {
+  color: #7ee8cf;
+  border-color: #4cd8b870;
+  background: #4cd8b810;
+}
+.badge-egg-review {
+  width: 100%;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+}
+.badge-egg-help {
+  margin-top: 12px;
+}
+.badge-egg-launcher-help {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 12px;
+}
+.badge-egg-launcher-help > .muted {
+  margin: -4px 0 0;
+}
+@media (max-width: 420px) {
+  .card.badge-egg-rewards {
+    padding: 16px;
+  }
+  .badge-egg-milestones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

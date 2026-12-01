@@ -669,6 +669,7 @@ app.whenReady().then(() => {
         "entrenamiento",
         "felicidad",
         "revivir",
+        "recompensas-medallas",
         "restore",
       ].includes(view)
     )
@@ -722,6 +723,13 @@ app.whenReady().then(() => {
   ipcMain.handle("launcher:quick-items", (event) => {
     authorize(event);
     return request("quick_items_refresh");
+  });
+  ipcMain.handle("launcher:badge-eggs-review", (event, ...args) => {
+    authorize(event);
+    if (args.length) throw new Error("Solicitud no permitida");
+    // The core derives the signed-in trainer, selected save and exact claim.
+    // A review wakes its existing safe delivery; no renderer supplies a plan.
+    return request("badge_eggs_review");
   });
   // «Añadir a la bolsa»: one confirmation, then the core checks that no
   // emulator runs and the file is free, saves a verified copy, writes,

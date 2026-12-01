@@ -5,6 +5,9 @@ import {
   renewFromLauncher,
   requestLauncherSession,
   tellLauncherLogout,
+  badgeEggRewardsPath,
+  launcherReviewsBadgeEggs,
+  requestBadgeEggReview,
 } from "./launcher";
 
 const trainer = "11111111-1111-4111-8111-111111111111";
@@ -116,4 +119,35 @@ it("Launcher events refresh the web for known changes only", async () => {
   expect(seen.mock.calls).toEqual([["save-synced"]]);
   stop();
   expect(window.__pokeappLauncherEvent).toBeUndefined();
+});
+
+it("badge reward review uses one fixed data-free door on supported Launchers", () => {
+  const assign = navigation();
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 PokeAppLauncher/0.26.22",
+  );
+  expect(launcherReviewsBadgeEggs()).toBe(true);
+  requestBadgeEggReview();
+  expect(badgeEggRewardsPath).toBe("/escritorio/recompensas-medallas");
+  expect(assign).toHaveBeenCalledExactlyOnceWith(badgeEggRewardsPath);
+});
+
+it.each(["Mozilla/5.0", "PokeAppLauncher/0.26.21", "PokeAppLauncher/0.25.99"])(
+  "%s never sends a badge review navigation",
+  (userAgent) => {
+    const assign = navigation();
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+    expect(launcherReviewsBadgeEggs()).toBe(false);
+    requestBadgeEggReview();
+    expect(assign).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  "PokeAppLauncher/0.26.23",
+  "PokeAppLauncher/0.27.0",
+  "PokeAppLauncher/1.0.0",
+])("%s supports badge reward review", (userAgent) => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  expect(launcherReviewsBadgeEggs()).toBe(true);
 });

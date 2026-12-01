@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   linked: true,
   party: false,
   otherGame: true,
+  active: true,
+  seasonStatus: "active",
 }));
 const observed = (game: string) => ({
   state: "observed",
@@ -47,7 +49,7 @@ vi.mock("../state", () => ({
               id: "p1",
               trainer_id: "me",
               display_name: "Yo",
-              status: "active",
+              status: mocks.active ? "active" : "retired",
               progress: observed("SN"),
             },
             {
@@ -127,7 +129,7 @@ vi.mock("../state", () => ({
               }
             : path.endsWith("/league")
               ? {
-                  season: { id: "season", status: "active" },
+                  season: { id: "season", status: mocks.seasonStatus },
                   rows: ["me", "rival"].map((trainer_id) => ({
                     trainer_id,
                     league_save_status: mocks.linked ? "linked" : "unlinked",
@@ -182,6 +184,8 @@ beforeEach(() => {
   mocks.linked = true;
   mocks.party = false;
   mocks.otherGame = true;
+  mocks.active = true;
+  mocks.seasonStatus = "active";
 });
 afterEach(() => {
   cleanup();
@@ -396,6 +400,40 @@ it("another trainer's profile never offers the wipe editor", () => {
     screen.queryByRole("button", { name: "Sumar un revivido" }),
   ).toBeNull();
   expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Revisar recompensas de medallas" }),
+  ).toBeNull();
+});
+
+it("badge reward review sits immediately below the wipe counter on the own active profile", () => {
+  profile("me");
+  const wipe = document.querySelector(".wipe-revivals")!;
+  const rewards = screen
+    .getByRole("heading", { name: "Recompensas de medallas" })
+    .closest(".badge-egg-rewards")!;
+  expect(wipe.nextElementSibling).toBe(rewards);
+  expect(
+    screen.getByRole("button", { name: "Revisar recompensas de medallas" }),
+  ).toBeVisible();
+});
+
+it.each(["closed", "draft", "discarded"])(
+  "a selected %s season has no door to rewards from another active League",
+  (status) => {
+    mocks.seasonStatus = status;
+    profile("me");
+    expect(
+      screen.queryByRole("button", { name: "Revisar recompensas de medallas" }),
+    ).toBeNull();
+  },
+);
+
+it("an inactive trainer profile has no badge reward review", () => {
+  mocks.active = false;
+  profile("me");
+  expect(
+    screen.queryByRole("button", { name: "Revisar recompensas de medallas" }),
+  ).toBeNull();
 });
 
 it("«Generar Poképaste» belongs to the own «Equipo» card only", () => {

@@ -103,6 +103,7 @@ EXPECTED_MIGRATIONS = [
     "092_item_delivery_corrections.sql",
     "093_match_replays.sql",
     "094_badge_egg_rewards.sql",
+    "095_badge_egg_team_lock.sql",
 ]
 
 FORBIDDEN_TOKENS = [

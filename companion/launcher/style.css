@@ -1898,3 +1898,109 @@ body {
 .training-pick > .training-pokemon > span > span {
   font-size: 0.85rem;
 }
+
+/* A review of existing badge rewards, using the same profile palette. */
+.badge-eggs-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+.badge-eggs-hero {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+  padding: 1rem 0 1.25rem;
+}
+.badge-eggs-icon {
+  width: 64px;
+  height: 72px;
+  color: var(--c-gold);
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--c-gold) 18%, transparent));
+}
+.badge-eggs-icon path:first-child {
+  fill: var(--c-gold-soft);
+  stroke: var(--c-gold);
+  stroke-width: 2;
+}
+.badge-eggs-icon path:last-child {
+  fill: var(--c-info);
+}
+.badge-eggs-kicker {
+  font-size: 0.65rem;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  color: var(--c-gold-soft);
+}
+.badge-eggs-summary {
+  margin: 0.3rem 0;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-weight: 850;
+}
+.badge-eggs-hero .muted {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.badge-eggs-milestones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.badge-egg-milestone {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.65rem;
+  border: 1px solid var(--c-line);
+  border-radius: 16px;
+  padding: 1rem 0.45rem;
+  background: linear-gradient(150deg, var(--c-surface-2), var(--c-bg-1));
+  text-align: center;
+}
+.badge-egg-milestone strong {
+  font-size: 0.85rem;
+}
+.badge-egg-milestone > span:last-child {
+  color: var(--c-text-muted);
+  font-size: 0.72rem;
+}
+.badge-egg-mark {
+  display: block;
+  width: 27px;
+  height: 34px;
+  border: 2px solid var(--c-line-strong);
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 65% 62%, var(--c-line-strong) 0 3px, transparent 4px),
+    radial-gradient(circle at 31% 39%, var(--c-line-strong) 0 3px, transparent 4px), var(--c-surface-3);
+}
+.badge-egg-milestone[data-status="COMPLETED"] {
+  border-color: var(--c-gold);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c-gold) 12%, var(--c-surface-2)), var(--c-bg-1));
+}
+.badge-egg-milestone[data-status="COMPLETED"] .badge-egg-mark {
+  border-color: var(--c-gold);
+  background: radial-gradient(circle at 65% 62%, var(--c-info) 0 3px, transparent 4px),
+    radial-gradient(circle at 31% 39%, var(--c-info) 0 3px, transparent 4px), var(--c-gold-soft);
+}
+.badge-egg-milestone[data-status="COMPLETED"] > span:last-child {
+  color: var(--c-gold-soft);
+}
+.badge-egg-milestone[data-status="PENDING"],
+.badge-egg-milestone[data-status="RESERVED"] {
+  border-color: var(--c-info);
+}
+.badge-eggs-state {
+  padding: 0.95rem 1rem;
+  border-left: 3px solid var(--c-info);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--c-bg-1);
+  color: var(--c-text-soft);
+  line-height: 1.5;
+  margin-bottom: 0.4rem;
+}
+.badge-eggs-checked {
+  font-size: 0.72rem;
+}
+@media (max-width: 460px) {
+  .badge-eggs-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .badge-eggs-hero { grid-template-columns: 54px minmax(0, 1fr); gap: 0.75rem; }
+  .badge-eggs-icon { width: 48px; height: 58px; }
+}

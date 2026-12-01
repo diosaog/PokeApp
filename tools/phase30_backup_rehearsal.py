@@ -579,6 +579,12 @@ def rehearse(args) -> dict:
                 report["phase094_badge_eggs"] = validate_eggs_094(pg)
                 ok(report["phase094_badge_eggs"]["status"] == "PASS",
                    "094 immutable claims, atomic provenance and natural hatch identity (rolled back)")
+            if migration.name.startswith("095_"):
+                from tools.validate_badge_egg_team_lock_sql import validate_rehearsal as validate_eggs_095
+
+                report["phase095_badge_egg_team_lock"] = validate_eggs_095(pg)
+                ok(report["phase095_badge_egg_team_lock"]["status"] == "PASS",
+                   "095 delivers with a frozen team, preserves that team and all physical write guards")
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)

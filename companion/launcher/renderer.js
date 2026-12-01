@@ -927,6 +927,7 @@ const dialogIds = {
   felicidad: "sheet-dialog",
   revivir: "sheet-dialog",
   entrenamiento: "training-dialog",
+  "recompensas-medallas": "badge-eggs-dialog",
 };
 const anyOpen = () => document.querySelector("dialog[open]") !== null;
 // «Saves y Launcher»: each action tile opens its popup (2026-11-18).
@@ -942,6 +943,7 @@ function present(view, { check = true } = {}) {
   openDialog(view);
 }
 function openDialog(view, item) {
+  if (view === "recompensas-medallas") requestBadgeEggReview();
   if (view === "entrenamiento") openTraining(item);
   if (
     view === "objetos" ||
@@ -961,6 +963,7 @@ function openDialog(view, item) {
   if ($("toasts").children.length) showToasts(); // stay above the dialog
   if (view === "objetos") focusItem(item);
   if (view === "entrenamiento" && lastState) renderTraining(lastState);
+  if (view === "recompensas-medallas" && lastState) renderBadgeEggRewards(lastState);
 }
 // Every close goes through here, synchronously: the dialog "close" event is
 // queued and is not delivered while the window is not painting.
@@ -1722,6 +1725,65 @@ for (const row of document.querySelectorAll(".quick-item")) {
   };
 }
 $("quick-refresh").onclick = () => requestQuick(true);
+
+// Badge rewards: an explicit review of the same automatic safe delivery.
+// No species, file, claim or intent is ever supplied by this page.
+const badgeEggReviewRead = { pending: false, since: 0, seq: 0 };
+function requestBadgeEggReview() {
+  if (badgeEggReviewRead.pending) return;
+  Object.assign(badgeEggReviewRead, {
+    pending: true,
+    since: Date.now(),
+    seq: lastState?.badge_eggs_seq ?? 0,
+  });
+  if (lastState) renderBadgeEggRewards(lastState);
+  void action(() => window.launcher.badgeEggsReview()).then((result) => {
+    if (result?.status !== "QUEUED") badgeEggReviewRead.pending = false;
+    if (lastState) renderBadgeEggRewards(lastState);
+  });
+}
+function renderBadgeEggRewards(state) {
+  const view = state.badge_eggs;
+  if (badgeEggReviewRead.pending && (
+    (state.badge_eggs_seq ?? 0) !== badgeEggReviewRead.seq ||
+    Date.now() - badgeEggReviewRead.since > 20000
+  )) badgeEggReviewRead.pending = false;
+  const items = Array.isArray(view?.items) ? view.items : [];
+  const known = typeof view?.checked_at === "string";
+  const delivered = items.filter((item) => item.status === "COMPLETED").length;
+  text("badge-eggs-summary", known
+    ? `${delivered} de ${items.length} huevos entregados`
+    : "Revisa tus recompensas");
+  text("badge-eggs-state", view?.message || (
+    badgeEggReviewRead.pending ? "Comprobando tus recompensas…" :
+      "Revisa tus medallas y las entregas pendientes de tu partida."
+  ));
+  const checked = known ? new Date(view.checked_at) : null;
+  text("badge-eggs-checked", checked && Number.isFinite(checked.getTime())
+    ? "Última revisión: " + checked.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+    : "");
+  $("badge-eggs-review").disabled = badgeEggReviewRead.pending || state.write?.busy === true;
+  $("badge-eggs-dialog").dataset.status = typeof view?.status === "string" ? view.status : "CHECKING";
+  const children = [2, 4, 6, 8].map((threshold) => {
+    const item = items.find((entry) => entry.threshold === threshold);
+    const status = ["COMPLETED", "RESERVED", "PENDING"].includes(item?.status) ? item.status : "UNKNOWN";
+    const tile = document.createElement("div");
+    tile.className = "badge-egg-milestone";
+    tile.dataset.status = status;
+    const number = document.createElement("strong");
+    number.textContent = `${threshold} medallas`;
+    const egg = document.createElement("span");
+    egg.className = "badge-egg-mark";
+    egg.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = ({ COMPLETED: "Entregado", RESERVED: "En comprobación", PENDING: "Pendiente" })[status]
+      || (known ? "Próximo" : "Sin comprobar");
+    tile.append(egg, number, label);
+    return tile;
+  });
+  $("badge-eggs-milestones").replaceChildren(...children);
+}
+$("badge-eggs-review").onclick = requestBadgeEggReview;
 
 // «Felicidad máxima»: the party and every PC box as the core read them from
 // the save, grouped by place and filterable; one confirmation per Pokémon. The
@@ -3074,6 +3136,7 @@ async function poll() {
     renderRevive(state);
     renderShop(state);
     renderTraining(state);
+    renderBadgeEggRewards(state);
     renderTransfers(state);
     renderEmulator(state);
     renderNotices(state);

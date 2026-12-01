@@ -238,7 +238,7 @@ test("a state that says a write is busy also protects the core", async () => {
   assert.notEqual(spawned[0].killed, true);
 });
 
-for (const command of ["training_list", "training_apply"]) {
+for (const command of ["training_list", "training_apply", "badge_eggs_review"]) {
   test(`a silent core is never killed during ${command} or its reconciliation`, async () => {
     const { supervisor, spawned, clock } = setup();
     supervisor.start();

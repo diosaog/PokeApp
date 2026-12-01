@@ -16,7 +16,7 @@ const QUICK_ITEMS = ["rare_candy", "heart_scale"];
 // - Infinite items and robbery deliveries open as dialogs over the web.
 // - The 27C /escritorio/<panel> links keep working and land in the same views.
 const HUB_TABS = ["partidas", "copias", "launcher"];
-const MODALS = ["objetos", "robos", "entrenamiento", "felicidad", "revivir"];
+const MODALS = ["objetos", "robos", "entrenamiento", "felicidad", "revivir", "recompensas-medallas"];
 const LEGACY = { partida: "partidas", copias: "copias", nube: "launcher" };
 // Kept for older webs and tests that list the 27C panel names.
 const DESKTOP_PANELS = ["partida", "objetos", "robos", "copias", "nube"];
@@ -29,6 +29,11 @@ function desktopPanel(url, origin) {
     return null;
   }
   if (target.origin !== origin) return null;
+  // This door carries no trainer, target, save or write parameters.
+  if (/^\/escritorio\/recompensas-medallas\/?$/.test(target.pathname))
+    return !target.search && !target.hash && !target.username && !target.password
+      ? { panel: "recompensas-medallas", modal: true }
+      : null;
   if (/^\/saves\/?$/.test(target.pathname)) return { panel: "saves" };
   const match = /^\/escritorio\/([a-z]+)(?:\/([a-z_]+))?\/?$/.exec(
     target.pathname,

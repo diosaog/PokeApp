@@ -27,6 +27,7 @@ const PHYSICAL = new Set([
   "delivery_apply",
   "training_list",
   "training_apply",
+  "badge_eggs_review",
   "revive_refresh",
   "revive_apply",
   "transfer_prepare",
