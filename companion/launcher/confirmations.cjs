@@ -308,6 +308,14 @@ function describe(kind, target, state) {
   }
   const t = transferFor(state, target);
   if (!t) throw new Error("La operación ya no está pendiente.");
+  if (
+    ["transfer:prepare", "transfer:apply", "transfer:cancel"].includes(kind) &&
+    (t.obligation ||
+      ["COMPETITIVELY_ADJUDICATED", "RECONCILED"].includes(t.status))
+  )
+    throw new Error(
+      "Este robo ya está decidido y se sincroniza automáticamente con el juego y el emulador cerrados. No necesita tu aprobación.",
+    );
   if (kind === "transfer:cancel") {
     if (t.side !== "destination" || t.apply_started)
       throw new Error(

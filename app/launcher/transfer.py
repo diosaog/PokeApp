@@ -152,8 +152,9 @@ TRANSFER_MESSAGES = {
 
 
 class EngineeringTransfer:
-    def __init__(self, controller, repository, *, season_id, trainer_id):
+    def __init__(self, controller, repository, *, season_id, trainer_id, stopping=None):
         self.controller, self.repo = controller, repository
+        self.stopping = stopping or (lambda: False)
         self.engine = controller.engine
         self.sid, self.tid = season_id, trainer_id
         if not (
@@ -176,7 +177,12 @@ class EngineeringTransfer:
             ):
                 controller.gate.recovery_required = True
 
+    def _check_stopping(self):
+        if self.stopping():
+            raise WriteSafetyError("TRANSFER_STOPPING")
+
     def bind(self, aid, side, intent):
+        self._check_stopping()
         if side not in ("source", "destination") or intent.mutation.get("kind") != (
             "transfer_remove" if side == "source" else "transfer_insert"
         ):
@@ -189,6 +195,7 @@ class EngineeringTransfer:
                 "trainer_id": self.tid,
             }
         )
+        self._check_stopping()
         if (
             remote.get("side") != side
             or remote.get("source_sha256") != intent.expected_sha256
@@ -300,6 +307,7 @@ class EngineeringTransfer:
             raise WriteSafetyError("WRITE_CONFIRMATION_REQUIRED")
         with self.controller._operation(recovery=True):
             record, intent = self._load(aid)
+            self._check_stopping()
             self._state(record, "RECOVERY_REQUIRED")
             receipt = self.engine.prepare(
                 self.engine.enroll(Path(record["binding"]["path"])),
@@ -309,10 +317,13 @@ class EngineeringTransfer:
             if receipt.status != "AWAITING_CONFIRMATION":
                 return self._state(record, "RECOVERY_REQUIRED")
             original = self.engine._backup_bytes(self.engine._load(intent.operation_id))
+            self._check_stopping()
             remote = self._remote(
                 "ready", record, backup_sha256=sha256(original).hexdigest()
             )
-            return self._state(record, remote["status"])
+            result = self._state(record, remote["status"])
+            self._check_stopping()
+            return result
 
     def apply(self, aid, *, closed_emulator_confirmed):
         if closed_emulator_confirmed is not True:
@@ -323,9 +334,13 @@ class EngineeringTransfer:
             receipt = self.engine.reconcile(intent.operation_id)
             remote = self._remote("get", record)
             if receipt.status == "AWAITING_CONFIRMATION":
+                self._check_stopping()
                 remote = self._remote("begin", record)
                 if remote.get("apply_started") is not True:
                     raise WriteSafetyError("TRANSFER_PEER_PENDING")
+                self._check_stopping()
+                # Once confirm starts, finish its journal and submit its proof;
+                # shutdown never interrupts a physical commit in the middle.
                 receipt = self.engine.confirm(
                     intent.operation_id,
                     closed_emulator_confirmed=True,
@@ -500,8 +515,13 @@ class LauncherTransfers:
     Construction fails closed unless the engine allows both robbery legs.
     """
 
-    def __init__(self, controller, remote):
+    def __init__(self, controller, remote, *, stopping=None):
         self.controller, self.remote = controller, remote
+        self.stopping = stopping or (lambda: False)
+
+    def _check_stopping(self):
+        if self.stopping():
+            raise WriteSafetyError("TRANSFER_STOPPING")
 
     def _bridge(self):
         return EngineeringTransfer(
@@ -509,6 +529,7 @@ class LauncherTransfers:
             self.remote,
             season_id=self.remote.sid,
             trainer_id=self.remote.tid,
+            stopping=self.stopping,
         )
 
     @staticmethod
@@ -563,9 +584,11 @@ class LauncherTransfers:
         """
         if closed_emulator_confirmed is not True:
             raise WriteSafetyError("WRITE_CONFIRMATION_REQUIRED")
+        self._check_stopping()
         item = next(
             (i for i in self.obligations() if i["authorization_id"] == aid), None
         )
+        self._check_stopping()
         if item is None:
             raise WriteSafetyError("TRANSFER_NO_OPEN_OBLIGATION")
         engine = self.controller.engine
@@ -606,6 +629,7 @@ class LauncherTransfers:
             and item["intent"] is not None
             and current == item["source_sha256"]
         ):
+            self._check_stopping()
             bridge.bind(aid, item["side"], WriteIntent.create(**item["intent"]))
             if not self._unapplied_or_pending(bridge, aid):
                 raise WriteSafetyError("TRANSFER_BINDING_MISMATCH")
@@ -613,6 +637,7 @@ class LauncherTransfers:
             if prepared["status"] == "RECOVERY_REQUIRED":
                 return prepared
             return self.apply(aid, closed_emulator_confirmed=True)
+        self._check_stopping()
         self.remote.submit_candidate(aid, self.remote.sid, self.remote.tid, data)
         return {
             "status": "REPLANNING",

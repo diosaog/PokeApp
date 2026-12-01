@@ -442,13 +442,17 @@ function render(state) {
           .join(" · ")
       : "Aplicación de objetos deshabilitada. No se consume ningún objeto desde este Launcher.",
   );
-  // A local application is never the robbery: only COMMITTED is server-confirmed.
+  // The competitive decision and each save's physical sync are distinct.
   const transferLabels = {
+    REQUESTED: "Robo solicitado · comprobando",
+    ELIGIBILITY_VERIFIED: "Robo válido · adjudicando",
+    COMPETITIVELY_ADJUDICATED: "Robo adjudicado · definitivo",
+    RECONCILED: "Robo completado · ambas partidas verificadas",
     PREPARING: "Robo pendiente · preparando guardados",
-    WAITING_OTHER: "Esperando al otro entrenador",
+    WAITING_OTHER: "Sincronización pendiente en la otra partida",
     PENDING_SOURCE: "Pendiente de la primera parte",
     VERIFYING_SOURCE: "Primera parte aplicada · verificando",
-    PENDING_DESTINATION: "Esperando la segunda parte",
+    PENDING_DESTINATION: "Entrega pendiente",
     VERIFYING_BOTH: "Segunda parte aplicada · verificando",
     BOTH_VERIFIED_PENDING_IDENTITY: "Verificación en curso",
     COMMITTED: "Robo completado",
@@ -462,7 +466,7 @@ function render(state) {
       ? transfers
           .map(
             (t) =>
-              `${t.side === "source" ? "Te roban" : "Robas"}: ${transferLabels[t.status] || "Estado no disponible"}`,
+              `${t.side === "source" ? "Te roban" : "Robas"}: ${transferLabels[transferDisplayStatus(t)] || "Estado no disponible"}`,
           )
           .join(" · ") +
           (state.write?.transfer_application_enabled
@@ -1370,7 +1374,8 @@ const transferProgress = {
   RECONCILED:
     "Robo completado: decisión y entrega física verificadas en las dos partidas.",
   PREPARING: "Ninguna copia preparada todavía.",
-  WAITING_OTHER: "Una copia preparada; falta la del otro entrenador.",
+  WAITING_OTHER:
+    "Sincronización pendiente en la otra partida. No requiere la aprobación del entrenador.",
   PENDING_SOURCE:
     "Las dos copias están preparadas; falta retirar el Pokémon de la partida de origen.",
   VERIFYING_SOURCE:
@@ -1387,31 +1392,34 @@ const transferProgress = {
 };
 const obligationText = {
   DONOR_PHYSICAL_PENDING:
-    "PokeApp retira este Pokémon de tu partida automáticamente en cuanto el juego esté cerrado. Si llevaba un objeto, vuelve a tu mochila.",
+    "PokeApp retira este Pokémon automáticamente con tu partida de la Liga seleccionada y el juego y el emulador cerrados. No tienes que aceptar ni confirmar nada. Si llevaba un objeto, vuelve a tu mochila. Después se reanuda la sincronización de la Liga.",
   DONOR_RECOVERY_REQUIRED:
-    "No se pudo preparar la retirada sobre tu partida actual. Cierra el juego y vuelve a intentarlo.",
+    "La retirada necesita revisión del administrador. Deja el juego y el emulador cerrados y conserva las copias. No tienes que aceptar el robo.",
   DONOR_VERIFIED: "Retirada verificada en tu partida.",
   DONOR_ABSENT_VERIFIED: "Tu partida ya no tenía ese Pokémon: verificado.",
   DONOR_BLOCKED_UNCERTAIN:
     "Retirada bloqueada: necesitas recuperación asistida.",
   RECIPIENT_PHYSICAL_PENDING:
-    "PokeApp lo añade a tu partida automáticamente en cuanto el juego esté cerrado. Llega sin objeto equipado.",
+    "PokeApp lo añade automáticamente con tu partida de la Liga seleccionada y el juego y el emulador cerrados. No tienes que aceptar ni confirmar nada. Llega sin objeto equipado.",
   RECIPIENT_RECOVERY_REQUIRED:
-    "No se pudo preparar la entrega en tu partida actual (¿cajas llenas?). Libera un hueco y vuelve a intentarlo.",
+    "La entrega necesita revisión del administrador. Comprueba que tienes un hueco libre en las cajas; después deja el juego y el emulador cerrados y conserva las copias. No tienes que aceptar el robo.",
   RECIPIENT_VERIFIED: "Pokémon recibido y verificado en tu partida.",
   RECIPIENT_BLOCKED_UNCERTAIN:
     "Entrega bloqueada: necesitas recuperación asistida.",
 };
+function transferDisplayStatus(t) {
+  return t.obligation &&
+    !["COMMITTED", "CANCELLED", "RECONCILED"].includes(t.status)
+    ? "COMPETITIVELY_ADJUDICATED"
+    : t.status;
+}
 function transferActions(t) {
-  const open = [
-    "DONOR_PHYSICAL_PENDING",
-    "DONOR_RECOVERY_REQUIRED",
-    "RECIPIENT_PHYSICAL_PENDING",
-    "RECIPIENT_RECOVERY_REQUIRED",
-  ].includes(t.obligation);
-  if (t.obligation)
-    // Decided robbery: only this side's physical obligation, never a veto.
-    return { fulfil: open, refresh: true };
+  if (
+    t.obligation ||
+    ["COMPETITIVELY_ADJUDICATED", "RECONCILED"].includes(t.status)
+  )
+    // The runtime owns the automatic sync; this screen never asks for consent.
+    return { refresh: true };
   return {
     prepare:
       t.planned &&
@@ -1445,15 +1453,21 @@ function renderTransfers(state) {
       ? "No hay robos en curso."
       : !enabled
         ? "Puedes consultar tus robos, pero este Launcher aún no aplica cambios: falta la certificación con Lime3DS."
-        : state.transfer_auto === "EMULATOR_OPEN"
-          ? "Hay un robo listo para aplicarse en tu partida: cierra el juego y el emulador y PokeApp lo hará solo."
-          : state.transfer_auto === "WRONG_SAVE"
-            ? "Hay un robo sobre tu partida de la Liga: elígela en «Cambiar partida» y PokeApp lo aplicará solo."
-            : state.transfer_auto === "APPLYING"
-              ? "Aplicando el robo en tu partida…"
-              : items.some((t) => t.mandatory)
-                ? "PokeApp ya ha decidido un robo sobre tu partida y lo aplica solo en cuanto el juego esté cerrado."
-                : "Los robos se aplican solos en cada partida en cuanto el juego está cerrado.",
+        : items.some((t) =>
+              /(?:RECOVERY_REQUIRED|BLOCKED_UNCERTAIN)$/.test(
+                t.obligation || "",
+              ),
+            )
+          ? "Hay un robo que necesita revisión del administrador. No tienes que aceptarlo; conserva las copias."
+          : state.transfer_auto === "EMULATOR_OPEN"
+            ? "Hay un robo listo para aplicarse en tu partida: cierra el juego y el emulador y PokeApp lo hará solo."
+            : state.transfer_auto === "WRONG_SAVE"
+              ? "Hay un robo sobre tu partida de la Liga: elígela en «Cambiar partida» y PokeApp lo aplicará solo."
+              : state.transfer_auto === "APPLYING"
+                ? "Aplicando el robo en tu partida…"
+                : items.some((t) => t.mandatory)
+                  ? "PokeApp ya ha decidido un robo sobre tu partida y lo aplica solo en cuanto el juego esté cerrado."
+                  : "Los robos se aplican solos en cada partida en cuanto el juego está cerrado.",
   );
   // The hub tile says at a glance whether a robbery is under way.
   text(
@@ -1508,13 +1522,18 @@ function renderTransfers(state) {
         );
       line(`Partida: ${state.selected_save || "sin seleccionar"}`, "muted");
       line(
-        transferProgress[t.status] || "Estado no disponible.",
+        transferProgress[transferDisplayStatus(t)] || "Estado no disponible.",
         "transfer-progress",
       );
       if (t.obligation)
         line(
           obligationText[t.obligation] || "Estado no disponible.",
           t.mandatory ? "transfer-help" : "transfer-progress",
+        );
+      else if (t.status === "COMPETITIVELY_ADJUDICATED")
+        line(
+          "La sincronización es automática: selecciona tu partida de la Liga y deja el juego y el emulador cerrados. No tienes que aceptar ni confirmar el robo.",
+          "transfer-help",
         );
       if (t.apply_started && !t.obligation && t.status !== "COMMITTED")
         line(

@@ -148,18 +148,39 @@ function installBlocker(state) {
     return "RECOVERY_PENDING";
   if (["PREPARED", "AWAITING_CONFIRMATION"].includes(write.status))
     return "WRITE_PENDING";
+  if (state.transfer_auto === "APPLYING") return "TRANSFER_IN_PROGRESS";
   if (state.cloud_status === "SYNCING") return "SYNC_IN_PROGRESS";
   const transfers =
     (state.cloud && state.cloud.data && state.cloud.data.transfers) || [];
-  // A robbery side PokeApp has proven (…_VERIFIED) or a robbery that ended
-  // never defers it: until 0.26.15 a finished robbery (RECONCILED) deferred
-  // every update of its two trainers for good.
+  const locallySettled =
+    write.busy === false &&
+    write.restart_blocked_by_recovery === false &&
+    [
+      "IDLE",
+      "APPLIED_VERIFIED",
+      "EXPORTED_VERIFIED",
+      "RESTORED_VERIFIED",
+      "REJECTED",
+    ].includes(write.status);
+  // A queued, unclaimed obligation has not touched a save and must not prevent
+  // installing the very update that will sync it. Local journals/recovery are
+  // checked above. Keep claims, partial applications and unknown flags closed.
   if (
-    transfers.some((t) =>
-      t.obligation
+    transfers.some((t) => {
+      if (
+        t.status === "COMPETITIVELY_ADJUDICATED" &&
+        ["DONOR_PHYSICAL_PENDING", "RECIPIENT_PHYSICAL_PENDING"].includes(
+          t.obligation,
+        ) &&
+        t.claimed === false &&
+        t.apply_started === false &&
+        locallySettled
+      )
+        return false;
+      return t.obligation
         ? !t.obligation.endsWith("_VERIFIED")
-        : !["COMMITTED", "CANCELLED", "RECONCILED"].includes(t.status),
-    )
+        : !["COMMITTED", "CANCELLED", "RECONCILED"].includes(t.status);
+    })
   )
     return "TRANSFER_IN_PROGRESS";
   return null;

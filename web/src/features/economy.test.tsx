@@ -511,6 +511,90 @@ it("separates the decided robbery from each save's pending delivery", () => {
   expect(
     screen.queryByRole("button", { name: "Cancelar robo" }),
   ).not.toBeInTheDocument();
+  expect(screen.getAllByText(/sin aceptar ni confirmar nada/)).toHaveLength(2);
+  expect(screen.getAllByText(/el juego y el emulador cerrados/)).toHaveLength(
+    2,
+  );
+  expect(mocks.execute).not.toHaveBeenCalled();
+});
+
+it("keeps a decided robbery automatic even with an older phase label", () => {
+  mocks.transfers = {
+    items: [
+      { ...leg("WAITING_OTHER"), obligation: "RECIPIENT_PHYSICAL_PENDING" },
+    ],
+    transfer_enabled: true,
+  };
+  render(<Inventory />);
+  expect(screen.getByText("Robo adjudicado · definitivo")).toBeInTheDocument();
+  expect(
+    screen.queryByText(/Sincronización pendiente en la otra partida/),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Cancelar robo" }),
+  ).not.toBeInTheDocument();
+  expect(mocks.execute).not.toHaveBeenCalled();
+});
+
+it.each(["DONOR_RECOVERY_REQUIRED", "RECIPIENT_RECOVERY_REQUIRED"] as const)(
+  "explains %s as assisted review without consent or an automatic retry promise",
+  (obligation) => {
+    mocks.transfers = {
+      items: [{ ...leg("COMPETITIVELY_ADJUDICATED", "source"), obligation }],
+      transfer_enabled: true,
+    };
+    render(<Inventory />);
+    expect(
+      screen.getByText(/necesita revisión del administrador/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No tienes que aceptar el robo/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/reintentará.*automáticamente/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: /Aceptar|Confirmar|Aplicar|Preparar|Cancelar robo/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(mocks.execute).not.toHaveBeenCalled();
+  },
+);
+
+it("only opens the automatic sync status in the Launcher, with no acceptance action", () => {
+  const agent = vi
+    .spyOn(navigator, "userAgent", "get")
+    .mockReturnValue("PokeAppLauncher/0.26.19");
+  try {
+    mocks.transfers = {
+      items: [
+        {
+          ...leg("COMPETITIVELY_ADJUDICATED", "source"),
+          obligation: "DONOR_PHYSICAL_PENDING",
+        },
+      ],
+      transfer_enabled: true,
+    };
+    render(
+      <MemoryRouter>
+        <Inventory />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "Ver sincronización automática en el Launcher →",
+      }),
+    ).toHaveAttribute("href", "/escritorio/robos");
+    expect(
+      screen.queryByRole("button", {
+        name: /Aceptar|Confirmar|Aplicar|Preparar|Cancelar robo/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(mocks.execute).not.toHaveBeenCalled();
+  } finally {
+    agent.mockRestore();
+  }
 });
 
 it("2026-11-18: finished robberies, old cancelled attempts and retired comodines leave the inventory", () => {

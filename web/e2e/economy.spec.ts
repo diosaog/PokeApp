@@ -67,7 +67,7 @@ test("archived wallet stays exact; pending offers wait for server activation", a
   expect(commands.at(-1)?.body).toEqual({});
 });
 
-test("reward voucher filters targets and retries an uncertain redemption with the original key/body", async ({
+test("active shield filters targets and retries an uncertain redemption with the original key/body", async ({
   page,
 }) => {
   await fixture(page);
@@ -79,11 +79,11 @@ test("reward voucher filters targets and retries an uncertain redemption with th
         {
           id: "gift",
           shop_item_id: "voucher",
-          item_code: "robbery_shield_voucher",
-          item_name: "Vale de blindaje por robo",
+          item_code: "blindar_pokemon",
+          item_name: "Blindar Pokémon",
           status: used ? "used" : "pending",
-          acquisition_type: "reward",
-          total_price: 0,
+          acquisition_type: "paid",
+          total_price: 30,
           purchased_at: "2026-10-07T12:00:00Z",
         },
       ],
@@ -140,7 +140,9 @@ test("reward voucher filters targets and retries an uncertain redemption with th
   await login(page);
   await navigate(page, "Tienda");
   await page.getByRole("link", { name: "Abrir mi inventario →" }).click();
-  await expect(page.getByText("Vale de recompensa")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Blindar Pokémon" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Canjear", exact: true }).click();
   // The visual selector offers only the server-approved own target.
   const dialog = page.getByRole("dialog");
@@ -152,12 +154,14 @@ test("reward voucher filters targets and retries an uncertain redemption with th
   await dialog.getByRole("button", { name: /Equipo 1/ }).click();
   await dialog.getByRole("button", { name: "Sí, blindar" }).click();
   await expect(
-    page.getByText(/No se ha confirmado el resultado/),
+    page.getByText(/^No se ha confirmado el resultado\./),
   ).toBeVisible();
   expect(attempts).toHaveLength(1);
   // Confirming again while the outcome is unknown is the same request.
   await dialog.getByRole("button", { name: "Sí, blindar" }).click();
-  await expect(page.getByText("Cambio confirmado.")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Cambio confirmado.", { exact: true }),
+  ).toBeVisible();
   expect(attempts).toHaveLength(2);
   expect(attempts[1]).toEqual(attempts[0]);
   expect(attempts[0].body).toEqual({ pokemon_entity_id: "eligible" });

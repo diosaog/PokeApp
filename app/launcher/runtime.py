@@ -869,7 +869,7 @@ class LauncherRuntime:
         assistance is not retried in a loop.
         """
         now = time.monotonic()
-        if now < self._next_auto_transfer or not self.write_commands.empty():
+        if self.stop.is_set() or now < self._next_auto_transfer or not self.write_commands.empty():
             return
         self._next_auto_transfer = now + AUTO_TRANSFER_SECONDS
         engine = getattr(self.writes, "engine", None)
@@ -881,6 +881,24 @@ class LauncherRuntime:
             # The cloud loop renews it first; asking with an expired token
             # would only fail. Look again soon.
             self._next_auto_transfer = now + 5
+            return
+        with self.lock:
+            cached = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
+        if ("transfers" in cached and not self.save_activity.recovery_required
+            and not any(t.get("obligation") in AUTO_TRANSFER_OBLIGATIONS for t in cached["transfers"] or [])):
+            return  # ordinary cloud refresh discovers new obligations
+        # This is control metadata, not a save read/upload. A paused journal
+        # must still discover its own pending obligations after restart, even
+        # without an ordinary cloud cache or a cached local inspection.
+        try:
+            data = self._transfer_control()
+        except BackendError:
+            self._patch(transfer_auto=None)
+            return
+        if self.stop.is_set():
+            return  # shutdown/update won while the control requests awaited
+        if not data.get("season"):
+            self._patch(transfer_auto=None)
             return
         # 1. A side this PC already applied only waits for PokeApp's proof: ask
         #    for it, and a proven side releases the pause by itself. The cloud
@@ -896,15 +914,13 @@ class LauncherRuntime:
         for aid in applied:
             if self._auto_transfer_hold.get(aid, 0.0) > now:
                 continue
-            self._transfer_step("transfer_refresh", {"authorization_id": aid})
+            self._transfer_step("transfer_refresh", {"authorization_id": aid}, context=data)
             with self.lock:
                 result = self.value.get("transfer_result") or {}
             if result.get("status") in ("RECOVERY_REQUIRED", "BLOCKED_UNCERTAIN"):
                 self._auto_transfer_hold[aid] = now + AUTO_TRANSFER_HOLD_SECONDS
             # Asking is silent: a pending proof is not an error for the trainer.
             self._patch(write_error=None)
-        with self.lock:
-            data = deepcopy((self.value.get("cloud") or {}).get("data")) or {}
         due = [
             t
             for t in data.get("transfers") or []
@@ -912,27 +928,37 @@ class LauncherRuntime:
             and t.get("authorization_id") not in applied
             and self._auto_transfer_hold.get(t.get("authorization_id"), 0.0) <= now
         ]
-        link = data.get("season_link") or {}
-        if not due or (
-            link.get("status") == "BOUND"
-            and link.get("identity") != save_identity(self.receipt)
-        ):
-            # Another game is selected: the robbery waits for the League save.
-            self._patch(transfer_auto="WRONG_SAVE" if due else None)
+        if not due:
+            self._patch(transfer_auto=None)
             return
         try:
             engine.files.assert_closed(True)
         except WriteSafetyError:
             self._patch(transfer_auto="EMULATOR_OPEN")
             return
+        try:
+            matches = self._transfer_selected_matches(data)
+        except SaveBusy:
+            return  # another read/write owns the file; retry next turn
+        except (NativeWriteError, WriteSafetyError):
+            self._patch(transfer_auto=None)
+            return  # no verified current identity, so no change is attempted
+        if not matches:
+            self._patch(transfer_auto="WRONG_SAVE")
+            return
+        if self.stop.is_set():
+            return  # never start a fresh delivery after shutdown was requested
         aid = due[0]["authorization_id"]
         self._patch(transfer_auto="APPLYING", write_error=None, transfer_result=None)
         self._transfer_step(
-            "transfer_fulfil", {"authorization_id": aid, "closed_emulator_confirmed": True}
+            "transfer_fulfil", {"authorization_id": aid, "closed_emulator_confirmed": True}, context=data
         )
         with self.lock:
             result = self.value.get("transfer_result") or {}
             error = self.value.get("write_error")
+            wrong_save = self.value.get("transfer_auto") == "WRONG_SAVE"
+        if wrong_save:
+            return  # selecting the correct file can retry without a hold
         if error in TRANSIENT_TRANSFER_ERRORS:
             # A read in progress or a just-opened emulator: simply look again soon.
             self._patch(write_error=None)
@@ -944,25 +970,115 @@ class LauncherRuntime:
             self._auto_transfer_hold[aid] = now + AUTO_TRANSFER_HOLD_SECONDS
         self._patch(transfer_auto=None)
 
-    def _transfer_step(self, name, args):
+    def _transfer_control(self):
+        """Fresh authenticated metadata outside the ordinary save-read gate.
+
+        No save, plan or proof is cached here. Native writes still fetch the
+        exact own-side plan again through LauncherTransfers.
+        """
+        from uuid import UUID
+        from pydantic import ValidationError
+        from app.launcher.transfer import TransferAssignmentsWire
+
+        principal = self.session._principal
+        if principal is None:
+            raise BackendError("LOGIN_REQUIRED")
+        tid = principal.trainer_id
+        seasons = self.session.request("GET", "/v1/read/seasons")
+        if not isinstance(seasons, dict) or not isinstance(seasons.get("items"), list):
+            raise BackendError("BACKEND_UNAVAILABLE")
+        active = [s for s in seasons["items"] if isinstance(s, dict) and s.get("status") == "active"]
+        if len(active) > 1 or (not active and seasons.get("next_offset") is not None):
+            raise BackendError("BACKEND_UNAVAILABLE")
+        data = {"_trainer_id": tid, "season": None, "season_link": None, "transfers": [], "mandatory_sync": False}
+        if active:
+            try:
+                sid = str(UUID(active[0]["id"]))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                raise BackendError("BACKEND_UNAVAILABLE") from None
+            data["season"] = active[0]
+            data["season_link"] = self._season_link(sid)
+            if data["season_link"].get("status") not in ("NOT_PARTICIPANT", "CLOSED"):
+                raw = self.session.request("GET", f"/v1/launcher/seasons/{sid}/transfers", missing=True)
+                try:
+                    listed = TransferAssignmentsWire.model_validate(raw) if raw is not None else None
+                except ValidationError:
+                    raise BackendError("BACKEND_UNAVAILABLE") from None
+                if listed is not None and listed.transfer_enabled:
+                    data["transfers"] = [dict(authorization_id=t.authorization_id, side=t.side,
+                        status=t.status, obligation=t.obligation, mandatory=t.mandatory,
+                        planned=t.intent is not None, claimed=t.claimed, apply_started=t.apply_started,
+                        verified=t.verified, location=t.location()) for t in listed.items]
+                    data["mandatory_sync"] = any(t["mandatory"] for t in data["transfers"])
+        if self.session._principal is None or self.session._principal.trainer_id != tid:
+            raise BackendError("LOGIN_REQUIRED")
+        with self.lock:
+            cloud = deepcopy(self.value.get("cloud")) or {}
+            cached = cloud.get("data") or {}
+            if ((cached.get("principal") or {}).get("trainer_id") not in (None, tid)
+                or (cached.get("season") or {}).get("id") != (data["season"] or {}).get("id")):
+                cached = {}
+            cloud["data"] = {**cached, **{key: value for key, value in data.items() if not key.startswith("_")}}
+            self.value["cloud"] = cloud
+        return data
+
+    def _transfer_selected_matches(self, data):
+        """Read CURRENT bytes while paused; a missing cached receipt is not a
+        different save. Identity is still bound by fresh server metadata and
+        checked again by the native writer against the own-side plan.
+        """
+        from pydantic import ValidationError
+        from app.save_parser.models import ParsedTrainer
+        from app.save_parser.native_sizes import NATIVE_SIZES
+
+        link = data.get("season_link") or {}
+        identity = link.get("identity")
+        if link.get("status") != "BOUND" or not isinstance(identity, dict):
+            return False
+        game = identity.get("game")
+        if game not in NATIVE_SIZES:
+            return False
+        try:
+            trainer = ParsedTrainer.model_validate(identity.get("trainer"))
+        except ValidationError:
+            return False
+        expected_key = hashlib.sha256("\0".join((game, trainer.name, str(trainer.tid),
+            str(trainer.sid), str(trainer.gender), str(trainer.language))).encode()).hexdigest()
+        if not self.writes.selected():
+            return False
+        with self.writes._operation(recovery=True):
+            engine = self.writes.engine
+            engine.files.assert_closed(True)
+            source = engine.files.read_path(Path(self.writes.selected()))
+            read = engine.native.inventory(source)
+            return (read["source_sha256"] == hashlib.sha256(source).hexdigest()
+                and read["game"] == game and read["trainer_key"] == expected_key)
+
+    def _transfer_step(self, name, args, *, context=None):
         from app.launcher.transfer import AuthenticatedTransferRemote, LauncherTransfers
 
         try:
             principal = self.session._principal
             with self.lock:
-                cloud = deepcopy(self.value.get("cloud")) or {}
-            season = (cloud.get("data") or {}).get("season")
+                data = deepcopy(context if context is not None else (self.value.get("cloud") or {}).get("data")) or {}
+            season = data.get("season")
             if principal is None or not season:
                 raise WriteSafetyError("TRANSFER_CONTEXT_UNAVAILABLE")
+            if data.get("_trainer_id", principal.trainer_id) != principal.trainer_id:
+                raise WriteSafetyError("TRANSFER_CONTEXT_UNAVAILABLE")
+            if context is not None and self.stop.is_set():
+                return
             # A robbery acts on the save this season uses, never on another
             # game the trainer happens to have selected.
-            link = (cloud.get("data") or {}).get("season_link") or {}
-            if (
-                name != "transfer_refresh"
-                and link.get("status") == "BOUND"
-                and link.get("identity") != save_identity(self.receipt)
-            ):
+            link = data.get("season_link") or {}
+            wrong_save = (not self._transfer_selected_matches(data) if name == "transfer_fulfil"
+                else name != "transfer_refresh" and link.get("status") == "BOUND"
+                and link.get("identity") != save_identity(self.receipt))
+            if context is not None and self.stop.is_set():
+                return  # a native identity read can outlive the update request
+            if wrong_save:
                 self._patch(
+                    transfer_auto="WRONG_SAVE",
                     write_error=(
                         "Este robo es sobre tu partida de la Liga ("
                         + GAME_NAMES.get(link.get("game"), "otra partida")
@@ -976,6 +1092,7 @@ class LauncherRuntime:
                 AuthenticatedTransferRemote(
                     self.session, season["id"], principal.trainer_id
                 ),
+                stopping=self.stop.is_set,
             )
             aid = args["authorization_id"]
             if name == "transfer_prepare":
@@ -1003,6 +1120,9 @@ class LauncherRuntime:
                 write_error="PokeApp todavía no permite este paso: esperando al otro entrenador o a la verificación. Nada se ha confirmado."
             )
         except WriteSafetyError as error:
+            if str(error) == "TRANSFER_STOPPING":
+                self._patch(write_error=None)
+                return
             if str(error) == "TRANSFER_NO_OPEN_OBLIGATION":
                 # Already fulfilled (by this Launcher or proven meanwhile):
                 # nothing to do and nothing to report; just look again.

@@ -220,14 +220,14 @@ test("installation is deferred while any physical, journal, transfer or sync wor
     ...idle,
     cloud: { data: { transfers: [{ status, obligation }] } },
   });
-  // A decided robbery whose own side is still pending defers the install…
+  // Unknown claim flags still defer the install.
   assert.equal(
     u.installBlocker(
       robbery("COMPETITIVELY_ADJUDICATED", "DONOR_PHYSICAL_PENDING"),
     ),
     "TRANSFER_IN_PROGRESS",
   );
-  // …a side PokeApp proved, or a finished robbery, never does (2026-11-18).
+  // A side PokeApp proved, or a finished robbery, never does (2026-11-18).
   assert.equal(
     u.installBlocker(
       robbery("COMPETITIVELY_ADJUDICATED", "RECIPIENT_VERIFIED"),
@@ -236,6 +236,96 @@ test("installation is deferred while any physical, journal, transfer or sync wor
   );
   assert.equal(u.installBlocker(robbery("RECONCILED", "DONOR_VERIFIED")), null);
   assert.equal(u.installBlocker(robbery("RECONCILED", null)), null);
+});
+
+test("a queued unclaimed robbery can install its sync fix without bypassing local work", () => {
+  const queued = {
+    write: { status: "IDLE", busy: false, restart_blocked_by_recovery: false },
+    cloud_status: "ONLINE",
+    cloud: {
+      data: {
+        transfers: [
+          {
+            status: "COMPETITIVELY_ADJUDICATED",
+            obligation: "DONOR_PHYSICAL_PENDING",
+            claimed: false,
+            apply_started: false,
+          },
+        ],
+      },
+    },
+  };
+  const transfer = queued.cloud.data.transfers[0];
+  const withTransfer = (patch) => ({
+    ...queued,
+    cloud: { data: { transfers: [{ ...transfer, ...patch }] } },
+  });
+  assert.equal(u.installBlocker(queued), null);
+  assert.equal(
+    u.installBlocker(
+      withTransfer({ obligation: "RECIPIENT_PHYSICAL_PENDING" }),
+    ),
+    null,
+  );
+  for (const patch of [
+    { claimed: true },
+    { apply_started: true },
+    { claimed: undefined },
+    { apply_started: undefined },
+    { obligation: "DONOR_RECOVERY_REQUIRED" },
+    { obligation: "DONOR_BLOCKED_UNCERTAIN" },
+    { status: "WAITING_OTHER" },
+  ])
+    assert.equal(u.installBlocker(withTransfer(patch)), "TRANSFER_IN_PROGRESS");
+  assert.equal(
+    u.installBlocker({ ...queued, transfer_auto: "APPLYING" }),
+    "TRANSFER_IN_PROGRESS",
+  );
+  for (const patch of [
+    { status: undefined },
+    { status: "UNKNOWN" },
+    { busy: undefined },
+    { restart_blocked_by_recovery: undefined },
+  ])
+    assert.equal(
+      u.installBlocker({ ...queued, write: { ...queued.write, ...patch } }),
+      "TRANSFER_IN_PROGRESS",
+    );
+  assert.equal(
+    u.installBlocker({ ...queued, write: { ...queued.write, busy: true } }),
+    "WRITE_IN_PROGRESS",
+  );
+  assert.equal(
+    u.installBlocker({
+      ...queued,
+      write: { ...queued.write, status: "PREPARED" },
+    }),
+    "WRITE_PENDING",
+  );
+  assert.equal(
+    u.installBlocker({
+      ...queued,
+      write: { ...queued.write, status: "RECOVERY_REQUIRED" },
+    }),
+    "RECOVERY_PENDING",
+  );
+  // A completed physical write with an unsettled local journal remains blocked,
+  // even when a stale cloud snapshot still says that its claim is queued.
+  assert.equal(
+    u.installBlocker({
+      ...queued,
+      write: {
+        ...queued.write,
+        status: "APPLIED_VERIFIED",
+        restart_blocked_by_recovery: true,
+      },
+    }),
+    "RECOVERY_PENDING",
+  );
+  assert.equal(
+    u.installBlocker({ ...queued, cloud_status: "SYNCING" }),
+    "SYNC_IN_PROGRESS",
+  );
 });
 
 test("restart reconciliation: incomplete install keeps the verified file, success cleans up", async () => {

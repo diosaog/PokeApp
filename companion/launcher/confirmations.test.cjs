@@ -145,6 +145,34 @@ test("a write ticket needs the pending operation it describes", () => {
   );
 });
 
+test("a decided robbery never opens legacy preparation, application or cancellation consent", () => {
+  for (const transfer of [
+    { status: "COMPETITIVELY_ADJUDICATED", side: "source" },
+    { status: "COMPETITIVELY_ADJUDICATED", side: "destination" },
+    {
+      status: "WAITING_OTHER",
+      side: "destination",
+      obligation: "RECIPIENT_PHYSICAL_PENDING",
+    },
+  ]) {
+    const state = {
+      ...base,
+      cloud: {
+        data: { transfers: [{ ...transfer, authorization_id: "robbery" }] },
+      },
+    };
+    for (const kind of [
+      "transfer:prepare",
+      "transfer:apply",
+      "transfer:cancel",
+    ])
+      assert.throws(
+        () => summary(kind, "robbery", state),
+        /se sincroniza automáticamente/,
+      );
+  }
+});
+
 test("open robberies block restores until their delivery is verified", () => {
   assert.equal(robberyOpen([]), false);
   assert.equal(

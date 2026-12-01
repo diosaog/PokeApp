@@ -149,10 +149,10 @@ export const transferLabels: Record<string, string> = {
   COMPETITIVELY_ADJUDICATED: "Robo adjudicado · definitivo",
   RECONCILED: "Robo completado · entregado en las dos partidas",
   PREPARING: "Robo pendiente · preparando guardados",
-  WAITING_OTHER: "Esperando al otro entrenador",
+  WAITING_OTHER: "Sincronización pendiente en la otra partida",
   PENDING_SOURCE: "Guardados preparados · pendiente de la primera parte",
   VERIFYING_SOURCE: "Primera parte aplicada · verificación en curso",
-  PENDING_DESTINATION: "Primera parte verificada · esperando la segunda parte",
+  PENDING_DESTINATION: "Primera parte verificada · entrega pendiente",
   VERIFYING_BOTH: "Segunda parte aplicada · verificación en curso",
   BOTH_VERIFIED_PENDING_IDENTITY: "Verificación en curso",
   COMMITTED: "Robo completado",
@@ -161,16 +161,16 @@ export const transferLabels: Record<string, string> = {
 };
 export const obligationLabels: Record<string, string> = {
   DONOR_PHYSICAL_PENDING:
-    "Retirada pendiente: PokeApp Launcher la aplica sola en cuanto lo abras con el juego cerrado. Hasta entonces tu partida de la Liga no se sincroniza.",
+    "Retirada pendiente: deja PokeApp Launcher abierto con tu partida de la Liga seleccionada y el juego y el emulador cerrados. Se aplica sola, sin aceptar ni confirmar nada. Después se reanuda automáticamente la sincronización de la Liga.",
   DONOR_RECOVERY_REQUIRED:
-    "PokeApp no pudo preparar la retirada en tu partida actual. Abre tu Launcher para reintentarlo.",
+    "La retirada necesita revisión del administrador. Deja el juego y el emulador cerrados y conserva las copias. No tienes que aceptar el robo.",
   DONOR_VERIFIED: "Retirada verificada en tu partida.",
   DONOR_ABSENT_VERIFIED: "Tu partida ya no tenía ese Pokémon: verificado.",
   DONOR_BLOCKED_UNCERTAIN: "Retirada bloqueada: recuperación asistida.",
   RECIPIENT_PHYSICAL_PENDING:
-    "Pendiente de recepción: PokeApp Launcher lo añade solo a tu partida en cuanto lo abras con el juego cerrado. Llega sin objeto equipado.",
+    "Pendiente de recepción: deja PokeApp Launcher abierto con tu partida de la Liga seleccionada y el juego y el emulador cerrados. Lo añade solo, sin aceptar ni confirmar nada, y llega sin objeto equipado.",
   RECIPIENT_RECOVERY_REQUIRED:
-    "PokeApp no pudo preparar la entrega en tu partida actual (¿cajas llenas?). Libera un hueco y abre tu Launcher.",
+    "La entrega necesita revisión del administrador. Comprueba que tienes un hueco libre en las cajas; después deja el juego y el emulador cerrados y conserva las copias. No tienes que aceptar el robo.",
   RECIPIENT_VERIFIED: "Pokémon recibido y verificado en tu partida.",
   RECIPIENT_BLOCKED_UNCERTAIN: "Entrega bloqueada: recuperación asistida.",
 };
@@ -186,6 +186,13 @@ const withdrawable = [
 // this trainer; the robber's own cancelled attempt, only for a day, so its
 // reason can still be read.
 const finishedTransfer = ["COMMITTED", "CANCELLED", "RECONCILED"];
+// An obligation is already an adjudicated robbery, even if an older cached
+// phase label survives. Its physical sync never asks the victim to accept.
+function displayTransferStatus(transfer: Model<"TransferSummary">) {
+  return transfer.obligation && !finishedTransfer.includes(transfer.status)
+    ? "COMPETITIVELY_ADJUDICATED"
+    : transfer.status;
+}
 function transferInProgress(transfer: Model<"TransferSummary">) {
   if (transfer.status === "CANCELLED")
     return (
@@ -410,7 +417,7 @@ export function Inventory() {
                 </div>
                 <Tag>
                   {transfer
-                    ? (transferLabels[transfer.status] ??
+                    ? (transferLabels[displayTransferStatus(transfer)] ??
                       "Estado del robo no disponible")
                     : item.training_status === "RESERVED"
                       ? "Aplicándose"
@@ -518,10 +525,10 @@ export function Inventory() {
               <p>
                 {transfer.side === "destination"
                   ? "Tu robo. PokeApp te entrega el Pokémon sin que tengas que hacer nada."
-                  : "PokeApp ha decidido un robo sobre uno de tus Pokémon. No necesita tu aprobación."}
+                  : "Hay un robo sobre uno de tus Pokémon. No necesita tu aprobación."}
               </p>
               <Tag>
-                {transferLabels[transfer.status] ??
+                {transferLabels[displayTransferStatus(transfer)] ??
                   "Estado del robo no disponible"}
               </Tag>
               {transfer.status === "CANCELLED" &&
@@ -534,13 +541,23 @@ export function Inventory() {
                     "Estado de la entrega no disponible"}
                 </p>
               )}
+              {!transfer.obligation &&
+                transfer.status === "COMPETITIVELY_ADJUDICATED" && (
+                  <p>
+                    La sincronización es automática: deja el Launcher abierto
+                    con tu partida de la Liga seleccionada y el juego y el
+                    emulador cerrados. No tienes que aceptar ni confirmar el
+                    robo.
+                  </p>
+                )}
               {transfer.obligation?.endsWith("_PENDING") &&
                 insideLauncher() && (
                   <Link className="text-link" to={deliveriesPath}>
-                    Abrir la entrega en el Launcher →
+                    Ver sincronización automática en el Launcher →
                   </Link>
                 )}
               {transfer.side === "destination" &&
+                !transfer.obligation &&
                 withdrawable.includes(transfer.status) && (
                   <button
                     type="button"
