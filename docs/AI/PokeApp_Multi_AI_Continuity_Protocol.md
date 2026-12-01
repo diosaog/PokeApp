@@ -3,8 +3,9 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Active release (2026-12-01): automatic badge eggs, target Launcher 0.26.21 and
-migration 094, IMPLEMENTED / VALIDATING PUBLICATION. Never deploy an older
+Latest release (2026-12-01): automatic badge eggs, source `56a6849`, Launcher
+0.26.21 and migration 094, PUBLISHED / VERIFIED. API `635f4522`, verifier
+`458f7cbf`, web `e0e38fe1`. Never deploy an older
 verifier with the new egg provenance: API and worker share registration logic.
 Roulette remains hidden and intact per the latest owner instruction.
 [Contract, boundaries and evidence](../work-in-progress/automatic-badge-eggs-2026-12-01.md).
