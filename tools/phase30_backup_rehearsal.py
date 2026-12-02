@@ -449,6 +449,14 @@ def rehearse(args) -> dict:
 
             before_097 = rehearsal_097.restored_before(pg)
 
+        # 098 moves confirmed death histories to their confirmed save: record the
+        # footprint, every participant's totals and League rows first.
+        before_098 = None
+        if any(m.name[:3] == "098" for m in PENDING):
+            from tools import validate_phase098_death_checkpoint as rehearsal_098
+
+            before_098 = rehearsal_098.restored_before(pg)
+
         report["applied"] = {}
         # Production's supautils.policy_grants lets postgres manage policies on
         # storage.objects (read from pg_settings). Vanilla PostgreSQL has no
@@ -615,6 +623,12 @@ def rehearse(args) -> dict:
                    "097 on the real copy: season setup and cancellation preview answer as service_role; "
                    "browsers and the private predecessor keep their ACL (rolled back)",
                    report["phase097_lifecycle_grant"]["problems"])
+            if migration.name.startswith("098_"):
+                report["phase098_death_checkpoint"] = rehearsal_098.restored_verify(pg, before_098)
+                ok(report["phase098_death_checkpoint"]["status"] == "PASS",
+                   "098 on the real copy: confirmed histories are known and stay known after tracking; one "
+                   "confirmation of a source-error blocker suffices; a refusal leaves no trace (rolled back)",
+                   report["phase098_death_checkpoint"]["problems"])
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -660,6 +674,10 @@ def rehearse(args) -> dict:
         if before_096 is not None and not report.get("phase096_restored", {}).get("problems", ["missing"]):
             # Verified above: one new reward-only row, every existing row identical.
             expected_086.add("public.shop_items")
+        checkpoint_098 = report.get("phase098_death_checkpoint", {})
+        if before_098 is not None and checkpoint_098.get("status") == "PASS" and checkpoint_098.get("footprint"):
+            # Verified above row by row: only the footprint histories, only checkpoint/revision/updated_at.
+            expected_086.add("public.league_death_history")
         if reranked:
             # New «Jornada corregida» rows are verified above; old rows must not move.
             outbox_sql += (" where t.id::text not in (select x.id::text from public.discord_announcements x"
@@ -684,6 +702,15 @@ def rehearse(args) -> dict:
             from tools import validate_phase091_shop_identity as catalog_views
 
             allowed_reads |= catalog_views.dependent_views(pg)
+        if before_098 is not None and checkpoint_098.get("status") == "PASS" and checkpoint_098.get("footprint"):
+            # Verified above: League rows changed only for the footprint participants.
+            footprint_seasons = pg.lines(
+                "select distinct season_id from public.season_players where id = any(array["
+                + ",".join(f"'{pid}'::uuid" for pid in checkpoint_098["footprint"]) + "])",
+                "supabase_admin",
+            )
+            allowed_reads |= {f"{read} {sid}" for sid in footprint_seasons
+                              for read in ("league_general_read", "league_live")}
         report["phase086_changed_reads"] = sorted(
             k for k in reads_before if reads_before[k] != reads_after.get(k) and k in allowed_reads)
         unexplained = {

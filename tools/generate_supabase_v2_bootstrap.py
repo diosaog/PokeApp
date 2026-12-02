@@ -106,6 +106,7 @@ EXPECTED_MIGRATIONS = [
     "095_badge_egg_team_lock.sql",
     "096_accumulating_roulette.sql",
     "097_lifecycle_counts_backend_grant.sql",
+    "098_death_history_confirmed_checkpoint.sql",
 ]
 
 FORBIDDEN_TOKENS = [

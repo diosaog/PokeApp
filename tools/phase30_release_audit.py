@@ -85,8 +85,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # the cancellation preview and season cancel/discard answered 503. Applied
 # once as 20261202174022 after a fresh backup and an 18/18 rehearsal that
 # reproduced the failure on the real copy before 097 and its answer after.
+# 098 (2026-12-02, owner: «primero solucionar lo de Miguel»): a confirmed
+# source-error death history moves its checkpoint to the confirmed save, so one
+# confirmation makes it known (STeeLAG's 18:53 confirmation had left it at 31).
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 97]
-PENDING: list[Path] = []
+PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("098_")]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

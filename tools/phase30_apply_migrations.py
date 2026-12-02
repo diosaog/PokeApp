@@ -205,6 +205,10 @@ def preflight(args) -> dict:
             grant = rehearsal.get("phase097_lifecycle_grant")
             if not isinstance(grant, dict) or grant.get("status") != "PASS":
                 problems.append("097 real-copy verification (season setup and cancellation preview as service_role) did not pass")
+        if any(m.name.startswith("098_") for m in PENDING):
+            checkpoint = rehearsal.get("phase098_death_checkpoint")
+            if not isinstance(checkpoint, dict) or checkpoint.get("status") != "PASS":
+                problems.append("098 real-copy verification (confirmed death histories, one-confirmation path) did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],
