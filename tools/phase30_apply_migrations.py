@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '096_accumulating_roulette.sql': 'c08d6f4062d23302d4b96532762a6f357ef212071af80cfd550cd3094e4c0951',
     '095_badge_egg_team_lock.sql': '4d8f4c1a3a03fa14ea76433a9f03a76785a4bd1348648e3951643b0c13a2f425',
     '094_badge_egg_rewards.sql': '0776fe0fde23d274ee59872988670019e13cb59d9f8ba7fd47e11633042d7b06',
     '093_match_replays.sql': 'aa9bf536648e650016adc40ff240c64e9537b0614cd0b52de09608679273357c',
