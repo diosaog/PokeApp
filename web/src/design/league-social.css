@@ -211,7 +211,11 @@
 
 .league-match-card.league-replay-card {
   position: relative;
-  display: block;
+  /* A column: the match fills the card and its action row stays inside it.
+     As a block with a 100%-tall main button, a stretched grid card clipped
+     that row (overflow: hidden), hiding «Registrar resultado» (2026-12-02). */
+  display: flex;
+  flex-direction: column;
   padding: 0;
   overflow: hidden;
   min-width: 0;
@@ -231,9 +235,9 @@
 }
 .league-replay-main {
   display: grid;
+  flex: 1 1 auto;
   gap: 16px;
   width: 100%;
-  height: 100%;
   padding: 20px;
   border: 0;
   border-radius: 0;
@@ -340,6 +344,32 @@
   background: var(--c-surface-2);
   color: var(--c-text-soft);
   font-size: 0.75rem;
+}
+/* Open matchday: the card chooses the winner; the replay is this secondary
+   action (a link once it exists). */
+.league-replay-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+a.league-replay-secondary:hover,
+a.league-replay-secondary:focus-visible {
+  color: var(--c-gold);
+}
+.league-replay-secondary.has-replay {
+  color: var(--c-gold-soft);
+}
+span.league-replay-secondary {
+  opacity: 0.7;
+}
+.league-replay-caption.is-result {
+  color: var(--c-gold-soft);
+  font-weight: 700;
 }
 .league-replay-dialog .dialog-body {
   display: grid;

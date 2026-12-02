@@ -143,6 +143,11 @@ export function LeagueReplayCard({
     Boolean(replay ? replay.can_edit : me && owner);
   const unavailable = !replay && (state.pending || Boolean(state.error));
   const watch = replay && replayWatchUrl(replay.watch_url);
+  // While the day is open and the viewer may record results, touching the
+  // match chooses its winner (as before the replays arrived, owner 2026-12-02);
+  // the replay keeps its own button below the card.
+  const recording = Boolean(onResult);
+  const resultLabel = `${winner ? "Cambiar" : "Registrar"} resultado: ${matchup}`;
   const body = (
     <>
       <span className="league-replay-kicker">
@@ -166,22 +171,28 @@ export function LeagueReplayCard({
       <span className="league-replay-result">
         {winner ? `Victoria de ${winner}` : "Resultado pendiente"}
       </span>
-      <span className={`league-replay-caption${watch ? " has-replay" : ""}`}>
-        {watch ? (
-          <Play size={16} aria-hidden="true" />
-        ) : (
-          <Film size={16} aria-hidden="true" />
-        )}
-        {watch
-          ? "Ver replay"
-          : state.pending
-            ? "Consultando replay…"
-            : unavailable
-              ? "Replay no disponible ahora"
-              : canEdit
-                ? "Añadir replay"
-                : "Sin replay"}
-      </span>
+      {recording ? (
+        <span className="league-replay-caption is-result">
+          {winner ? "Toca para cambiar el ganador" : "Toca para elegir el ganador"}
+        </span>
+      ) : (
+        <span className={`league-replay-caption${watch ? " has-replay" : ""}`}>
+          {watch ? (
+            <Play size={16} aria-hidden="true" />
+          ) : (
+            <Film size={16} aria-hidden="true" />
+          )}
+          {watch
+            ? "Ver replay"
+            : state.pending
+              ? "Consultando replay…"
+              : unavailable
+                ? "Replay no disponible ahora"
+                : canEdit
+                  ? "Añadir replay"
+                  : "Sin replay"}
+        </span>
+      )}
     </>
   );
   return (
@@ -190,7 +201,17 @@ export function LeagueReplayCard({
         className="league-match-card league-replay-card"
         aria-label={`Combate: ${matchup}`}
       >
-        {watch ? (
+        {recording ? (
+          <button
+            type="button"
+            className="league-replay-main"
+            disabled={resultDisabled}
+            onClick={onResult}
+            aria-label={resultLabel}
+          >
+            {body}
+          </button>
+        ) : watch ? (
           <a
             className="league-replay-main"
             href={watch}
@@ -211,7 +232,7 @@ export function LeagueReplayCard({
             {body}
           </button>
         )}
-        {canEdit && !unavailable && (
+        {canEdit && !unavailable && (!recording || replay) && (
           <button
             type="button"
             className="league-replay-pencil"
@@ -222,17 +243,33 @@ export function LeagueReplayCard({
             <Pencil size={16} />
           </button>
         )}
-        {onResult && (
+        {recording && (watch || canEdit) && (
           <div className="league-replay-actions">
-            <button
-              type="button"
-              className="league-replay-result-edit"
-              disabled={resultDisabled}
-              onClick={onResult}
-              aria-label={`${winner ? "Cambiar" : "Registrar"} resultado: ${matchup}`}
-            >
-              {winner ? "Cambiar resultado" : "Registrar resultado"}
-            </button>
+            {watch ? (
+              <a
+                className="league-replay-result-edit league-replay-secondary has-replay"
+                href={watch}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ver replay: ${matchup}`}
+              >
+                <Play size={15} aria-hidden="true" /> Ver replay
+              </a>
+            ) : unavailable ? (
+              <span className="league-replay-result-edit league-replay-secondary">
+                <Film size={15} aria-hidden="true" />{" "}
+                {state.pending ? "Consultando replay…" : "Replay no disponible ahora"}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="league-replay-result-edit league-replay-secondary"
+                onClick={() => setEditing(true)}
+                aria-label={`Añadir replay: ${matchup}`}
+              >
+                <Film size={15} aria-hidden="true" /> Añadir replay
+              </button>
+            )}
           </div>
         )}
       </article>

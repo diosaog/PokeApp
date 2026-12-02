@@ -343,16 +343,52 @@ it("tolerates legacy read mocks and ignores another season's replay records", ()
     screen.queryByRole("link", { name: /Ver replay/ }),
   ).not.toBeInTheDocument();
 });
-it("keeps editing the official winner on a separate explicit action", () => {
+it("on an open matchday, touching the match chooses its winner (owner 2026-12-02)", () => {
   const { container } = render(
     <ParticipantResults data={data} dayId="day" dayNumber={1} />,
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Cambiar resultado: Anto contra Iker" }),
-  );
+  const card = screen.getByRole("button", {
+    name: "Cambiar resultado: Anto contra Iker",
+  });
+  // The whole card is the result action, as before the replays arrived.
+  expect(card).toHaveClass("league-replay-main");
+  expect(card).toHaveTextContent("Toca para cambiar el ganador");
+  fireEvent.click(card);
   expect(screen.getByRole("dialog", { name: "¿Quién ganó?" })).toBeVisible();
   expect(
     screen.queryByRole("dialog", { name: "Replay del combate" }),
   ).not.toBeInTheDocument();
   expect(container.querySelector("button button, a button")).toBeNull();
+});
+it("on an open matchday the replay keeps its own button below the match", () => {
+  render(<ParticipantResults data={data} dayId="day" dayNumber={1} />);
+  // No replay yet: one «Añadir replay» button, no duplicate pencil.
+  expect(
+    screen.queryByRole("button", { name: /Editar replay/ }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Añadir replay: Anto contra Iker" }),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Replay del combate" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("dialog", { name: "¿Quién ganó?" }),
+  ).not.toBeInTheDocument();
+});
+it("on an open matchday an existing replay is a link below the match and stays editable", () => {
+  mocks.response = { season_id: "season", items: [record()] };
+  render(<ParticipantResults data={data} dayId="day" dayNumber={1} />);
+  const link = screen.getByRole("link", { name: "Ver replay: Anto contra Iker" });
+  expect(link).toHaveAttribute(
+    "href",
+    "https://api.example.test/v1/replays/opaque-token/watch",
+  );
+  expect(link).toHaveAttribute("target", "_blank");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Editar replay: Anto contra Iker" }),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Replay del combate" }),
+  ).toBeVisible();
 });

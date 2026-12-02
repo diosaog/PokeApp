@@ -74,7 +74,7 @@ export function ParticipantResults({
       </div>
       <p>
         {editable
-          ? "Abre la tarjeta para ver o añadir el replay. Registra el ganador con el botón de resultado."
+          ? "Toca un combate para elegir el ganador. Puedes revisar cualquier resultado antes de cerrar la jornada; el replay se añade con el botón de cada combate."
           : "Esta jornada ya no admite cambios ordinarios. Las correcciones oficiales se realizan desde Administración."}
       </p>
       {/* While the dialog is open the page behind it is inert: the dialog
