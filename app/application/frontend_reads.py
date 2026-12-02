@@ -117,19 +117,20 @@ def public_daily_standing(snapshot, standing):
 
 
 def concurrently(*calls):
-    """Run independent read-only calls at once and return their results in order.
+    """Run a screen's independent reads and return their results in order.
 
-    Each call is one round trip to Supabase over the process-wide HTTP/1.1
-    pool (built for concurrent use). Running a screen's independent reads in
-    parallel removes the sum of their latencies. Errors keep their sequential
-    meaning: results are consumed in the given order, so the first failing call
-    of that order raises (e.g. an unknown season is still a 404 first).
+    They run ONE AFTER ANOTHER on purpose; the name stays so the call sites keep
+    marking which reads are independent. On 2026-12-02 they ran at once (up to
+    eight per screen). Opening the web fires about ten screen reads together, so
+    one page load put dozens of queries on PostgREST, whose database pool holds
+    about ten connections and answers 503 after waiting 10 s for one
+    (`db_pool_acquisition_timeout`). With six trainers playing, reads took
+    5–16 s and some failed («No se pudo conectar con PokeApp»). Sequential reads
+    keep at most one Supabase query in flight per request, the load the pool
+    was sized for. The first failing call, in the given order, raises (an
+    unknown season is still a 404 first).
     """
-    from concurrent.futures import ThreadPoolExecutor
-
-    with ThreadPoolExecutor(max_workers=min(8, len(calls)), thread_name_prefix="read") as pool:
-        futures = [pool.submit(call) for call in calls]
-    return [future.result() for future in futures]
+    return [call() for call in calls]
 
 
 class FrontendReads:

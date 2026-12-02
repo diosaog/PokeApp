@@ -357,8 +357,9 @@ class TeamPreviewTests(unittest.TestCase):
 
 
     def sequential_and_parallel(self, **query):
-        """The same request with every read one after another (as before) and
-        with the independent reads together: same answer, same reads."""
+        """The same request with every read forced one after another (the
+        reference) and through the real path: same answer, same reads. Returns
+        how many reads the real path had in flight at once."""
         self.store.calls.clear()
         with patch(
             "app.application.team_preview.concurrently",
@@ -391,19 +392,20 @@ class TeamPreviewTests(unittest.TestCase):
         self.assertEqual(sorted(map(repr, self.store.calls)), sequential_calls)
         return flight["peak"]
 
-    def test_independent_reads_run_together_with_the_same_answer(self):
+    def test_reads_never_overlap_and_give_the_same_answer(self):
         # Season, names and roster; then the day, its locks and the owner's
-        # private lock: three queries in flight at once each time.
-        self.assertGreaterEqual(
-            self.sequential_and_parallel(mode="battle", trainer_id=TRAINER_ID), 3
+        # private lock: one query in flight at a time (PostgREST's small pool,
+        # production 2026-12-02), same answer and same reads as before.
+        self.assertEqual(
+            self.sequential_and_parallel(mode="battle", trainer_id=TRAINER_ID), 1
         )
-        self.assertGreaterEqual(
-            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 3
+        self.assertEqual(
+            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 1
         )
 
-    def test_provisional_parties_of_both_trainers_are_read_together(self):
+    def test_provisional_parties_of_both_trainers_are_read_one_after_another(self):
         # No Team Lock yet: each selected trainer's synchronized party is its
-        # own chain of reads, and the two chains overlap.
+        # own chain of reads; the two chains never overlap.
         self.store.data["public_team_locks"] = []
         self.store.data["team_locks"] = []
         self.store.data["season_players"] += [
@@ -411,8 +413,8 @@ class TeamPreviewTests(unittest.TestCase):
                  current_save_file_id=None, status="active")
             for t in (RIVAL, THIRD)
         ]
-        self.assertGreaterEqual(
-            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 2
+        self.assertEqual(
+            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 1
         )
 
 if __name__ == "__main__":

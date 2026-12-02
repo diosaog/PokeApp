@@ -1,7 +1,9 @@
-"""The trainer lookup and the session guard run together after the token is
-verified, without changing which outcome decides a request."""
+"""After the token is verified, the trainer lookup and then the session guard
+run one after the other (never together: production 2026-12-02, PostgREST's
+small pool), and the outcome that decides a request keeps its order."""
 
 import threading
+import time
 import unittest
 
 from fastapi.testclient import TestClient
@@ -20,14 +22,30 @@ from test_api_phase8b import (
 HEADERS = {"Authorization": "Bearer synthetic-access"}
 
 
+class Flight:
+    """Records the order of the calls and how many were in flight at once."""
+
+    def __init__(self):
+        self.lock, self.now, self.peak, self.order = threading.Lock(), 0, 0, []
+
+    def run(self, name):
+        with self.lock:
+            self.now += 1
+            self.peak = max(self.peak, self.now)
+            self.order.append(name)
+        time.sleep(0.05)
+        with self.lock:
+            self.now -= 1
+
+
 class Lookup(FakePrincipalRepository):
-    def __init__(self, barrier=None, fail=None, missing=False):
+    def __init__(self, flight=None, fail=None, missing=False):
         super().__init__()
-        self.barrier, self.fail, self.missing = barrier, fail, missing
+        self.flight, self.fail, self.missing = flight, fail, missing
 
     def find_by_auth_user_id(self, auth_user_id):
-        if self.barrier is not None:
-            self.barrier.wait(timeout=5)
+        if self.flight is not None:
+            self.flight.run("lookup")
         if self.fail is not None:
             raise self.fail
         found = super().find_by_auth_user_id(auth_user_id)
@@ -35,14 +53,14 @@ class Lookup(FakePrincipalRepository):
 
 
 class Guard:
-    def __init__(self, barrier=None, allowed=True):
-        self.barrier, self.allowed = barrier, allowed
+    def __init__(self, flight=None, allowed=True):
+        self.flight, self.allowed = flight, allowed
         self.calls = []
 
     def valid_session(self, uid, token):
         self.calls.append((uid, token))
-        if self.barrier is not None:
-            self.barrier.wait(timeout=5)
+        if self.flight is not None:
+            self.flight.run("guard")
         if isinstance(self.allowed, Exception):
             raise self.allowed
         return self.allowed
@@ -67,15 +85,21 @@ def client(repo, guard, verifier=None):
 
 
 class PrincipalConcurrencyTests(unittest.TestCase):
-    def test_lookup_and_guard_overlap(self):
-        # Both calls wait on the same two-party barrier: sequential calls would
-        # time out (BrokenBarrierError) instead of meeting.
-        barrier = threading.Barrier(2)
-        guard = Guard(barrier)
-        with client(Lookup(barrier), guard) as api:
+    def test_lookup_then_guard_never_together(self):
+        flight = Flight()
+        guard = Guard(flight)
+        with client(Lookup(flight), guard) as api:
             response = api.get("/v1/me", headers=HEADERS)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(guard.calls, [(AUTH_USER_ID, "synthetic-access")])
+        self.assertEqual(flight.order, ["lookup", "guard"])
+        self.assertEqual(flight.peak, 1)
+
+    def test_unknown_trainer_never_reaches_the_guard(self):
+        guard = Guard()
+        with client(Lookup(missing=True), guard) as api:
+            self.assertEqual(api.get("/v1/me", headers=HEADERS).status_code, 401)
+        self.assertEqual(guard.calls, [])
 
     def test_unverified_token_never_reaches_lookup_or_guard(self):
         repo, guard = Lookup(), Guard()
