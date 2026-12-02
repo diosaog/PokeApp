@@ -346,21 +346,32 @@ class FrontendReads:
         return progress_read(rows[0])
 
     def pc(self, sid, tid):
-        self.season(sid)
-        return self._pc(sid, tid)
+        # Inicio's «Tu equipo»: the season check and the save chain together;
+        # an unknown season is still the first error.
+        return concurrently(lambda: self.season(sid), lambda: self._pc(sid, tid))[1]
 
     def trainer_collection(self, sid, tid):
-        season = self.season(sid)
-        players = self.rows("season_players", "id,status,current_save_file_id", season_id=sid, trainer_id=tid)
+        # Two rounds instead of one query after another: the season with the
+        # participant, then the counter with the save chain. Errors keep their
+        # order (season, participant, counter, collection).
+        season, players = concurrently(
+            lambda: self.season(sid),
+            lambda: self.rows("season_players", "id,status,current_save_file_id",
+                              season_id=sid, trainer_id=tid),
+        )
         if not players:
             raise NotFoundError("Participant not found")
         if len(players) != 1:
             raise PersistenceError("Ambiguous participant")
-        stats = self.rows("season_player_stats", "revived_after_wipe",
-                          season_player_id=players[0]["id"])
-        if len(stats) > 1:
-            raise PersistenceError("Ambiguous counter")
-        collection = self._pc(sid, tid, public=True)
+
+        def counter():
+            stats = self.rows("season_player_stats", "revived_after_wipe",
+                              season_player_id=players[0]["id"])
+            if len(stats) > 1:
+                raise PersistenceError("Ambiguous counter")
+            return stats
+
+        stats, collection = concurrently(counter, lambda: self._pc(sid, tid, public=True))
         # During preparation no competitive save may be linked yet. The current
         # participant's synced save can still supply the existing PUBLIC field
         # allowlist. Never use it as an official lock or competitive evidence.

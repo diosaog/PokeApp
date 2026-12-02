@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -41,16 +43,31 @@ def resolve_principal(token, container, *, expected_auth_user_id=None):
         raise map_session_error(exc) from exc
     if expected_auth_user_id is not None and user.user_id != expected_auth_user_id:
         raise invalid_session_error()
+    # Once Supabase has verified the token, the trainer lookup and the session
+    # guard need only its user: they run together (one round trip instead of
+    # two on every authenticated request). Outcomes keep their sequential
+    # order: a lookup failure or a missing trainer decides first, exactly as
+    # when the guard ran only afterwards.
+    account_service = container.account_service
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="principal") as pool:
+        trainer_lookup = pool.submit(
+            container.principal_repository.find_by_auth_user_id, user.user_id
+        )
+        # Session revocation cannot be bypassed by switching registration/profile UI off.
+        session_guard = (
+            pool.submit(account_service.valid_session, user.user_id, token)
+            if account_service is not None
+            else None
+        )
     try:
-        trainer = container.principal_repository.find_by_auth_user_id(user.user_id)
+        trainer = trainer_lookup.result()
     except AuthError as exc:
         raise unavailable_error() from exc
     if trainer is None:
         raise invalid_session_error()
-    # Session revocation cannot be bypassed by switching registration/profile UI off.
-    if container.account_service is not None:
+    if session_guard is not None:
         try:
-            if not container.account_service.valid_session(user.user_id, token):
+            if not session_guard.result():
                 raise invalid_session_error()
         except AuthError:
             raise unavailable_error() from None

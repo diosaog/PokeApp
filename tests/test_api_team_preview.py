@@ -2,7 +2,10 @@
 
 from copy import deepcopy
 from dataclasses import replace
+import threading
+import time
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -352,6 +355,65 @@ class TeamPreviewTests(unittest.TestCase):
             )
         )
 
+
+    def sequential_and_parallel(self, **query):
+        """The same request with every read one after another (as before) and
+        with the independent reads together: same answer, same reads."""
+        self.store.calls.clear()
+        with patch(
+            "app.application.team_preview.concurrently",
+            side_effect=lambda *calls: [call() for call in calls],
+        ):
+            sequential = self.get(**query)
+        sequential_calls = sorted(map(repr, self.store.calls))
+        self.store.calls.clear()
+        lock, flight = threading.Lock(), {"now": 0, "peak": 0}
+        rows = self.store.rows
+
+        def slow_rows(*args, **kwargs):
+            with lock:
+                flight["now"] += 1
+                flight["peak"] = max(flight["peak"], flight["now"])
+            try:
+                time.sleep(0.05)
+                return rows(*args, **kwargs)
+            finally:
+                with lock:
+                    flight["now"] -= 1
+
+        self.store.rows = slow_rows
+        try:
+            parallel = self.get(**query)
+        finally:
+            self.store.rows = rows
+        self.assertEqual(parallel.status_code, 200, parallel.text)
+        self.assertEqual(parallel.json(), sequential.json())
+        self.assertEqual(sorted(map(repr, self.store.calls)), sequential_calls)
+        return flight["peak"]
+
+    def test_independent_reads_run_together_with_the_same_answer(self):
+        # Season, names and roster; then the day, its locks and the owner's
+        # private lock: three queries in flight at once each time.
+        self.assertGreaterEqual(
+            self.sequential_and_parallel(mode="battle", trainer_id=TRAINER_ID), 3
+        )
+        self.assertGreaterEqual(
+            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 3
+        )
+
+    def test_provisional_parties_of_both_trainers_are_read_together(self):
+        # No Team Lock yet: each selected trainer's synchronized party is its
+        # own chain of reads, and the two chains overlap.
+        self.store.data["public_team_locks"] = []
+        self.store.data["team_locks"] = []
+        self.store.data["season_players"] += [
+            dict(id=str(uuid4()), season_id=SID, trainer_id=t,
+                 current_save_file_id=None, status="active")
+            for t in (RIVAL, THIRD)
+        ]
+        self.assertGreaterEqual(
+            self.sequential_and_parallel(trainer_id=RIVAL, second_trainer_id=THIRD), 2
+        )
 
 if __name__ == "__main__":
     unittest.main()

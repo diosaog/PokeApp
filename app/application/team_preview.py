@@ -12,7 +12,7 @@ official lock, never another matchday's lock and never published anywhere.
 import re
 
 from app.api.team_preview_models import TeamPreviewRead
-from app.application.frontend_reads import FrontendReads
+from app.application.frontend_reads import FrontendReads, concurrently
 from app.repositories.errors import NotFoundError, PersistenceError
 
 
@@ -23,11 +23,17 @@ def team_preview(
     if single_public and (selection.mode != "spectator" or selection.second_trainer_id):
         raise ValueError("Single public projection requires spectator selection")
     reads = FrontendReads(repository)
-    season = reads.season(season_id)
-    names = {str(t.id): t.display_name for t in reads.trainers()}
-    roster = reads.rows(
-        "public_season_players", "trainer_id,status", season_id=season_id
+    # Season, names and roster are independent: one round trip (production
+    # p50 of this read was ~1.1 s with every query one after another).
+    # Results keep their order, so an unknown season is still the first error.
+    season, trainer_rows, roster = concurrently(
+        lambda: reads.season(season_id),
+        reads.trainers,
+        lambda: reads.rows(
+            "public_season_players", "trainer_id,status", season_id=season_id
+        ),
     )
+    names = {str(t.id): t.display_name for t in trainer_rows}
     by_trainer = {p["trainer_id"]: p for p in roster}
     if len(by_trainer) != len(roster):
         raise PersistenceError("Ambiguous preview roster")
@@ -56,39 +62,66 @@ def team_preview(
         raise NotFoundError("Preview participant not found")
     day_id = season["current_matchday_id"]
     day = None
-    if day_id:
-        days = reads.rows(
-            "public_matchdays", "id,number,status", id=day_id, season_id=season_id
-        )
-        if len(days) != 1:
-            raise PersistenceError("Preview day unavailable")
-        day = days[0]
     teams = []
     official = {}
-    if day:
-        # One bounded public query for the day; no per-player read loop. Private
-        # columns are never selected here, including when the viewer is selected.
-        public = reads.rows(
-            "public_team_locks",
-            "trainer_id,matchday_id,locked_at,is_late,timing_status,public_team_snapshot",
-            season_id=season_id,
-            matchday_id=day_id,
-        )
-        locks = {r["trainer_id"]: r for r in public}
-        if len(locks) != len(public):
-            raise PersistenceError("Ambiguous preview locks")
-        # Resolve only the already-public team slots to persisted entity flags.
-        # The snapshot itself remains the source for public display; entity IDs
-        # never cross this read boundary.
-        entity_by_slot = {}
-        public_flags = {}
-        if callable(getattr(repository, "public_pokemon_flags", None)):
-            flag_sources = reads.rows(
+    if day_id:
+        flags_enabled = callable(getattr(repository, "public_pokemon_flags", None))
+        # The owner's private SELECT keeps its exact condition (battle mode and
+        # the server-authenticated viewer selected), only decided up front.
+        own_selected = selection.mode == "battle" and viewer_trainer_id in selected
+
+        def the_day():
+            days = reads.rows(
+                "public_matchdays", "id,number,status", id=day_id, season_id=season_id
+            )
+            if len(days) != 1:
+                raise PersistenceError("Preview day unavailable")
+            return days[0]
+
+        def public_locks():
+            # One bounded public query for the day; no per-player read loop.
+            # Private columns are never selected here, including when the
+            # viewer is selected.
+            public = reads.rows(
+                "public_team_locks",
+                "trainer_id,matchday_id,locked_at,is_late,timing_status,public_team_snapshot",
+                season_id=season_id,
+                matchday_id=day_id,
+            )
+            locks = {r["trainer_id"]: r for r in public}
+            if len(locks) != len(public):
+                raise PersistenceError("Ambiguous preview locks")
+            return locks
+
+        # Every query below depends only on the day: one round trip.
+        day, locks, flag_sources, private = concurrently(
+            the_day,
+            public_locks,
+            lambda: reads.rows(
                 "team_locks",
                 "trainer_id,matchday_id,save_file_id,public_team_snapshot",
                 season_id=season_id,
                 matchday_id=day_id,
             )
+            if flags_enabled
+            else [],
+            # Only the server-authenticated owner can reach this SELECT.
+            lambda: reads.rows(
+                "team_locks",
+                "trainer_id,matchday_id,locked_at,is_late,private_team_snapshot",
+                season_id=season_id,
+                matchday_id=day_id,
+                trainer_id=viewer_trainer_id,
+            )
+            if own_selected
+            else [],
+        )
+        # Resolve only the already-public team slots to persisted entity flags.
+        # The snapshot itself remains the source for public display; entity IDs
+        # never cross this read boundary.
+        entity_by_slot = {}
+        public_flags = {}
+        if flags_enabled:
             flag_sources = [
                 row for row in flag_sources
                 if isinstance(row.get("save_file_id"), str)
@@ -112,14 +145,6 @@ def team_preview(
             timing = source.get("timing_status", "unknown") if source else "unknown"
             key = "public_team_snapshot"
             if own:
-                # Only the server-authenticated owner can reach this SELECT.
-                private = reads.rows(
-                    "team_locks",
-                    "trainer_id,matchday_id,locked_at,is_late,private_team_snapshot",
-                    season_id=season_id,
-                    matchday_id=day_id,
-                    trainer_id=viewer_trainer_id,
-                )
                 if len(private) > 1:
                     raise PersistenceError("Ambiguous own lock")
                 source = private[0] if private else None
@@ -153,12 +178,23 @@ def team_preview(
             official[tid] = lock
     # Fixed day, or none yet: every selected trainer gets an entry.
     live = not single_public and season["status"] in ("draft", "active")
+    # Each provisional party is its own chain of reads: the selected trainers'
+    # chains run together, consumed in selection order.
+    missing = list(dict.fromkeys(
+        tid for tid in selected if live and official.get(tid) is None
+    ))
+    provisionals = dict(zip(missing, concurrently(*(
+        (lambda tid=tid: _provisional(
+            reads, season_id, tid, selection.mode == "battle" and tid == viewer_trainer_id
+        ))
+        for tid in missing
+    )))) if missing else {}
     for tid in selected:
         own = selection.mode == "battle" and tid == viewer_trainer_id
         lock, provisional, reason = official.get(tid), None, None
         if lock is None:
             provisional, reason = (
-                _provisional(reads, season_id, tid, own) if live else (None, "no_team_lock")
+                provisionals[tid] if live else (None, "no_team_lock")
             )
         teams.append(
             dict(trainer_id=tid, visibility="self" if own else "public", lock=lock,
