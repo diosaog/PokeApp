@@ -82,9 +82,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # rehearsal: 114 tables and 116 reads identical, only that shop_items row added.
 # 097 (2026-12-02, owner: «solucionalo ya»): one grant. 094 had revoked
 # lifecycle_physical_counts from service_role, so Administración › Temporada,
-# the cancellation preview and season cancel/discard answered 503.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 96]
-PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("097_")]
+# the cancellation preview and season cancel/discard answered 503. Applied
+# once as 20261202174022 after a fresh backup and an 18/18 rehearsal that
+# reproduced the failure on the real copy before 097 and its answer after.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 97]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

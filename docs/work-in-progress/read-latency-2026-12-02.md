@@ -97,3 +97,46 @@ anonymous/bad-bearer → 401. Measure as above, adding `/team-preview`, `/pc`,
 The same session published web `f68306fe` (source `4e23eb7`, rollback
 `810031ca`): CSS and the Home tile only; all served assets byte-identical to
 the local build, `/launcher/download` still 0.26.24.
+
+## Incidente de la tarde y reversión (2026-12-02 18:12–18:45 Madrid)
+
+**Síntoma (owner):** «No se pudo conectar con PokeApp» en la web y «no puede
+sincronizar» en el Launcher de otro entrenador, con seis entrenadores jugando
+tras estrenar la ruleta.
+
+**Causa 1 — el paralelismo de esta mañana (mío).** Con lecturas paralelas, cada
+pantalla lanzaba hasta ocho consultas a Supabase a la vez y cada petición
+autenticada, dos. Abrir la web dispara unas diez pantallas, así que una carga
+ponía decenas de consultas sobre PostgREST, cuyo pool de base de datos tiene
+unas diez conexiones (`db_pool` por defecto) y responde error tras esperar
+10 s (`db_pool_acquisition_timeout`). Lecturas de 5–16 s y 503 a los 11–16 s
+con `frontend_read_failed … cause=APIError`. Evidencia: ese log aparece 8 veces
+en `8b7e4911` y **0** en los once despliegues anteriores (desde el 19-nov,
+incluidos días de mucho uso). Arreglo `0619879`: `concurrently()` vuelve a
+ejecutar en orden y `resolve_principal` es exactamente el de antes de
+`564ae63`; las pruebas exigen como máximo una consulta en vuelo por petición.
+API `28d14803-1c58-426a-815b-c382573dfa8f` (rollback: `8b7e4911`, que
+reintroduce el problema; la versión secuencial anterior es `6585ac04`). Primera
+muestra tras el despliegue: lecturas p50 0,7 s, p90 2,2 s, máx 3,2 s.
+
+**Causa 2 — permiso quitado en 094 (de antes).** 094 revocó
+`lifecycle_physical_counts(uuid)` a `service_role` sin volver a concederlo; las
+funciones invoker que la API llama (`api_admin_get_setup` vía
+`lifecycle_physical_open`, la previsualización de cancelación y
+`api_admin_season_lifecycle`) fallaban con «permission denied» → Administración
+› Temporada respondía 503 cada pocos segundos. Migración **097** (solo ese
+`grant`), backup `pre-release-20261202T173531Z` (SHA256 `eda23283…`), ensayo
+18/18 sobre la copia real (reproduce el fallo antes y la respuesta después,
+ACL exacta), aplicada una vez como `20261202174022`; lectura en producción:
+`service_role` ejecuta, `anon`/`authenticated` no, `_v093` sigue privada.
+
+**No era causa:** las subidas de partida (todas `parsed`), el verificador
+(inactivo, sin pendientes), las renovaciones de sesión (dos 503 reintentados
+con éxito en el mismo segundo) ni los 499 (navegaciones del navegador,
+mediana 0,9 s). Las tiradas de ruleta de hoy (las seis primeras reales) se
+registraron bien; el vale de STeeLAG ya se entregó (Carbón).
+
+**Lección:** el paralelismo dentro de una petición multiplica la presión sobre
+un pool pequeño en cuanto hay varios usuarios. Cualquier vuelta a lecturas
+paralelas necesita antes un límite global por proceso por debajo del pool de
+PostgREST (o un pool mayor) y una prueba de carga con varias pantallas a la vez.

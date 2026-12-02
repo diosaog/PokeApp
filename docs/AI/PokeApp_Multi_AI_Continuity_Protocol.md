@@ -3,7 +3,17 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-02, general review): PUBLISHED / VERIFIED. API
+Latest release (2026-12-02 ~18:45 Madrid, incident fix): PUBLISHED / VERIFIED.
+API `28d14803` (source `0619879`): screen reads and the session check run one
+query at a time again; the morning's parallel reads overflowed PostgREST's
+~10-connection pool under real use (503s, «No se pudo conectar con PokeApp»).
+Do not reintroduce per-request parallel reads without a process-wide limit
+below that pool. Supabase 001–097: 097 (`20261202174022`) gives service_role
+back `lifecycle_physical_counts`, revoked by 094 (Administración › Temporada
+503). Release tools pin DEPLOYED ≤097, nothing pending.
+([evidence](../work-in-progress/read-latency-2026-12-02.md)).
+
+Previous release (2026-12-02, general review): PUBLISHED / VERIFIED. API
 `8b7e4911` (source `564ae63`, rollback `76c5fd16`): one round trip less per
 authenticated request, Team Preview / PC / trainer collection reads in
 parallel ([evidence](../work-in-progress/read-latency-2026-12-02.md)). Web
