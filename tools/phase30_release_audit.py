@@ -78,9 +78,10 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # 20261201213023; fresh rehearsal preserved every existing row and browser ACL.
 # 096 (League roulette, owner-approved 2026-12-02): private roulette tables,
 # the reward-only «Vale Bayas» catalog row and roulette eggs in the shared egg
-# queue. Its rehearsal allows exactly that one new shop_items row.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 95]
-PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("096_")]
+# queue. Applied once as 20261202010534 after a fresh backup and a 19/19
+# rehearsal: 114 tables and 116 reads identical, only that shop_items row added.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 96]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 

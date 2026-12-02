@@ -3,7 +3,17 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-01): badge egg review, Launcher 0.26.22, native source
+Latest release (2026-12-02): **Ruleta de la Liga** PUBLISHED / VERIFIED.
+Sources `8d598d3`/`c08e6a6`; SQL 096 `20261202010534`; API `6585ac04`, verifier
+`5f678727` (flag `POKEAPP_ROULETTE_ENABLED=true`); Launcher 0.26.24 (unified
+`/reward-eggs` queue, every Gen 6 berry); web `810031ca` (Economía › Ruleta).
+72-hour accumulating spins, +1 per matchday close, owner's 50/35/12/3 table;
+the database draws and grants atomically through the existing ledgers.
+The hidden weekly foundation below is superseded. Release tools pin DEPLOYED
+≤096 with nothing pending: the next migration must move them.
+[Decisions, design, rehearsal and publication evidence](../work-in-progress/league-roulette-2026-12-02.md).
+
+Previous release (2026-12-01): badge egg review, Launcher 0.26.22, native source
 `6e35090`, web `58cfeab1` and SQL 095, PUBLISHED / VERIFIED. Anto and Víctor
 both have two verified deliveries; real frozen teams match the backup exactly.
 The private egg guard no longer inherits training's Team Lock refusal. The own
