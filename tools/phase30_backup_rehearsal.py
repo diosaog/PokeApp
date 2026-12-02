@@ -441,6 +441,14 @@ def rehearse(args) -> dict:
 
             before_096 = rehearsal_096.restored_before(pg)
 
+        # 097 restores service_role's EXECUTE on lifecycle_physical_counts:
+        # record the real admin reads failing first, then require them to answer.
+        before_097 = None
+        if any(m.name[:3] == "097" for m in PENDING):
+            from tools import validate_phase097_lifecycle_grant as rehearsal_097
+
+            before_097 = rehearsal_097.restored_before(pg)
+
         report["applied"] = {}
         # Production's supautils.policy_grants lets postgres manage policies on
         # storage.objects (read from pg_settings). Vanilla PostgreSQL has no
@@ -601,6 +609,12 @@ def rehearse(args) -> dict:
                 ok(not report["phase096_restored"]["problems"],
                    "096 on the real copy: identical older-Launcher egg lists, only «Vale Bayas» added, "
                    "every participant can read and spin (rolled back)", report["phase096_restored"]["problems"])
+            if migration.name.startswith("097_"):
+                report["phase097_lifecycle_grant"] = rehearsal_097.restored_verify(pg, before_097)
+                ok(report["phase097_lifecycle_grant"]["status"] == "PASS",
+                   "097 on the real copy: season setup and cancellation preview answer as service_role; "
+                   "browsers and the private predecessor keep their ACL (rolled back)",
+                   report["phase097_lifecycle_grant"]["problems"])
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)

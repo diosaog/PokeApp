@@ -200,6 +200,10 @@ def preflight(args) -> dict:
             restored = rehearsal.get("phase096_restored")
             if not isinstance(restored, dict) or restored.get("problems") != []:
                 problems.append("096 real-copy verification (older Launcher egg lists, catalogue, spins) did not pass")
+        if any(m.name.startswith("097_") for m in PENDING):
+            grant = rehearsal.get("phase097_lifecycle_grant")
+            if not isinstance(grant, dict) or grant.get("status") != "PASS":
+                problems.append("097 real-copy verification (season setup and cancellation preview as service_role) did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

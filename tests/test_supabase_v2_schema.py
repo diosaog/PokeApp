@@ -173,6 +173,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 "094_badge_egg_rewards.sql",
                 "095_badge_egg_team_lock.sql",
                 "096_accumulating_roulette.sql",
+                "097_lifecycle_counts_backend_grant.sql",
             ],
         )
         for path in _migration_files():
@@ -383,7 +384,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
         self.assertTrue(bootstrap.startswith("-- ONLY FOR EMPTY POKEAPP V2 DATABASE."))
         self.assertEqual(bootstrap, render_bootstrap())
         self.assertIn(
-            "Source of truth: supabase/v2/migrations/001_core.sql through 096_accumulating_roulette.sql",
+            "Source of truth: supabase/v2/migrations/001_core.sql through 097_lifecycle_counts_backend_grant.sql",
             bootstrap,
         )
         self.assertNotIn("drop table", lowered)

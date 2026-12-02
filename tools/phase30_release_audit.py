@@ -80,8 +80,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # the reward-only «Vale Bayas» catalog row and roulette eggs in the shared egg
 # queue. Applied once as 20261202010534 after a fresh backup and a 19/19
 # rehearsal: 114 tables and 116 reads identical, only that shop_items row added.
+# 097 (2026-12-02, owner: «solucionalo ya»): one grant. 094 had revoked
+# lifecycle_physical_counts from service_role, so Administración › Temporada,
+# the cancellation preview and season cancel/discard answered 503.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 96]
-PENDING: list[Path] = []
+PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("097_")]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
