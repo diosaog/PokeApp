@@ -3,7 +3,13 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-02 ~19:18 Madrid): PUBLISHED / VERIFIED. API `c52b4617`
+Latest release (2026-12-02 ~19:33 Madrid): web `35b1a0d1` (source `095967b`,
+rollback `f68306fe`): on an open matchday, touching a League match opens
+«¿Quién ganó?» again; the replay has its own button below the card. Since
+917cc15 the separate result row was clipped by the card (overflow hidden), so
+no result could be recorded. API/DB below unchanged.
+
+Before that (2026-12-02 ~19:18 Madrid): PUBLISHED / VERIFIED. API `c52b4617`
 (source `412e256`, rollback `28d14803`): Showdown pastes export a Pokémon holding
 its own Mega Stone as the Mega forme without an Ability line (owner fills it);
 another species' stone stays a plain item. Supabase 001–098: 098
