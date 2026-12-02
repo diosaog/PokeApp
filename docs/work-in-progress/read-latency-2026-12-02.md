@@ -140,3 +140,24 @@ registraron bien; el vale de STeeLAG ya se entregó (Carbón).
 un pool pequeño en cuanto hay varios usuarios. Cualquier vuelta a lecturas
 paralelas necesita antes un límite global por proceso por debajo del pool de
 PostgREST (o un pool mayor) y una prueba de carga con varias pantallas a la vez.
+
+### STeeLAG: «su partida no permite leer la caja de muertos» (19:00 Madrid)
+
+No era la incidencia de conexión. Entre las 14:07 y las 18:23 sus partidas
+traían el Hitmontop con IVs/naturaleza cambiados (aviso de gravedad alta), con
+los identificadores nativos de un Pokémon ya conocido: identidad ambigua con
+candidatos → la caja de muertos dejó de ser fuente fiable (bloqueo
+`death_history_source_unavailable`, checkpoint en la revisión 31). Desde las
+18:31 la partida vuelve a ser limpia (caja 7 con los mismos 7 Pokémon), pero la
+recuperación automática exige que todo el tramo sea fiable, así que hacía falta
+la confirmación de Administración, cuya pantalla estuvo rota de 094 a 097.
+
+El owner confirmó 7/0/3 a las 18:53 (aceptado), pero la confirmación no movía el
+checkpoint: el historial seguía «no conocido» y el siguiente seguimiento (una
+sincronización o abrir la J2) lo habría bloqueado como `observation_gap`
+(reproducido en copias restauradas de las 18:35 y 18:58). **098**
+(`20261202180706`, backup `pre-release-20261202T180454Z`, ensayo 18/18): la
+confirmación de un bloqueo de fuente pasa por el camino de «intervalo sin
+evidencia» y deja el checkpoint en la partida confirmada (una sola confirmación
+basta; un rechazo no deja rastro); el historial ya confirmado de STeeLAG pasa a
+conocido (7 muertes, checkpoint 40). Solo cambió su fila.

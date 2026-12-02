@@ -88,8 +88,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # 098 (2026-12-02, owner: «primero solucionar lo de Miguel»): a confirmed
 # source-error death history moves its checkpoint to the confirmed save, so one
 # confirmation makes it known (STeeLAG's 18:53 confirmation had left it at 31).
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 97]
-PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("098_")]
+# Applied once as 20261202180706 after a fresh backup and an 18/18 rehearsal:
+# footprint exactly STeeLAG (now known, 7 deaths, checkpoint 40), League rows
+# changed only for him, one-confirmation and refusal probes passed.
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 98]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
