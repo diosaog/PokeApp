@@ -155,6 +155,18 @@ class BadgeEggRemote:
         return self.session.upload(self._path(reward_id, f"/complete?operation_id={UUID(operation_id)}"), output)
 
 
+class RewardEggRemote(BadgeEggRemote):
+    """The complete Box 6 queue (badge and roulette eggs), same protocol.
+
+    Journal records from older versions hold badge reward UUIDs; this queue
+    recovers those too, so an upgrade never strands a half-finished delivery.
+    """
+
+    def _path(self, reward_id=None, step=""):
+        base = f"/v1/launcher/seasons/{self.sid}/reward-eggs"
+        return base if reward_id is None else f"{base}/{UUID(reward_id)}{step}"
+
+
 class LauncherBadgeEggs:
     def __init__(self, controller, remote, *, trainer_id, recovery_context_check,
                  stop=lambda: False, clock=time.monotonic, context_check=lambda: True):

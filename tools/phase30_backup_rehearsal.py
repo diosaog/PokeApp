@@ -433,6 +433,14 @@ def rehearse(args) -> dict:
 
             before_091 = rehearsal_091.rows(pg)
 
+        # 096 adds exactly one reward-only catalog row; every real participant's
+        # badge-only egg list (older Launchers) must read identically afterwards.
+        before_096 = None
+        if any(m.name[:3] == "096" for m in PENDING):
+            from tools import validate_accumulating_roulette_sql as rehearsal_096
+
+            before_096 = rehearsal_096.restored_before(pg)
+
         report["applied"] = {}
         # Production's supautils.policy_grants lets postgres manage policies on
         # storage.objects (read from pg_settings). Vanilla PostgreSQL has no
@@ -585,6 +593,14 @@ def rehearse(args) -> dict:
                 report["phase095_badge_egg_team_lock"] = validate_eggs_095(pg)
                 ok(report["phase095_badge_egg_team_lock"]["status"] == "PASS",
                    "095 delivers with a frozen team, preserves that team and all physical write guards")
+            if migration.name.startswith("096_"):
+                report["phase096_roulette"] = rehearsal_096.validate_rehearsal(pg)
+                ok(report["phase096_roulette"]["status"] == "PASS",
+                   "096 accumulating credits, immutable draws, every reward path and duplicate-free closing bonuses")
+                report["phase096_restored"] = rehearsal_096.restored_verify(pg, before_096)
+                ok(not report["phase096_restored"]["problems"],
+                   "096 on the real copy: identical older-Launcher egg lists, only «Vale Bayas» added, "
+                   "every participant can read and spin (rolled back)", report["phase096_restored"]["problems"])
         if before_086 is not None:
             # After the whole window: only the expected rows of 086/087 changed.
             rerank = rehearsal_086.verify(pg, before_086)
@@ -627,6 +643,9 @@ def rehearse(args) -> dict:
             expected_086.add("public.league_death_history")
         if before_091 is not None:
             expected_086.add("public.shop_items")
+        if before_096 is not None and not report.get("phase096_restored", {}).get("problems", ["missing"]):
+            # Verified above: one new reward-only row, every existing row identical.
+            expected_086.add("public.shop_items")
         if reranked:
             # New «Jornada corregida» rows are verified above; old rows must not move.
             outbox_sql += (" where t.id::text not in (select x.id::text from public.discord_announcements x"
@@ -647,8 +666,10 @@ def rehearse(args) -> dict:
         reads_after = reads(pg)
         # Only views over the re-ranked rows may read differently after 086.
         allowed_reads = rehearsal_086.dependent_views(pg) if reranked or retired else set()
-        if before_091 is not None:
-            allowed_reads |= rehearsal_091.dependent_views(pg)
+        if before_091 is not None or before_096 is not None:
+            from tools import validate_phase091_shop_identity as catalog_views
+
+            allowed_reads |= catalog_views.dependent_views(pg)
         report["phase086_changed_reads"] = sorted(
             k for k in reads_before if reads_before[k] != reads_after.get(k) and k in allowed_reads)
         unexplained = {

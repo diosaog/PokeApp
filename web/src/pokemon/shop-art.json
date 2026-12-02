@@ -59,5 +59,6 @@
   "menta_naturaleza": "items/85.png",
   "objeto_evolutivo": "items/109.png",
   "chapa_dorada": "shop/gold-bottle-cap.png",
-  "chapa_plateada": "shop/bottle-cap.png"
+  "chapa_plateada": "shop/bottle-cap.png",
+  "bayas_ruleta": "items/158.png"
 }

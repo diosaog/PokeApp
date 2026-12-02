@@ -1,4 +1,4 @@
-/** Hidden presentation contract. No endpoint, eligibility rule or reward grant lives here. */
+/** Presentation boundary. Eligibility and reward selection always come from the server. */
 export const rouletteTiers = ["common", "rare", "epic", "legendary"] as const;
 export type RouletteTier = (typeof rouletteTiers)[number];
 
@@ -14,21 +14,29 @@ export type RouletteReward = Readonly<{
   name: string;
   tier: RouletteTier;
   icon?: string | null;
+  /** Public odds in basis points; only used to make decoy cards realistic. */
+  base_probability_bp?: number;
 }>;
 
-/** Public settings deliberately contain no client-side weights. */
+/** Odds shown elsewhere are informational; this component never draws a prize. */
 export type RouletteConfiguration = Readonly<{
   id: string | null;
   enabled: boolean;
 }>;
 
+export type RouletteDeliveryStatus = "pending" | "delivered" | "cancelled";
+
 export type RouletteReceipt = Readonly<{
   spin_id: string;
-  period_start: string;
-  week_ends_at: string;
+  created_at: string;
   configuration_id: string;
   reward: RouletteReward;
-  delivery_status: "pending";
+  delivery_status: RouletteDeliveryStatus;
+  /** How the server granted it (only describes the delivery to the player). */
+  coin_amount?: number;
+  bonus_credits?: number;
+  purchase_id?: string | null;
+  egg_reward_id?: string | null;
 }>;
 
 export type RouletteDrawRequest = Readonly<{
@@ -37,10 +45,10 @@ export type RouletteDrawRequest = Readonly<{
 }>;
 
 export type RouletteRead = Readonly<{
-  /** Both this window and eligibility are computed by the server. */
-  period_start: string | null;
-  week_ends_at?: string | null;
+  /** The server has a spin for this trainer and the League is active. */
   available: boolean;
+  /** Spins the server reports; only labels the button. */
+  credits?: number;
   available_at: string | null;
   last_draw: RouletteReceipt | null;
   pending_draw?: RouletteDrawRequest | null;
@@ -49,7 +57,7 @@ export type RouletteRead = Readonly<{
 
 export interface RouletteDrawPort {
   /** The adapter must remain bound to its trainer, including after unmount. */
-  /** May replay an existing weekly receipt, including an older configuration. */
+  /** May replay an existing receipt, including an older configuration. */
   draw(request: RouletteDrawRequest): Promise<RouletteReceipt>;
   /** Authoritatively linked to this request. Null permits retry with the SAME key. */
   recover(request: RouletteDrawRequest): Promise<RouletteReceipt | null>;
@@ -90,16 +98,9 @@ export type WeeklyRouletteProps = {
   ) => void | Promise<void>;
   /** Persist idempotently by spin_id before pending is cleared. Never grant here. */
   onReceipt?: (receipt: RouletteReceipt) => void | Promise<void>;
+  /** Once per spin, when the needle has stopped: safe to refresh other views. */
+  onRevealed?: (receipt: RouletteReceipt) => void;
 };
-
-/** PostgreSQL and API timestamps may encode the same UTC instant differently. */
-export function sameRoulettePeriod(
-  first: string | null | undefined,
-  second: string | null | undefined,
-): boolean {
-  const start = Date.parse(first ?? "");
-  return Number.isFinite(start) && start === Date.parse(second ?? "");
-}
 
 export function validRouletteReward(value: unknown): value is RouletteReward {
   if (!value || typeof value !== "object") return false;
@@ -117,18 +118,17 @@ export function validRouletteReward(value: unknown): value is RouletteReward {
 /** Fail closed if a port accidentally returns malformed or unrelated data. */
 export function confirmedRouletteReceipt(value: unknown): RouletteReceipt {
   const receipt = value as Partial<RouletteReceipt> | null;
-  const start = Date.parse(receipt?.period_start ?? "");
-  const end = Date.parse(receipt?.week_ends_at ?? "");
+  const created = Date.parse(receipt?.created_at ?? "");
   if (
     !receipt ||
     typeof receipt.spin_id !== "string" ||
     !receipt.spin_id.trim() ||
     typeof receipt.configuration_id !== "string" ||
     !receipt.configuration_id.trim() ||
-    !Number.isFinite(start) ||
-    !Number.isFinite(end) ||
-    end <= start ||
-    receipt.delivery_status !== "pending" ||
+    !Number.isFinite(created) ||
+    !["pending", "delivered", "cancelled"].includes(
+      receipt.delivery_status ?? "",
+    ) ||
     !validRouletteReward(receipt.reward)
   )
     throw new RouletteRequestError(
@@ -136,10 +136,10 @@ export function confirmedRouletteReceipt(value: unknown): RouletteReceipt {
     );
   return Object.freeze({
     spin_id: receipt.spin_id,
-    period_start: receipt.period_start!,
-    week_ends_at: receipt.week_ends_at!,
+    ...receipt,
+    created_at: receipt.created_at!,
     configuration_id: receipt.configuration_id,
     reward: Object.freeze({ ...receipt.reward }),
-    delivery_status: "pending",
+    delivery_status: receipt.delivery_status!,
   });
 }

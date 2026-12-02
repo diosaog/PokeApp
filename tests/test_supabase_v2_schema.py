@@ -172,6 +172,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 "093_match_replays.sql",
                 "094_badge_egg_rewards.sql",
                 "095_badge_egg_team_lock.sql",
+                "096_accumulating_roulette.sql",
             ],
         )
         for path in _migration_files():
@@ -382,7 +383,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
         self.assertTrue(bootstrap.startswith("-- ONLY FOR EMPTY POKEAPP V2 DATABASE."))
         self.assertEqual(bootstrap, render_bootstrap())
         self.assertIn(
-            "Source of truth: supabase/v2/migrations/001_core.sql through 095_badge_egg_team_lock.sql",
+            "Source of truth: supabase/v2/migrations/001_core.sql through 096_accumulating_roulette.sql",
             bootstrap,
         )
         self.assertNotIn("drop table", lowered)
@@ -502,7 +503,7 @@ class SupabaseV2SchemaTests(unittest.TestCase):
                 self.assertIn(f"'{table}'", security_sql, table)
 
         # 075 adds the separately revoked death-history RLS group. 077 adds no table.
-        self.assertEqual(security_sql.count("enable row level security"), 50)  # 094: three private reward/provenance tables.
+        self.assertEqual(security_sql.count("enable row level security"), 51)  # 094: three private reward/provenance tables; 096: one loop over the four roulette tables.
         self.assertIn("alter table public.%i enable row level security", security_sql)
 
 

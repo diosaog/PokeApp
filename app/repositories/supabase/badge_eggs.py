@@ -6,13 +6,15 @@ from app.repositories.supabase.training import SupabaseTrainingRepository
 
 
 class SupabaseBadgeEggRepository:
+    rpc_name = "api_badge_egg_operation"
+
     def __init__(self, client):
         self.client = client
         self.storage = SupabaseTrainingRepository(client)
 
     def execute(self, operation, season_id, trainer_id, **values):
         try:
-            return self.client.rpc("api_badge_egg_operation", {"r": {
+            return self.client.rpc(self.rpc_name, {"r": {
                 "operation": operation, "season_id": season_id, "trainer_id": trainer_id, **values,
             }}).execute().data
         except Exception as error:

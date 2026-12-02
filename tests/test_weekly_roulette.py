@@ -216,10 +216,13 @@ class ServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(PersistenceError,'temporarily unavailable'):
             repository.execute('state',trainer_id=self.actor)
 
-    def test_foundation_not_mounted_or_in_release(self):
+    def test_legacy_calendar_foundation_stays_unmounted(self):
         root=Path(__file__).resolve().parents[1]
         self.assertTrue((root/'supabase/v2/proposals/weekly_roulette.sql').is_file())
-        self.assertFalse(any('roulette' in p.name for p in (root/'supabase/v2/migrations').glob('*.sql')))
+        # The approved 72-hour product has a separate forward migration and
+        # application adapter; the earlier calendar-week proposal is not used.
+        self.assertFalse(any('roulette' in p.name and not p.name.startswith('096_')
+                             for p in (root/'supabase/v2/migrations').glob('*.sql')))
         for file in ('app/api/main.py','app/api/dependencies.py'):
             self.assertNotIn('weekly_roulette',(root/file).read_text('utf-8'))
 

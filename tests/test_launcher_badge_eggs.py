@@ -17,7 +17,7 @@ from uuid import uuid4
 
 from app.launcher.backend import BackendError
 from app.launcher.badge_eggs import (
-    BadgeEggRemote, KIND, LauncherBadgeEggs, QuietClosedSave, pending_badge_eggs,
+    BadgeEggRemote, RewardEggRemote, KIND, LauncherBadgeEggs, QuietClosedSave, pending_badge_eggs,
     qualified_emulator_path,
 )
 from app.launcher.save_activity import SaveActivityGate
@@ -495,6 +495,15 @@ class BadgeEggBoundaryTests(unittest.TestCase):
         remote.complete(rid, operation, b"verified output")
         session.upload.assert_called_once_with(f"/v1/launcher/seasons/{sid}/badge-eggs/{rid}/complete?operation_id={operation}", b"verified output")
         self.assertNotIn("species", str(session.request.call_args))
+
+    def test_shared_queue_recovers_original_badge_and_roulette_operation_ids(self):
+        session = Mock()
+        sid, rid, operation = (str(uuid4()) for _ in range(3))
+        remote = RewardEggRemote(session, sid)
+        remote.get(rid, operation)
+        session.request.assert_called_once_with("GET", f"/v1/launcher/seasons/{sid}/reward-eggs/{rid}?operation_id={operation}")
+        remote.complete(rid, operation, b"verified output")
+        session.upload.assert_called_once_with(f"/v1/launcher/seasons/{sid}/reward-eggs/{rid}/complete?operation_id={operation}", b"verified output")
 
 
 SEASON = "22222222-2222-4222-8222-222222222222"

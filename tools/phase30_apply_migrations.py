@@ -192,6 +192,13 @@ def preflight(args) -> dict:
             eggs = rehearsal.get("phase095_badge_egg_team_lock")
             if not isinstance(eggs, dict) or eggs.get("status") != "PASS":
                 problems.append("095 frozen-team and physical-operation verification did not pass")
+        if any(m.name.startswith("096_") for m in PENDING):
+            roulette = rehearsal.get("phase096_roulette")
+            if not isinstance(roulette, dict) or roulette.get("status") != "PASS":
+                problems.append("096 credits, draw, reward paths and closing bonus verification did not pass")
+            restored = rehearsal.get("phase096_restored")
+            if not isinstance(restored, dict) or restored.get("problems") != []:
+                problems.append("096 real-copy verification (older Launcher egg lists, catalogue, spins) did not pass")
         for migration in PENDING:
             committed = subprocess.run(
                 ["git", "show", f"HEAD:supabase/v2/migrations/{migration.name}"],

@@ -1,0 +1,245 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { RouletteResult, RouletteState } from "./roulette-api";
+import { RoulettePage } from "./roulette";
+
+const mocks = vi.hoisted(() => ({
+  state: undefined as unknown,
+  history: { items: [] as unknown[] },
+  invalidate: vi.fn(),
+}));
+vi.mock("../state", () => ({
+  useApp: () => ({ season: "season", me: { trainer_id: "owner" } }),
+  useRead: (path: string) => ({
+    data: path.endsWith("/history") ? mocks.history : mocks.state,
+    isPending: false,
+    isFetching: false,
+    error: null,
+  }),
+  queries: { invalidateQueries: mocks.invalidate },
+}));
+vi.mock("./weekly-roulette/roulette-sound", () => ({
+  createRouletteAudio: () => ({
+    arm: vi.fn(() => Promise.resolve()),
+    start: vi.fn(),
+    tick: vi.fn(),
+    reveal: vi.fn(),
+    stop: vi.fn(),
+    dispose: vi.fn(),
+  }),
+}));
+
+const catalog: RouletteState["catalog"] = [
+  {
+    id: "common.coins",
+    name: "Saco de 2 monedas",
+    tier: "common",
+    base_probability_bp: 3500,
+    bonus_probability_bp: 3500,
+  },
+  {
+    id: "common.berry-voucher",
+    name: "Vale Bayas",
+    tier: "common",
+    icon: "/visuals/v1/items/158.png",
+    base_probability_bp: 1500,
+    bonus_probability_bp: 1500,
+  },
+  {
+    id: "rare.wide-lens",
+    name: "Lupa",
+    tier: "rare",
+    icon: "/visuals/v1/items/265.png",
+    base_probability_bp: 3500,
+    bonus_probability_bp: 3500,
+  },
+  {
+    id: "epic.extra-spins",
+    name: "Vale de 2 tiradas extra",
+    tier: "epic",
+    base_probability_bp: 100,
+    bonus_probability_bp: 0,
+  },
+  {
+    id: "epic.egg",
+    name: "Huevo misterioso",
+    tier: "epic",
+    icon: "/visuals/v1/pokemon/egg.png",
+    base_probability_bp: 1100,
+    bonus_probability_bp: 1200,
+  },
+  {
+    id: "legendary.leftovers",
+    name: "Restos",
+    tier: "legendary",
+    icon: "/visuals/v1/items/234.png",
+    base_probability_bp: 300,
+    bonus_probability_bp: 300,
+  },
+];
+const receipt = (changes: Partial<RouletteResult> = {}): RouletteResult => ({
+  spin_id: "10000000-0000-4000-8000-000000000001",
+  season_id: "season",
+  configuration_id: "20000000-0000-4000-8000-000000000001",
+  credit_id: "30000000-0000-4000-8000-000000000001",
+  credit_kind: "periodic",
+  created_at: "2026-12-02T10:00:00Z",
+  reward: { id: "common.coins", name: "Saco de 2 monedas", tier: "common" },
+  delivery_status: "delivered",
+  purchase_id: null,
+  egg_reward_id: null,
+  bonus_credits: 0,
+  coin_amount: 2,
+  ...changes,
+});
+const state = (changes: Partial<RouletteState> = {}): RouletteState => ({
+  enabled: true,
+  can_draw: true,
+  available_credits: 3,
+  available_credits_by_kind: { periodic: 2, matchday: 1, bonus: 0 },
+  next_credit_kind: "periodic",
+  next_credit_at: "2026-12-04T10:00:00Z",
+  server_time: "2026-12-02T10:00:00Z",
+  configuration_id: "20000000-0000-4000-8000-000000000001",
+  catalog,
+  last_draw: null,
+  ...changes,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  mocks.state = state();
+  mocks.history = { items: [] };
+  mocks.invalidate.mockReset();
+});
+afterEach(cleanup);
+
+const page = () =>
+  render(
+    <MemoryRouter>
+      <RoulettePage />
+    </MemoryRouter>,
+  );
+
+it("shows the spin bank by kind, the 72-hour countdown and a ready reel", () => {
+  page();
+  expect(
+    screen.getByRole("heading", { name: "Ruleta de la Liga" }),
+  ).toBeInTheDocument();
+  const bank = screen.getByLabelText("Tus giros");
+  expect(within(bank).getByText("Giros disponibles")).toBeInTheDocument();
+  expect(bank).toHaveTextContent("3giros");
+  expect(bank).toHaveTextContent("2 de 72 h");
+  expect(bank).toHaveTextContent("1 de jornada");
+  expect(bank).not.toHaveTextContent("extra");
+  expect(
+    screen.getByLabelText("Tiempo hasta el próximo giro"),
+  ).toHaveTextContent("48:00:00");
+  expect(
+    screen.getByRole("progressbar", { name: "Progreso hacia el próximo giro" }),
+  ).toHaveAttribute("aria-valuenow", "33");
+  expect(
+    screen.getByRole("button", { name: "Girar la ruleta · 3 giros" }),
+  ).toBeEnabled();
+  expect(
+    screen.getByText("Tu próximo giro: giro de 72 horas."),
+  ).toBeInTheDocument();
+});
+
+it("publishes every tier's odds and switches to the bonus-spin table", () => {
+  page();
+  const odds = screen.getByRole("region", { name: "Qué puede tocarte" });
+  expect(odds).toHaveTextContent("Común");
+  expect(odds).toHaveTextContent("Saco de 2 monedas35 %");
+  expect(odds).toHaveTextContent("Vale de 2 tiradas extra1 %");
+  fireEvent.change(within(odds).getByRole("combobox"), {
+    target: { value: "bonus" },
+  });
+  expect(odds).toHaveTextContent("Vale de 2 tiradas extra0 %");
+  expect(odds).toHaveTextContent("no pueden dar otro vale de tiradas");
+});
+
+it("explains a paused or finished League and never offers a spin", () => {
+  mocks.state = state({ can_draw: false });
+  page();
+  expect(
+    screen.getByText(/solo gira mientras tu Liga está activa/),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Girar la ruleta/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Sin giros por ahora" }),
+  ).toBeDisabled();
+});
+
+it("lists history with honest delivery states and a pickup link for objects", () => {
+  mocks.history = {
+    items: [
+      receipt(),
+      receipt({
+        spin_id: "10000000-0000-4000-8000-000000000002",
+        reward: {
+          id: "rare.wide-lens",
+          name: "Lupa",
+          tier: "rare",
+          icon: "/visuals/v1/items/265.png",
+        },
+        delivery_status: "pending",
+        purchase_id: "40000000-0000-4000-8000-000000000001",
+        coin_amount: 0,
+      }),
+      receipt({
+        spin_id: "10000000-0000-4000-8000-000000000003",
+        reward: {
+          id: "epic.egg",
+          name: "Huevo misterioso",
+          tier: "epic",
+          icon: "/visuals/v1/pokemon/egg.png",
+        },
+        delivery_status: "pending",
+        egg_reward_id: "50000000-0000-4000-8000-000000000001",
+        coin_amount: 0,
+      }),
+      receipt({
+        spin_id: "10000000-0000-4000-8000-000000000004",
+        reward: {
+          id: "epic.extra-spins",
+          name: "Vale de 2 tiradas extra",
+          tier: "epic",
+        },
+        bonus_credits: 2,
+        coin_amount: 0,
+      }),
+    ],
+  };
+  page();
+  const history = screen.getByRole("region", { name: "Tus últimos giros" });
+  expect(history).toHaveTextContent("+2 PK₽ añadidas");
+  expect(
+    within(history).getByRole("link", { name: "Recoger" }),
+  ).toHaveAttribute("href", "/entrenadores/owner");
+  expect(history).toHaveTextContent("Llega a la Caja 6 con el juego cerrado");
+  expect(history).toHaveTextContent("+2 giros extra");
+});
+
+it("shows extra spins first when the next credit is a bonus spin", () => {
+  mocks.state = state({
+    available_credits: 2,
+    available_credits_by_kind: { periodic: 0, matchday: 0, bonus: 2 },
+    next_credit_kind: "bonus",
+  });
+  page();
+  expect(screen.getByLabelText("Tus giros")).toHaveTextContent("2 extra");
+  expect(screen.getByText("Tu próximo giro: giro extra.")).toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Qué puede tocarte" }),
+  ).toHaveTextContent("Vale de 2 tiradas extra0 %");
+});

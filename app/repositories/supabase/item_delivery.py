@@ -1,6 +1,7 @@
 """Service-role transport for 072: one RPC per command, reads for the views."""
 
 from app.repositories.errors import ItemDeliveryRejectedError, PersistenceError
+from app.domain.roulette import is_roulette_gift_purchase
 
 REJECTIONS = {
     "invalid_delivery_request": 422,
@@ -111,16 +112,20 @@ class SupabaseItemDeliveryRepository:
         return self.item_code(rows[0]["shop_item_id"]) if rows else None
 
     def purchases(self, season_id, trainer_id):
-        """This trainer's paid purchases in the season, with the item code."""
+        """Paid objects and canonical draw-proven gifts in this own season.
+
+        The metadata marker is protected by SQL's immutable draw/purchase
+        acquisition guard. Actual reservation rechecks that proof independently.
+        """
         rows = [
             r
             for r in self._rows(
                 "purchases",
-                "id,shop_item_id,status,acquisition_type",
+                "id,shop_item_id,status,acquisition_type,metadata",
                 season_id=season_id,
                 trainer_id=trainer_id,
             )
-            if r["acquisition_type"] == "paid"
+            if r["acquisition_type"] == "paid" or is_roulette_gift_purchase(r)
         ]
         if not rows:
             return []

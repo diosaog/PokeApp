@@ -56,7 +56,7 @@ function Harness(){
       qa.draw.push({...request});const count=(attempts.get(request.idempotency_key)||0)+1;attempts.set(request.idempotency_key,count);
       await new Promise(resolve=>setTimeout(resolve,80));
       const reward=samples.find(sample=>sample.tier===fixture.tier);
-      const result={spin_id:'private-spin-'+(++receiptIndex),period_start:fixture.period,week_ends_at:fixture.period==='2026-11-30T00:00:00Z'?'2026-12-07T00:00:00Z':'2026-12-14T00:00:00Z',configuration_id:request.configuration_id,reward,delivery_status:'pending'};
+      const result={spin_id:'private-spin-'+(++receiptIndex),created_at:fixture.period,configuration_id:request.configuration_id,reward,delivery_status:'pending'};
       if(fixture.scenario==='recover'&&count===1){stored.set(request.idempotency_key,result);throw new RouletteRequestError('Espera sintética: comprobación pendiente.','uncertain');}
       if(fixture.scenario==='retry'&&count===1)throw new RouletteRequestError('Espera sintética sin recibo recuperado.','uncertain');
       stored.set(request.idempotency_key,result);return result;
@@ -64,7 +64,7 @@ function Harness(){
     async recover(request){qa.recover.push({...request});return stored.get(request.idempotency_key)||null;}
   }),[fixture.tier,fixture.scenario,fixture.period]);
   const props={catalog:fixture.enabled?samples:[],configuration:fixture.enabled?{id:'private-sample-configuration',enabled:true}:null,
-    read:{period_start:fixture.period,available:fixture.available,available_at:'2026-11-23T00:00:00Z',last_draw:fixture.last,pending_draw:null,server_time:'2026-12-01T00:00:00Z'},
+    read:{available:fixture.available,available_at:'2026-11-23T00:00:00Z',last_draw:fixture.last,pending_draw:null,server_time:'2026-12-01T00:00:00Z'},
     drawPort:port,onPendingChange:value=>{qa.pending.push(value?{...value}:null)},onReceipt:value=>{qa.receipts.push(value);setFixture(previous=>({...previous,available:false,last:value}))}};
   return h(React.Fragment,null,h(WeeklyRoulette,{...props,key:fixture.key}),h('div',{className:'private-controls','aria-label':'Controles privados de prueba'},
     ...samples.map(sample=>h('button',{key:sample.tier,type:'button','data-testid':'private-'+sample.tier,onClick:()=>reset(sample.tier)},sample.name)),
@@ -72,7 +72,7 @@ function Harness(){
     h('button',{type:'button','data-testid':'private-recover',onClick:()=>reset('rare','recover')},'Espera con recibo recuperable'),
     h('button',{type:'button','data-testid':'private-retry',onClick:()=>reset('epic','retry')},'Espera sin recibo'),
     h('button',{type:'button','data-testid':'private-cooldown',onClick:()=>reset('common','cooldown')},'Disponibilidad denegada'),
-    h('button',{type:'button','data-testid':'private-next-week',onClick:()=>setFixture(previous=>({...previous,period:'2026-12-07T00:00:00Z',available:true,scenario:'normal'}))},'Semana siguiente del servidor')
+    h('button',{type:'button','data-testid':'private-next-week',onClick:()=>setFixture(previous=>({...previous,period:'2026-12-07T00:00:00Z',available:true,scenario:'normal'}))},'Otro crédito del servidor')
   ));
 }
 ReactDOM.createRoot(document.querySelector('#root')).render(h(React.StrictMode,null,h(Harness)));
@@ -84,7 +84,7 @@ type Proof = {
   pending: ({ configuration_id: string; idempotency_key: string } | null)[];
   receipts: {
     spin_id: string;
-    period_start: string;
+    created_at: string;
     reward: { id: string; name: string; tier: Tier };
   }[];
   audio: {
@@ -215,23 +215,21 @@ async function snapshot(page: Page, name: string, finished = true) {
 async function clickSample(page: Page, tier: Tier) {
   await page.getByTestId(`private-${tier}`).click();
   await expect(
-    page.getByRole("button", { name: "Abrir caja semanal", exact: true }),
+    page.getByRole("button", { name: "Girar la ruleta", exact: true }),
   ).toBeEnabled();
 }
 
 for (const width of [1440, 390]) {
-  test(`hidden roulette stays empty and makes no requests at ${width}px`, async ({
+  test(`roulette presentation stays empty and makes no requests at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     const checks = await harness(page);
     await expect(
-      page.getByRole("button", { name: "Próximamente", exact: true }),
+      page.getByRole("button", { name: "Ruleta en pausa", exact: true }),
     ).toBeDisabled();
     await expect(
-      page.getByText(
-        "La caja se está preparando. Todavía no hay recompensas configuradas.",
-      ),
+      page.getByText("La ruleta está en pausa. Tus giros se conservan."),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -249,7 +247,7 @@ for (const width of [1440, 390]) {
   });
 
   for (const tier of tiers) {
-    test(`hidden roulette animates actual six-second ${tier} draw at ${width}px`, async ({
+    test(`roulette presentation animates actual six-second ${tier} draw at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1000 });
@@ -257,7 +255,7 @@ for (const width of [1440, 390]) {
       await clickSample(page, tier);
       const started = Date.now();
       await page
-        .getByRole("button", { name: "Abrir caja semanal", exact: true })
+        .getByRole("button", { name: "Girar la ruleta", exact: true })
         .dblclick();
       await expect(page.locator(".weekly-roulette")).toHaveAttribute(
         "data-phase",
@@ -299,14 +297,14 @@ for (const width of [1440, 390]) {
     });
   }
 
-  test(`hidden roulette skip and reduced motion preserve the confirmed winner at ${width}px`, async ({
+  test(`roulette presentation skip and reduced motion preserve the confirmed winner at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     const checks = await harness(page);
     await clickSample(page, "epic");
     await page
-      .getByRole("button", { name: "Abrir caja semanal", exact: true })
+      .getByRole("button", { name: "Girar la ruleta", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Omitir animación", exact: true })
@@ -316,7 +314,7 @@ for (const width of [1440, 390]) {
     await clickSample(page, "legendary");
     const started = Date.now();
     await page
-      .getByRole("button", { name: "Abrir caja semanal", exact: true })
+      .getByRole("button", { name: "Girar la ruleta", exact: true })
       .click();
     await expectWinner(page, "legendary");
     expect(Date.now() - started).toBeLessThan(1800);
@@ -327,14 +325,14 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("hidden roulette resizes during a real spin without moving the final centre", async ({
+test("roulette presentation resizes during a real spin without moving the final centre", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const checks = await harness(page);
   await clickSample(page, "legendary");
   await page
-    .getByRole("button", { name: "Abrir caja semanal", exact: true })
+    .getByRole("button", { name: "Girar la ruleta", exact: true })
     .click();
   await expect(page.locator(".weekly-roulette")).toHaveAttribute(
     "data-phase",
@@ -347,13 +345,13 @@ test("hidden roulette resizes during a real spin without moving the final centre
   expect(checks).toEqual({ errors: [], apiRequests: [], appImports: [] });
 });
 
-test("hidden roulette visibility signal stops audio and never rerolls on return", async ({
+test("roulette presentation visibility signal stops audio and never rerolls on return", async ({
   page,
 }) => {
   const checks = await harness(page);
   await clickSample(page, "rare");
   await page
-    .getByRole("button", { name: "Abrir caja semanal", exact: true })
+    .getByRole("button", { name: "Girar la ruleta", exact: true })
     .click();
   await expect(page.locator(".weekly-roulette")).toHaveAttribute(
     "data-phase",
@@ -399,13 +397,13 @@ test("hidden roulette visibility signal stops audio and never rerolls on return"
 });
 
 for (const scenario of ["recover", "retry"]) {
-  test(`hidden roulette ${scenario} keeps the original durable request key`, async ({
+  test(`roulette presentation ${scenario} keeps the original durable request key`, async ({
     page,
   }) => {
     const checks = await harness(page);
     await page.getByTestId(`private-${scenario}`).click();
     await page
-      .getByRole("button", { name: "Abrir caja semanal", exact: true })
+      .getByRole("button", { name: "Girar la ruleta", exact: true })
       .click();
     await expect(page.locator(".weekly-roulette")).toHaveAttribute(
       "data-phase",
@@ -415,7 +413,7 @@ for (const scenario of ["recover", "retry"]) {
       () => (window as unknown as ProofWindow).rouletteProof.draw[0],
     );
     await page
-      .getByRole("button", { name: "Comprobar apertura", exact: true })
+      .getByRole("button", { name: "Comprobar mi giro", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Omitir animación", exact: true })
@@ -437,7 +435,7 @@ for (const scenario of ["recover", "retry"]) {
   });
 }
 
-test("hidden roulette waits for a new server week, never the local clock", async ({
+test("roulette presentation waits for another server credit, never the local clock", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -445,7 +443,7 @@ test("hidden roulette waits for a new server week, never the local clock", async
   await page.getByTestId("private-cooldown").click();
   await page.clock.setFixedTime(new Date("2040-01-01T00:00:00Z"));
   await expect(
-    page.getByRole("button", { name: "Apertura no disponible", exact: true }),
+    page.getByRole("button", { name: "Sin giros por ahora", exact: true }),
   ).toBeDisabled();
   expect(
     await page.evaluate(
@@ -454,22 +452,22 @@ test("hidden roulette waits for a new server week, never the local clock", async
   ).toBe(0);
   await clickSample(page, "common");
   await page
-    .getByRole("button", { name: "Abrir caja semanal", exact: true })
+    .getByRole("button", { name: "Girar la ruleta", exact: true })
     .click();
   await expectWinner(page, "common");
   await expect(
-    page.getByRole("button", { name: "Apertura completada", exact: true }),
+    page.getByRole("button", { name: "Sin giros por ahora", exact: true }),
   ).toBeDisabled();
   await page.getByTestId("private-next-week").click();
   await page
-    .getByRole("button", { name: "Abrir caja semanal", exact: true })
+    .getByRole("button", { name: "Girar otra vez", exact: true })
     .click();
   await expectWinner(page, "common");
   const state = await page.evaluate(() => {
     const q = (window as unknown as ProofWindow).rouletteProof;
     return {
       requests: q.draw,
-      periods: q.receipts.map((receipt) => receipt.period_start),
+      periods: q.receipts.map((receipt) => receipt.created_at),
     };
   });
   expect(state.requests).toHaveLength(2);

@@ -19,7 +19,6 @@ import {
 import { WeeklyRoulette } from "./WeeklyRoulette";
 import {
   confirmedRouletteReceipt,
-  sameRoulettePeriod,
   RouletteRequestError,
   type RouletteDrawRequest,
   type RouletteRead,
@@ -56,15 +55,13 @@ const catalog: RouletteReward[] = [
 const result: RouletteReceipt = {
   spin_id: "fixture-spin",
   configuration_id: "fixture-config",
-  period_start: "2026-11-29T23:00:00Z",
-  week_ends_at: "2026-12-06T23:00:00Z",
+  created_at: "2026-11-29T23:00:00Z",
   reward: { id: "fixture-result", name: "Resultado de prueba", tier: "epic" },
   delivery_status: "pending",
 };
 const read: RouletteRead = {
-  period_start: result.period_start,
   available: true,
-  available_at: result.period_start,
+  available_at: result.created_at,
   last_draw: null,
 };
 const geometry = { viewportWidth: 640, cardWidth: 148, gap: 12 };
@@ -149,12 +146,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("hidden weekly roulette", () => {
+describe("roulette presentation", () => {
   it("has no default rewards or actionable draw without an explicit configuration/controller", () => {
     render(<WeeklyRoulette />);
-    expect(screen.getByRole("button", { name: "Próximamente" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Ruleta en pausa" }),
+    ).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Todavía no hay recompensas configuradas",
+      "La ruleta está en pausa",
     );
     expect(screen.getByLabelText("Rarezas")).toHaveTextContent(
       "ComúnRaroÉpicoLegendario",
@@ -168,7 +167,9 @@ describe("hidden weekly roulette", () => {
         {...props({ catalog: [], configuration: { id: null, enabled: false } })}
       />,
     );
-    expect(screen.getByRole("button", { name: "Próximamente" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Ruleta en pausa" }),
+    ).toBeDisabled();
   });
 
   it("requires server eligibility even if the displayed availability is in the past", () => {
@@ -177,7 +178,7 @@ describe("hidden weekly roulette", () => {
     });
     render(<WeeklyRoulette {...input} />);
     expect(
-      screen.getByRole("button", { name: "Apertura no disponible" }),
+      screen.getByRole("button", { name: "Sin giros por ahora" }),
     ).toBeDisabled();
     expect(input.drawPort.draw).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("hora de Madrid");
@@ -188,9 +189,9 @@ describe("hidden weekly roulette", () => {
     const input = props();
     input.drawPort.draw.mockImplementation(() => draw.promise);
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Confirmando apertura…" }),
+      screen.getByRole("button", { name: "Preparando tu giro…" }),
     );
     await waitFor(() => expect(input.drawPort.draw).toHaveBeenCalledTimes(1));
     const request = input.drawPort.draw.mock.calls[0][0];
@@ -217,7 +218,7 @@ describe("hidden weekly roulette", () => {
     });
     expect(input.onPendingChange).toHaveBeenLastCalledWith(null);
     expect(
-      screen.getByRole("button", { name: "Apertura completada" }),
+      screen.getByRole("button", { name: "Sin giros por ahora" }),
     ).toBeDisabled();
     expect(mocks.audio.reveal).toHaveBeenCalledExactlyOnceWith("epic");
     const revealOrder = mocks.audio.reveal.mock.invocationCallOrder[0];
@@ -232,10 +233,10 @@ describe("hidden weekly roulette", () => {
     const storage = deferred<void>();
     const input = props({ onReceipt: vi.fn(() => storage.promise) });
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await waitFor(() => expect(input.onReceipt).toHaveBeenCalledTimes(1));
     expect(
-      screen.getByRole("button", { name: "Confirmando apertura…" }),
+      screen.getByRole("button", { name: "Preparando tu giro…" }),
     ).toBeDisabled();
     expect(document.querySelector(".weekly-roulette-strip")).toHaveStyle({
       transform: `translate3d(${rouletteOffset(ROULETTE_START_INDEX, geometry)}px, 0, 0)`,
@@ -249,7 +250,7 @@ describe("hidden weekly roulette", () => {
   it("skip reveals that same receipt once and preserves the reveal sound tail", async () => {
     const input = props();
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Omitir animación" }),
     );
@@ -267,7 +268,7 @@ describe("hidden weekly roulette", () => {
   it("reduced motion presents the identical confirmed result without frames or spinning audio", async () => {
     mocks.reduced = true;
     render(<WeeklyRoulette {...props()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await screen.findByRole("heading", { name: result.reward.name });
     expect(frames.size).toBe(0);
     expect(mocks.audio.start).not.toHaveBeenCalled();
@@ -281,7 +282,7 @@ describe("hidden weekly roulette", () => {
     mocks.audio.arm.mockImplementationOnce(() => new Promise<void>(() => {}));
     const input = props();
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Omitir animación" }),
     );
@@ -299,9 +300,9 @@ describe("hidden weekly roulette", () => {
     input.drawPort.draw.mockRejectedValueOnce(new Error("network timeout"));
     input.drawPort.recover.mockResolvedValue(result);
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     const recover = await screen.findByRole("button", {
-      name: "Comprobar apertura",
+      name: "Comprobar mi giro",
     });
     const original = input.drawPort.draw.mock.calls[0][0];
     expect(input.onPendingChange).not.toHaveBeenCalledWith(null);
@@ -316,7 +317,7 @@ describe("hidden weekly roulette", () => {
     const input = props({ read: { ...read, pending_draw: oldRequest } });
     render(<WeeklyRoulette {...input} />);
     expect(input.drawPort.draw).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Comprobar apertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comprobar mi giro" }));
     await screen.findByRole("heading", { name: result.reward.name });
     expect(input.drawPort.recover).toHaveBeenCalledExactlyOnceWith(oldRequest);
     expect(input.drawPort.draw).toHaveBeenCalledExactlyOnceWith(oldRequest);
@@ -329,9 +330,9 @@ describe("hidden weekly roulette", () => {
       new Error("storage unavailable"),
     );
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     const recover = await screen.findByRole("button", {
-      name: "Comprobar apertura",
+      name: "Comprobar mi giro",
     });
     const retained = input.onPendingChange.mock.calls[0][0];
     expect(input.drawPort.draw).not.toHaveBeenCalled();
@@ -346,13 +347,13 @@ describe("hidden weekly roulette", () => {
     const input = props();
     input.onReceipt.mockRejectedValueOnce(new Error("storage unavailable"));
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Guardar resultado confirmado",
       }),
     );
-    await screen.findByRole("button", { name: "Apertura completada" });
+    await screen.findByRole("button", { name: "Sin giros por ahora" });
     expect(input.drawPort.draw).toHaveBeenCalledTimes(1);
     expect(input.drawPort.recover).not.toHaveBeenCalled();
     expect(input.onReceipt).toHaveBeenCalledTimes(2);
@@ -372,40 +373,42 @@ describe("hidden weekly roulette", () => {
     });
     input.drawPort.recover.mockResolvedValue(otherConfigResult);
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Comprobar apertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comprobar mi giro" }));
     await screen.findByRole("heading", { name: result.reward.name });
     expect(input.drawPort.draw).not.toHaveBeenCalled();
     expect(input.onReceipt).toHaveBeenCalledWith(otherConfigResult);
   });
 
-  it("does not retry a not-yet-drawn request against a changed/disabled configuration", async () => {
+  it("clears an authoritatively absent request when the configuration is disabled", async () => {
     const input = props({
       configuration: null,
       read: { ...read, pending_draw: oldRequest },
     });
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Comprobar apertura" }));
-    await screen.findByRole("button", {
-      name: "Reintentar con la misma solicitud",
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Comprobar mi giro" }));
+    await screen.findByRole("button", { name: "Ruleta en pausa" });
     expect(input.drawPort.draw).not.toHaveBeenCalled();
-    expect(input.onPendingChange).not.toHaveBeenCalledWith(null);
+    expect(input.onPendingChange).toHaveBeenLastCalledWith(null);
   });
 
   it("displays a historical linked receipt without animating or inventing eligibility", async () => {
     const history = {
       ...result,
-      period_start: "2026-11-22T23:00:00Z",
-      week_ends_at: "2026-11-29T23:00:00Z",
+      created_at: "2026-11-22T23:00:00Z",
     };
     const input = props({
-      read: { ...read, available: false, pending_draw: oldRequest },
+      read: {
+        ...read,
+        available: false,
+        last_draw: history,
+        pending_draw: oldRequest,
+      },
     });
     input.drawPort.recover.mockResolvedValue(history);
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Comprobar apertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comprobar mi giro" }));
     await screen.findByRole("heading", { name: result.reward.name });
-    expect(screen.getByText("APERTURA RECUPERADA")).toBeInTheDocument();
+    expect(screen.getByText("GIRO RECUPERADO")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Omitir animación" }),
     ).not.toBeInTheDocument();
@@ -415,16 +418,28 @@ describe("hidden weekly roulette", () => {
       document.querySelector(".weekly-roulette-particles"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Apertura completada" }),
+      screen.getByRole("button", { name: "Sin giros por ahora" }),
     ).toBeDisabled();
   });
 
-  it("blocks another draw of the same period, then accepts a newly eligible server period", async () => {
+  it("waits for the server to acknowledge a consumed credit, then accepts another banked credit", async () => {
     mocks.reduced = true;
     const input = props();
     const view = render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await screen.findByRole("heading", { name: result.reward.name });
+    expect(
+      screen.getByRole("button", { name: "Sin giros por ahora" }),
+    ).toBeDisabled();
+    view.rerender(
+      <WeeklyRoulette
+        {...input}
+        read={{ ...read, available: false, last_draw: result }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Sin giros por ahora" }),
+    ).toBeDisabled();
     view.rerender(
       <WeeklyRoulette
         {...input}
@@ -432,21 +447,7 @@ describe("hidden weekly roulette", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Apertura completada" }),
-    ).toBeDisabled();
-    view.rerender(
-      <WeeklyRoulette
-        {...input}
-        read={{
-          ...read,
-          period_start: result.week_ends_at,
-          available_at: result.week_ends_at,
-          last_draw: result,
-        }}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Abrir caja semanal" }),
+      screen.getByRole("button", { name: "Girar otra vez" }),
     ).toBeEnabled();
     expect(input.drawPort.draw).toHaveBeenCalledTimes(1);
   });
@@ -455,11 +456,11 @@ describe("hidden weekly roulette", () => {
     const input = props();
     input.drawPort.draw.mockResolvedValue({
       ...result,
-      delivery_status: "delivered",
+      delivery_status: "invented",
     } as unknown as RouletteReceipt);
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
-    await screen.findByRole("button", { name: "Comprobar apertura" });
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
+    await screen.findByRole("button", { name: "Comprobar mi giro" });
     expect(input.onReceipt).not.toHaveBeenCalled();
     expect(input.onPendingChange).not.toHaveBeenCalledWith(null);
     expect(mocks.audio.start).not.toHaveBeenCalled();
@@ -467,7 +468,7 @@ describe("hidden weekly roulette", () => {
 
   it("stops frames/audio when hidden and reveals the known result silently with no catch-up ticks", async () => {
     render(<WeeklyRoulette {...props()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await screen.findByRole("button", { name: "Omitir animación" });
     frame(0);
     frame(1_500);
@@ -495,10 +496,10 @@ describe("hidden weekly roulette", () => {
         <WeeklyRoulette {...input} />
       </StrictMode>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await screen.findByRole("button", { name: "Omitir animación" });
     expect(mocks.audio.arm).toHaveBeenCalledTimes(1);
-    expect(mocks.audio.start).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.audio.start).toHaveBeenCalledTimes(1));
     view.unmount();
     expect(frames.size).toBe(0);
     expect(mocks.audio.dispose).toHaveBeenCalledTimes(1);
@@ -509,7 +510,7 @@ describe("hidden weekly roulette", () => {
     const input = props();
     input.drawPort.draw.mockImplementation(() => draw.promise);
     const view = render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await waitFor(() => expect(input.drawPort.draw).toHaveBeenCalledTimes(1));
     view.unmount();
     await act(async () => draw.resolve(result));
@@ -524,7 +525,7 @@ describe("hidden weekly roulette", () => {
     const storage = deferred<void>();
     const input = props({ onPendingChange: vi.fn(() => storage.promise) });
     const view = render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await waitFor(() => expect(input.onPendingChange).toHaveBeenCalledTimes(1));
     view.unmount();
     await act(async () => storage.resolve());
@@ -538,7 +539,7 @@ describe("hidden weekly roulette", () => {
     const input = props({ read: { ...read, pending_draw: oldRequest } });
     input.drawPort.recover.mockImplementation(() => recovery.promise);
     const view = render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Comprobar apertura" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comprobar mi giro" }));
     await waitFor(() =>
       expect(input.drawPort.recover).toHaveBeenCalledTimes(1),
     );
@@ -548,30 +549,19 @@ describe("hidden weekly roulette", () => {
     expect(input.onPendingChange).not.toHaveBeenCalledWith(null);
   });
 
-  it.each([
-    ["2026-11-29T23:00:00+00:00", "2026-11-29T23:00:00Z"],
-    ["2026-11-29T23:00:00Z", "2026-11-29T23:00:00+00:00"],
-  ])(
-    "treats equivalent UTC period encodings as one draw: %s / %s",
-    async (readStart, receiptStart) => {
-      mocks.reduced = true;
-      const input = props({ read: { ...read, period_start: readStart } });
-      input.drawPort.draw.mockResolvedValue({
-        ...result,
-        period_start: receiptStart,
-      });
-      render(<WeeklyRoulette {...input} />);
-      fireEvent.click(
-        screen.getByRole("button", { name: "Abrir caja semanal" }),
-      );
-      await screen.findByRole("heading", { name: result.reward.name });
-      expect(
-        screen.getByRole("button", { name: "Apertura completada" }),
-      ).toBeDisabled();
-      expect(screen.getByText("RESULTADO CONFIRMADO")).toBeInTheDocument();
-      expect(input.drawPort.draw).toHaveBeenCalledTimes(1);
-    },
-  );
+  it("accepts a delivered coin receipt without pretending a physical choice is pending", async () => {
+    mocks.reduced = true;
+    const input = props();
+    input.drawPort.draw.mockResolvedValue({
+      ...result,
+      delivery_status: "delivered",
+    });
+    render(<WeeklyRoulette {...input} />);
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
+    await screen.findByRole("heading", { name: result.reward.name });
+    expect(screen.getByText(/Ya es tuyo/)).toBeInTheDocument();
+    expect(input.drawPort.draw).toHaveBeenCalledTimes(1);
+  });
 
   it("renders the backend's root-relative public reward artwork", async () => {
     mocks.reduced = true;
@@ -581,7 +571,7 @@ describe("hidden weekly roulette", () => {
       reward: { ...result.reward, icon: "/visuals/fixture.png" },
     });
     render(<WeeklyRoulette {...input} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir caja semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar la ruleta" }));
     await screen.findByRole("heading", { name: result.reward.name });
     expect(
       document.querySelector(".weekly-roulette-result img"),
@@ -590,20 +580,10 @@ describe("hidden weekly roulette", () => {
 });
 
 describe("receipt boundary", () => {
-  it("compares periods by their finite instant, including the UTC offset", () => {
-    expect(
-      sameRoulettePeriod(result.period_start, "2026-11-30T00:00:00+01:00"),
-    ).toBe(true);
-    expect(sameRoulettePeriod(result.period_start, result.week_ends_at)).toBe(
-      false,
-    );
-    expect(sameRoulettePeriod("bad", "bad")).toBe(false);
-    expect(sameRoulettePeriod(null, null)).toBe(false);
-  });
   it.each([
     { ...result, reward: { ...result.reward, tier: "unknown" } },
-    { ...result, week_ends_at: result.period_start },
-    { ...result, period_start: "invalid" },
+    { ...result, created_at: "invalid" },
+    { ...result, delivery_status: "invalid" },
     { ...result, spin_id: "" },
   ])("rejects malformed confirmed data: %j", (value) => {
     expect(() => confirmedRouletteReceipt(value)).toThrow(RouletteRequestError);

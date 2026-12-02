@@ -508,6 +508,9 @@ class FrontendReads:
         items = self.rows(
             "public_shop_items", "id,code,name,category,description,base_price"
         )
+        # Reward-only catalogue entries have no shop price and can only be
+        # acquired from their immutable draw proof, never the purchase UI.
+        items = [item for item in items if item["base_price"] > 0]
         for item in items:
             item["use"] = describe_use(item["code"], game)
         return ShopRead(
@@ -637,16 +640,17 @@ class FrontendReads:
                         )
         purchases = self.rows(
             "purchases",
-            "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id",
+            "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id,metadata",
             season_id=sid,
             trainer_id=tid,
         )
         # The owner's explicit virtual-consumable rule also covers an old paid
-        # purchase in a stopped season. Keep its original season/ledger and expose
-        # only these three pending effects; no other inventory crosses seasons.
+        # purchase in a stopped season. Draw-proven virtual gifts use the same
+        # three effects; original season/ledger/proof remain intact. No other
+        # historical inventory crosses this boundary.
         historical_virtual = self.rows(
-            "purchases", "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id",
-            trainer_id=tid, status="pending", acquisition_type="paid",
+            "purchases", "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id,metadata",
+            trainer_id=tid, status="pending",
         )
         catalog = (
             {i["id"]: i for i in self.rows("shop_items", "id,code,name")}
@@ -654,8 +658,11 @@ class FrontendReads:
             else {}
         )
         known = {p["id"] for p in purchases}
+        from app.domain.roulette import is_roulette_gift_purchase
+
         purchases.extend(p for p in historical_virtual if p["id"] not in known
-            and p.get("status") == "pending" and p.get("acquisition_type") == "paid"
+            and p.get("status") == "pending"
+            and (p.get("acquisition_type") == "paid" or is_roulette_gift_purchase(p))
             and catalog.get(p["shop_item_id"], {}).get("code") in
                 ("menta_naturaleza", "chapa_plateada", "chapa_dorada"))
         from app.domain.item_use_status import physical_state
@@ -698,6 +705,9 @@ class FrontendReads:
             ) if c.get("cloud_applied_at") or c.get("completed_at")
         } if purchases else {}
         for purchase in purchases:
+            # Only the derived flag leaves the server; the draw link stays private.
+            purchase["roulette_prize"] = is_roulette_gift_purchase(purchase)
+            purchase.pop("metadata", None)
             purchase["purchase_season_id"] = purchase.get("season_id")
             purchase["training_status"] = training.get(purchase["id"])
             item = catalog[purchase["shop_item_id"]]

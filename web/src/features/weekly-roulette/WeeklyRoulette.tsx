@@ -8,12 +8,14 @@ import {
   type CSSProperties,
 } from "react";
 import {
-  Box,
   Check,
-  Clock3,
+  Coins,
+  Crown,
+  Gem,
   LoaderCircle,
   PackageOpen,
   Sparkles,
+  Ticket,
 } from "lucide-react";
 import { useReducedMotion } from "../../preferences";
 import {
@@ -21,7 +23,6 @@ import {
   rouletteTierLabels,
   rouletteTiers,
   RouletteRequestError,
-  sameRoulettePeriod,
   validRouletteReward,
   type RouletteDrawRequest,
   type RoulettePhase,
@@ -62,20 +63,84 @@ function availabilityLabel(value: string | null | undefined) {
     : null;
 }
 
-function RewardArt({ reward }: { reward?: RouletteReward }) {
+export function RewardArt({ reward }: { reward?: RouletteReward }) {
   const icon = reward?.icon;
   const safeIcon = icon && (/^\/(?!\/)/.test(icon) || /^https:\/\//.test(icon));
+  const coins = reward?.id.endsWith(".coins");
+  const amount = coins ? /\d+/.exec(reward?.name ?? "")?.[0] : undefined;
   return (
-    <span className="weekly-roulette-art" aria-hidden="true">
-      {safeIcon ? <img src={icon} alt="" draggable={false} /> : <PackageOpen />}
+    <span
+      className={`weekly-roulette-art${coins ? " is-coins" : ""}`}
+      aria-hidden="true"
+    >
+      {safeIcon ? (
+        <img src={icon} alt="" draggable={false} />
+      ) : coins ? (
+        <>
+          <Coins />
+          {amount && <b className="weekly-roulette-amount">{amount}</b>}
+        </>
+      ) : reward?.id.endsWith(".extra-spins") ? (
+        <Ticket />
+      ) : (
+        <PackageOpen />
+      )}
     </span>
   );
 }
 
-/**
- * Intentionally unmounted: no production route/import or API client is provided.
- * The eventual caller must key this component and its persistence by trainer.
- */
+const revealTitles: Record<RouletteReward["tier"], string> = {
+  common: "¡Premio!",
+  rare: "¡Raro!",
+  epic: "¡ÉPICO!",
+  legendary: "¡LEGENDARIO!",
+};
+
+/** The full-window moment after the needle stops; stronger for rarer prizes. */
+function RevealBurst({ reward }: { reward: RouletteReward }) {
+  const rays = reward.tier === "epic" || reward.tier === "legendary";
+  const sparks =
+    { common: 8, rare: 12, epic: 18, legendary: 28 }[reward.tier] ?? 8;
+  return (
+    <div
+      className="weekly-roulette-burst"
+      data-tier={reward.tier}
+      aria-hidden="true"
+    >
+      {rays && <span className="weekly-roulette-rays" />}
+      <span className="weekly-roulette-flash" />
+      <div className="weekly-roulette-burst-card">
+        <span className="weekly-roulette-burst-kicker">
+          {reward.tier === "legendary" ? (
+            <Crown size={15} />
+          ) : reward.tier === "epic" ? (
+            <Gem size={15} />
+          ) : (
+            <Sparkles size={15} />
+          )}
+          {revealTitles[reward.tier]}
+        </span>
+        <RewardArt reward={reward} />
+        <strong>{reward.name}</strong>
+      </div>
+      <div className="weekly-roulette-particles">
+        {Array.from({ length: sparks }, (_, index) => (
+          <i
+            key={index}
+            style={
+              {
+                "--particle": index,
+                "--particles": sparks,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The caller keys this component and durable recovery by trainer and season. */
 export function WeeklyRoulette({
   catalog = emptyCatalog,
   configuration,
@@ -83,6 +148,7 @@ export function WeeklyRoulette({
   drawPort,
   onPendingChange,
   onReceipt,
+  onRevealed,
 }: WeeklyRouletteProps) {
   const titleId = useId();
   const reduced = useReducedMotion();
@@ -133,11 +199,12 @@ export function WeeklyRoulette({
   );
   const eligible = Boolean(
     read?.available &&
-    Number.isFinite(Date.parse(read.period_start ?? "")) &&
-    !sameRoulettePeriod(read.period_start, receipt?.period_start),
+    // A previous response may still advertise the credit just consumed. Wait
+    // until a server read acknowledges that receipt before permitting another.
+    (!receipt || read.last_draw?.spin_id === receipt.spin_id),
   );
   const phase: RoulettePhase =
-    active !== "idle" && !(active === "revealed" && eligible && !pending)
+    active !== "idle"
       ? active
       : pending
         ? "uncertain"
@@ -172,11 +239,28 @@ export function WeeklyRoulette({
     };
   }, []);
 
+  // Other views (history, coins, inventory) refresh only once the needle has
+  // stopped, so nothing below the reel spoils the prize while it spins.
+  const revealedSpin = useRef<string | null>(null);
+  const onRevealedRef = useRef(onRevealed);
+  onRevealedRef.current = onRevealed;
+  useEffect(() => {
+    if (
+      phase !== "revealed" ||
+      !receipt ||
+      revealedSpin.current === receipt.spin_id
+    )
+      return;
+    revealedSpin.current = receipt.spin_id;
+    onRevealedRef.current?.(receipt);
+  }, [phase, receipt]);
+
   useEffect(() => {
     const incoming = read?.pending_draw;
     if (
       incoming &&
       !busy.current &&
+      active !== "spinning" &&
       !pendingRef.current &&
       !acknowledgedKeys.current.has(incoming.idempotency_key)
     ) {
@@ -190,15 +274,15 @@ export function WeeklyRoulette({
       !busy.current &&
       !pendingRef.current &&
       last.spin_id !== receiptRef.current?.spin_id &&
-      Date.parse(last.period_start) >
-        Date.parse(receiptRef.current?.period_start ?? "1970-01-01")
+      Date.parse(last.created_at) >
+        Date.parse(receiptRef.current?.created_at ?? "1970-01-01")
     ) {
       receiptRef.current = last;
       setReceipt(last);
       setStrip(buildRouletteStrip(catalog, last.reward));
       setActive("idle");
     }
-  }, [read?.pending_draw, read?.last_draw, catalog]);
+  }, [read?.pending_draw, read?.last_draw, catalog, active]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -318,7 +402,14 @@ export function WeeklyRoulette({
   async function open() {
     if (busy.current || !hasController) return;
     const retained = pendingRef.current;
-    if (!retained && (phase !== "ready" || !configurationId)) return;
+    if (
+      !retained &&
+      (!eligible ||
+        !configured ||
+        !["ready", "revealed"].includes(phase) ||
+        !configurationId)
+    )
+      return;
     busy.current = true;
     elapsedRef.current = 0;
     audioRef.current ??= createRouletteAudio();
@@ -366,49 +457,55 @@ export function WeeklyRoulette({
       let result = retained ? await drawPort!.recover(request) : null;
       if (!result) {
         if (!mounted.current) return;
-        if (!configured || configurationId !== request.configuration_id)
+        if (!configured)
           throw new RouletteRequestError(
-            "Esta apertura aún no consta. Su configuración no está disponible para reintentarla.",
+            "Este giro aún no consta y la ruleta está en pausa. Tu giro se conserva.",
             "rejected",
           );
         result = await drawPort!.draw(request);
       }
       const confirmed = confirmedRouletteReceipt(result);
-      const currentPeriod = sameRoulettePeriod(
-        confirmed.period_start,
-        read?.period_start,
+      const historical = Boolean(
+        retained && result.spin_id === read?.last_draw?.spin_id,
       );
       receiptRef.current = confirmed;
       confirmedRequestKey.current = request.idempotency_key;
       if (mounted.current) {
         setReceipt(confirmed);
         setStrip(buildRouletteStrip(catalog, confirmed.reward));
-        setRecoveredHistory(!currentPeriod);
+        setRecoveredHistory(historical);
       }
       try {
         await persistConfirmation(confirmed, request);
       } catch {
         if (mounted.current)
           setIssue(
-            "Resultado confirmado. Falta guardar su sincronización; puedes reintentarlo sin abrir otra caja.",
+            "Premio confirmado. Falta guardarlo en este navegador; reinténtalo sin gastar otro giro.",
           );
       }
       if (mounted.current) {
         elapsedRef.current = 0;
-        setActive(currentPeriod ? "spinning" : "revealed");
+        setActive(historical ? "revealed" : "spinning");
       }
     } catch (error) {
       audioRef.current?.stop();
+      let rejected =
+        error instanceof RouletteRequestError && error.outcome === "rejected";
+      if (rejected) {
+        try {
+          await onPendingChange!(null);
+          pendingRef.current = null;
+          if (mounted.current) setPending(null);
+        } catch {
+          rejected = false;
+        }
+      }
       if (mounted.current) {
-        setActive(
-          error instanceof RouletteRequestError && error.outcome === "rejected"
-            ? "error"
-            : "uncertain",
-        );
+        setActive(rejected ? "idle" : "uncertain");
         setIssue(
           error instanceof RouletteRequestError
             ? error.message
-            : "No se ha podido confirmar la apertura. Conservamos la misma solicitud para comprobarla.",
+            : "No se ha podido confirmar el giro. Conservamos la misma solicitud para comprobarla.",
         );
       }
     } finally {
@@ -418,40 +515,60 @@ export function WeeklyRoulette({
 
   const availableAt = availabilityLabel(read?.available_at);
   const syncPending = phase === "revealed" && Boolean(pending);
+  const credits = read?.credits ?? 0;
+  const spinLabel =
+    credits > 1 ? `Girar la ruleta · ${credits} giros` : "Girar la ruleta";
   const actionLabels: Record<RoulettePhase, string> = {
-    unconfigured: "Próximamente",
-    ready: "Abrir caja semanal",
-    requesting: "Confirmando apertura…",
-    spinning: "Abriendo caja…",
+    unconfigured: "Ruleta en pausa",
+    ready: spinLabel,
+    requesting: "Preparando tu giro…",
+    spinning: "Girando…",
     revealed: syncPending
       ? "Guardar resultado confirmado"
-      : "Apertura completada",
-    cooldown: "Apertura no disponible",
+      : eligible
+        ? credits > 1
+          ? `Girar otra vez · ${credits} giros`
+          : "Girar otra vez"
+        : "Sin giros por ahora",
+    cooldown: "Sin giros por ahora",
     error: "Reintentar con la misma solicitud",
-    uncertain: "Comprobar apertura",
+    uncertain: "Comprobar mi giro",
   };
   const canAct =
     hasController &&
     (phase === "ready" ||
       phase === "error" ||
       phase === "uncertain" ||
+      (phase === "revealed" && eligible && configured) ||
       syncPending);
   const statusText =
     phase === "unconfigured"
-      ? "La caja se está preparando. Todavía no hay recompensas configuradas."
+      ? "La ruleta está en pausa. Tus giros se conservan."
       : phase === "requesting"
-        ? "Comprobando tu apertura. Tu solicitud queda guardada."
+        ? "Sorteando en el servidor. Tu giro queda guardado aunque cierres."
         : phase === "spinning"
-          ? "Abriendo tu caja semanal…"
+          ? "Que empiece la suerte…"
           : phase === "revealed"
-            ? "Resultado confirmado. Entrega pendiente."
+            ? "Premio confirmado y guardado en tu historial."
             : phase === "uncertain" || phase === "error"
-              ? "Hay una solicitud pendiente. Compruébala antes de iniciar otra apertura."
+              ? "Hay un giro sin comprobar. Compruébalo antes de girar otra vez."
               : phase === "cooldown"
                 ? availableAt
-                  ? `Próxima disponibilidad: ${availableAt} (hora de Madrid).`
-                  : "La próxima apertura todavía no está disponible."
-                : "Tu caja semanal está lista.";
+                  ? `Tu próximo giro llega el ${availableAt} (hora de Madrid).`
+                  : "Ahora mismo no tienes giros."
+                : "Tu giro está listo. ¡Mucha suerte!";
+  const deliveryText =
+    receipt?.delivery_status === "cancelled"
+      ? "Anulado por administración"
+      : receipt?.coin_amount
+        ? `+${receipt.coin_amount} PK₽ en tu saldo`
+        : receipt?.bonus_credits
+          ? `+${receipt.bonus_credits} giros extra para usar ya`
+          : receipt?.delivery_status === "delivered"
+            ? "Ya es tuyo"
+            : receipt?.egg_reward_id
+              ? "Llega solo a tu Caja 6 con el juego cerrado"
+              : "Recógelo desde tu inventario";
 
   return (
     <section
@@ -460,23 +577,13 @@ export function WeeklyRoulette({
       data-tier={showingResult ? receipt?.reward.tier : undefined}
       aria-labelledby={titleId}
     >
-      <header className="weekly-roulette-heading">
-        <div>
-          <span className="weekly-roulette-eyebrow">
-            <Box size={15} /> CAJA SEMANAL
-          </span>
-          <h2 id={titleId}>El momento de abrirla</h2>
-          <p>Cuatro rarezas. Una sorpresa para tu semana.</p>
-        </div>
-        <span className="weekly-roulette-weekly">
-          <Clock3 size={15} /> Semanal
-        </span>
-      </header>
-
+      <h2 id={titleId} className="sr-only">
+        Tu giro
+      </h2>
       <div className="weekly-roulette-case">
         <div className="weekly-roulette-case-top" aria-hidden="true">
           <span />
-          <Box />
+          <Sparkles />
           <span />
         </div>
         <div className="weekly-roulette-window">
@@ -503,16 +610,12 @@ export function WeeklyRoulette({
               ))}
             </div>
           </div>
-          {phase === "revealed" && celebrate && !recoveredHistory && (
-            <div className="weekly-roulette-particles" aria-hidden="true">
-              {Array.from({ length: 12 }, (_, index) => (
-                <i
-                  key={index}
-                  style={{ "--particle": index } as CSSProperties}
-                />
-              ))}
-            </div>
-          )}
+          {phase === "revealed" &&
+            celebrate &&
+            !recoveredHistory &&
+            receipt && (
+              <RevealBurst key={receipt.spin_id} reward={receipt.reward} />
+            )}
         </div>
         <div className="weekly-roulette-rarities" aria-label="Rarezas">
           {rouletteTiers.map((tier) => (
@@ -536,15 +639,15 @@ export function WeeklyRoulette({
             <div>
               <span>
                 {recoveredHistory
-                  ? "APERTURA RECUPERADA"
+                  ? "GIRO RECUPERADO"
                   : phase === "revealed"
-                    ? "RESULTADO CONFIRMADO"
-                    : "ÚLTIMA APERTURA"}
+                    ? "¡TE HA TOCADO!"
+                    : "TU ÚLTIMO PREMIO"}
               </span>
               <h3>{receipt.reward.name}</h3>
               <p>
-                {rouletteTierLabels[receipt.reward.tier]} <b>·</b> Entrega
-                pendiente
+                {rouletteTierLabels[receipt.reward.tier]} <b>·</b>{" "}
+                {deliveryText}
               </p>
             </div>
             <RewardArt reward={receipt.reward} />

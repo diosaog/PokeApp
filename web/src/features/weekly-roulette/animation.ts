@@ -55,6 +55,18 @@ export function roulettePosition(
   );
 }
 
+/**
+ * How often a decoy card shows a reward: its real odds, gently softened
+ * (power 0.8) so a rare prize still rolls past now and then while the strip
+ * keeps looking like the real roulette. Without odds, uniform.
+ */
+export function decoyWeight(reward: RouletteReward): number {
+  const odds = reward.base_probability_bp;
+  return typeof odds === "number" && Number.isFinite(odds) && odds > 0
+    ? odds ** 0.8
+    : 1;
+}
+
 /** Randomness decorates the strip only. The server receipt fixes its winner. */
 export function buildRouletteStrip(
   catalog: readonly RouletteReward[],
@@ -62,12 +74,19 @@ export function buildRouletteStrip(
   visualRandom: () => number = Math.random,
 ): readonly RouletteReward[] {
   const decoys = catalog.length ? catalog : [winner];
+  const weights = decoys.map(decoyWeight);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
   return Array.from({ length: ROULETTE_STRIP_LENGTH }, (_, index) => {
     if (index === ROULETTE_WINNER_INDEX) return winner;
     const random = visualRandom();
     const normalized = Number.isFinite(random)
       ? Math.min(1 - Number.EPSILON, Math.max(0, random))
       : 0;
-    return decoys[Math.floor(normalized * decoys.length)];
+    let target = normalized * total;
+    for (let choice = 0; choice < decoys.length; choice += 1) {
+      target -= weights[choice];
+      if (target < 0) return decoys[choice];
+    }
+    return decoys[decoys.length - 1];
   });
 }

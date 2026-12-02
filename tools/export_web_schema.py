@@ -12,7 +12,9 @@ from app.api.main import create_app
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    schema = create_app(container=ApiContainer(), config=APIConfig()).openapi()
+    # Optional deployed features still need types before their runtime flags
+    # are enabled. Schema export never configures a service or writes data.
+    schema = create_app(container=ApiContainer(), config=APIConfig(roulette_enabled=True)).openapi()
     with tempfile.TemporaryDirectory(prefix="pokeapp-openapi-") as temp:
         source = Path(temp) / "openapi.json"
         source.write_text(json.dumps(schema), encoding="utf-8")

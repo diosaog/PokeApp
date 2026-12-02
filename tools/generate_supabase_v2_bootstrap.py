@@ -104,6 +104,7 @@ EXPECTED_MIGRATIONS = [
     "093_match_replays.sql",
     "094_badge_egg_rewards.sql",
     "095_badge_egg_team_lock.sql",
+    "096_accumulating_roulette.sql",
 ]
 
 FORBIDDEN_TOKENS = [

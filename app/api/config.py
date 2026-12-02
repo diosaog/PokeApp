@@ -29,6 +29,7 @@ class APIConfig:
     # Public Pokepast.es link in Team Lock announcements; needs migration 078.
     public_team_pastes_enabled: bool = False
     badge_eggs_enabled: bool = False
+    roulette_enabled: bool = False
     registration_access_code: str = field(default="", repr=False)
     registration_bootstrap_hash: str = field(default="", repr=False)
     credential_keyring: object | None = field(default=None, repr=False)
@@ -104,6 +105,7 @@ class APIConfig:
             public_team_pastes_enabled=source.get("POKEAPP_PUBLIC_TEAM_PASTES_ENABLED")
             == "true",
             badge_eggs_enabled=source.get("POKEAPP_BADGE_EGGS_ENABLED") == "true",
+            roulette_enabled=source.get("POKEAPP_ROULETTE_ENABLED") == "true",
             registration_access_code=source.get("POKEAPP_REGISTRATION_ACCESS_CODE", ""),
             registration_bootstrap_hash=source.get(
                 "POKEAPP_REGISTRATION_BOOTSTRAP_HASH", ""

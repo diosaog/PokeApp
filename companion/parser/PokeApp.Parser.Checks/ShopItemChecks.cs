@@ -71,7 +71,7 @@ internal static class ShopItemChecks
 
             // Families plus the corrected named purchases: Lupa and the two berries.
             var delivered = new List<string>();
-            foreach (var name in new[] { "sitrus_berry", "leftovers", "fire_gem", "dusk_stone", "helix_fossil", "bottle_cap", "wide_lens", "lum_berry", "chesto_berry" })
+            foreach (var name in new[] { "sitrus_berry", "leftovers", "fire_gem", "dusk_stone", "helix_fossil", "bottle_cap", "wide_lens", "lum_berry", "chesto_berry", "leppa_berry", "persim_berry", "custap_berry", "roseli_berry", "kee_berry", "maranga_berry" })
             {
                 var (count, max, addable) = counts[name];
                 if (max == 0)

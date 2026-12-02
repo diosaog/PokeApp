@@ -22,7 +22,7 @@ class ApiPortableImportsTest(unittest.TestCase):
         # 075 death history (GET/PUT) and 076 final tiebreak; production's
         # OpenAPI lists 128 paths (2026-11-03: +2 Showdown exports). 079 adds
         # League readiness, the J1 preparation and the own death history: 131.
-        self.assertIn("153 routes", result.stdout)  # 094: five private automatic egg paths enabled for this import probe.
+        self.assertIn("158 routes", result.stdout)  # 094: five private automatic egg paths; 096: five more for the shared reward-egg queue.
 
 
 if __name__ == "__main__":

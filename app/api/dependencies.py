@@ -64,6 +64,8 @@ class ApiContainer:
     item_correction_service: object | None = None
     replay_service: object | None = None
     badge_egg_service: object | None = None
+    roulette_service: object | None = None
+    reward_egg_service: object | None = None
     save_audit: object | None = None
     save_audit_repository: object | None = None
 
@@ -102,6 +104,8 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
     item_correction_service = None
     replay_service = None
     badge_egg_service = None
+    roulette_service = None
+    reward_egg_service = None
     save_audit = None
     save_audit_repo = None
     accounts = None
@@ -133,6 +137,11 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         account_client = create_client(
             config.supabase_url, config.supabase_service_role_key
         )
+        if config.roulette_enabled:
+            from app.application.roulette import RouletteService
+            from app.repositories.supabase.roulette import SupabaseRouletteRepository
+
+            roulette_service = RouletteService(SupabaseRouletteRepository(account_client))
         accounts = AccountService(
             SupabaseAccountRepository(account_client),
             SupabaseAccountAuth(
@@ -301,12 +310,21 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
             if config.badge_eggs_enabled:
                 from app.application.badge_eggs import BadgeEggRewards
                 from app.repositories.supabase.badge_eggs import SupabaseBadgeEggRepository
+                from app.repositories.supabase.reward_eggs import SupabaseRewardEggRepository
 
                 badge_egg_service = BadgeEggRewards(
                     SupabaseBadgeEggRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
                     save_ingestion.parser, PkhexProcessWriter(Path(parser_path)),
                     after_registration=save_audit.enqueue,
                 )
+                # Launcher 0.26.24+ delivers badge AND roulette eggs through this
+                # one queue, so it follows the egg switch, not the roulette's.
+                reward_egg_service = BadgeEggRewards(
+                    SupabaseRewardEggRepository(create_client(config.supabase_url, config.supabase_service_role_key)),
+                    save_ingestion.parser, PkhexProcessWriter(Path(parser_path)),
+                    after_registration=save_audit.enqueue,
+                )
+                reward_egg_service.slots = badge_egg_service.slots  # one native-work budget
 
     if (
         config.item_verification_transport_enabled
@@ -404,6 +422,8 @@ def create_default_container(config: APIConfig | None = None) -> ApiContainer:
         item_correction_service=item_correction_service,
         replay_service=replay_service,
         badge_egg_service=badge_egg_service,
+        roulette_service=roulette_service,
+        reward_egg_service=reward_egg_service,
         save_audit=save_audit,
         save_audit_repository=save_audit_repo,
     )

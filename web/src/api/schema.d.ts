@@ -2568,6 +2568,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/seasons/{season_id}/roulette": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** State */
+    get: operations["state_v1_seasons__season_id__roulette_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/seasons/{season_id}/roulette/draw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Draw */
+    post: operations["draw_v1_seasons__season_id__roulette_draw_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/seasons/{season_id}/roulette/operations/{operation_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recover */
+    get: operations["recover_v1_seasons__season_id__roulette_operations__operation_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/seasons/{season_id}/roulette/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** History */
+    get: operations["history_v1_seasons__season_id__roulette_history_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5775,6 +5843,8 @@ export interface components {
        * @enum {string}
        */
       acquisition_type: "paid" | "reward";
+      /** Roulette Prize */
+      roulette_prize?: boolean | null;
       /** Physical State */
       physical_state?: string | null;
       use?: components["schemas"]["ItemUseRead"] | null;
@@ -6302,6 +6372,138 @@ export interface components {
       message?: string | null;
       /** Targets */
       targets: components["schemas"]["RobberyTargetRead"][];
+    };
+    /** RouletteCreditCounts */
+    RouletteCreditCounts: {
+      /** Periodic */
+      periodic: number;
+      /** Matchday */
+      matchday: number;
+      /** Bonus */
+      bonus: number;
+    };
+    /** RouletteDrawBody */
+    RouletteDrawBody: Record<string, never>;
+    /** RouletteHistoryRead */
+    RouletteHistoryRead: {
+      /** Items */
+      items: components["schemas"]["RouletteReceiptRead"][];
+    };
+    /** RouletteProbabilityRead */
+    RouletteProbabilityRead: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier: "common" | "rare" | "epic" | "legendary";
+      /** Icon */
+      icon?: string | null;
+      /** Base Probability Bp */
+      base_probability_bp: number;
+      /** Bonus Probability Bp */
+      bonus_probability_bp: number;
+    };
+    /** RouletteReceiptRead */
+    RouletteReceiptRead: {
+      /**
+       * Spin Id
+       * Format: uuid
+       */
+      spin_id: string;
+      /**
+       * Season Id
+       * Format: uuid
+       */
+      season_id: string;
+      /**
+       * Configuration Id
+       * Format: uuid
+       */
+      configuration_id: string;
+      /**
+       * Credit Id
+       * Format: uuid
+       */
+      credit_id: string;
+      /**
+       * Credit Kind
+       * @enum {string}
+       */
+      credit_kind: "periodic" | "matchday" | "bonus";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      reward: components["schemas"]["RouletteRewardRead"];
+      /**
+       * Delivery Status
+       * @enum {string}
+       */
+      delivery_status: "delivered" | "pending" | "cancelled";
+      /** Purchase Id */
+      purchase_id: string | null;
+      /** Egg Reward Id */
+      egg_reward_id: string | null;
+      /**
+       * Bonus Credits
+       * @enum {integer}
+       */
+      bonus_credits: 0 | 2;
+      /**
+       * Coin Amount
+       * @enum {integer}
+       */
+      coin_amount: 0 | 2 | 4 | 6 | 8;
+    };
+    /** RouletteRecoveryRead */
+    RouletteRecoveryRead: {
+      receipt: components["schemas"]["RouletteReceiptRead"] | null;
+    };
+    /** RouletteRewardRead */
+    RouletteRewardRead: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Tier
+       * @enum {string}
+       */
+      tier: "common" | "rare" | "epic" | "legendary";
+      /** Icon */
+      icon?: string | null;
+    };
+    /** RouletteStateRead */
+    RouletteStateRead: {
+      /** Enabled */
+      enabled: boolean;
+      /** Can Draw */
+      can_draw: boolean;
+      /** Available Credits */
+      available_credits: number;
+      available_credits_by_kind: components["schemas"]["RouletteCreditCounts"];
+      /** Next Credit Kind */
+      next_credit_kind: ("periodic" | "matchday" | "bonus") | null;
+      /** Next Credit At */
+      next_credit_at: string | null;
+      /**
+       * Server Time
+       * Format: date-time
+       */
+      server_time: string;
+      /**
+       * Configuration Id
+       * Format: uuid
+       */
+      configuration_id: string;
+      /** Catalog */
+      catalog: components["schemas"]["RouletteProbabilityRead"][];
+      last_draw: components["schemas"]["RouletteReceiptRead"] | null;
     };
     /** SafeSanction */
     SafeSanction: {
@@ -13309,6 +13511,137 @@ export interface operations {
         };
         content: {
           "text/html": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  state_v1_seasons__season_id__roulette_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouletteStateRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  draw_v1_seasons__season_id__roulette_draw_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        season_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RouletteDrawBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouletteReceiptRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  recover_v1_seasons__season_id__roulette_operations__operation_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+        operation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouletteRecoveryRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  history_v1_seasons__season_id__roulette_history_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouletteHistoryRead"];
         };
       };
       /** @description Validation Error */

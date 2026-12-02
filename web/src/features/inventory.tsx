@@ -442,7 +442,11 @@ export function Inventory() {
                                   )[item.status] ?? "Estado no disponible")}
                 </Tag>
                 {item.acquisition_type === "reward" && (
-                  <Tag>Vale de recompensa</Tag>
+                  <Tag>
+                    {item.roulette_prize
+                      ? "Premio de la ruleta"
+                      : "Vale de recompensa"}
+                  </Tag>
                 )}
                 <p>
                   {date(item.purchased_at)} · {item.total_price} PK₽

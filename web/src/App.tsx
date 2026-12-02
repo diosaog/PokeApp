@@ -14,6 +14,7 @@ import {
   Trophy,
   Users,
   ShoppingBag,
+  Dices,
   Crown,
   Scale,
   Settings2,
@@ -43,6 +44,7 @@ const screens = {
   desktop: () => import("./features/desktop"),
   saves: () => import("./features/saves"),
   normativa: () => import("./features/normativa"),
+  roulette: () => import("./features/roulette"),
 };
 const HomePage = lazy(() =>
   screens.core().then((m) => ({ default: m.HomePage })),
@@ -55,6 +57,9 @@ const TrainersPage = lazy(() =>
 );
 const ShopPage = lazy(() =>
   screens.core().then((m) => ({ default: m.ShopPage })),
+);
+const RoulettePage = lazy(() =>
+  screens.roulette().then((m) => ({ default: m.RoulettePage })),
 );
 const HallPage = lazy(() =>
   screens.core().then((m) => ({ default: m.HallPage })),
@@ -149,7 +154,13 @@ const linkGroups = [
     label: "COLECCIÓN",
     links: [["/entrenadores", "Entrenadores", Users]],
   },
-  { label: "ECONOMÍA", links: [["/tienda", "Tienda", ShoppingBag]] },
+  {
+    label: "ECONOMÍA",
+    links: [
+      ["/tienda", "Tienda", ShoppingBag],
+      ["/ruleta", "Ruleta", Dices],
+    ],
+  },
   {
     label: "HISTORIAL",
     links: [
@@ -601,6 +612,7 @@ export default function App() {
                   }
                 />
                 <Route path="/tienda" element={<ShopPage />} />
+                <Route path="/ruleta" element={<RoulettePage />} />
                 <Route path="/copa/*" element={<CupsPage />} />
                 <Route path="/hall" element={<HallPage />} />
                 <Route path="/juicios" element={<TrialsPage />} />

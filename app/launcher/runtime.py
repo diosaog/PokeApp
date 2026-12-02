@@ -23,7 +23,7 @@ from app.launcher.emulator_qualification import qualification_status
 from app.launcher.item_delivery import DeliveryRefused, DeliveryRemote, LauncherDeliveries
 from app.launcher.item_corrections import CorrectionRemote, LauncherItemCorrections
 from app.launcher.badge_eggs import (
-    BadgeEggRemote, LauncherBadgeEggs, pending_badge_eggs, qualified_emulator_path,
+    BadgeEggRemote, RewardEggRemote, LauncherBadgeEggs, pending_badge_eggs, qualified_emulator_path,
 )
 from app.launcher.badge_egg_review import error_outcome as badge_egg_error, review_view as badge_egg_view
 from app.launcher.training import LauncherTraining, TrainingRemote, validate_arguments as valid_training_arguments
@@ -945,7 +945,7 @@ class LauncherRuntime:
         # claims; it never restores or overwrites a progressed file.
         scopes = sorted({r["season_id"] for r in pending_badge_eggs(engine) if r["trainer_id"] == tid})
         for sid in scopes:
-            recovering = LauncherBadgeEggs(self.writes, BadgeEggRemote(self.session, sid), trainer_id=tid,
+            recovering = LauncherBadgeEggs(self.writes, RewardEggRemote(self.session, sid), trainer_id=tid,
                 stop=self.stop.is_set, recovery_context_check=recovery_context_check)
             settled = recovering.settle()
             if settled["completed"]:
@@ -1004,7 +1004,7 @@ class LauncherRuntime:
         flow = self._badge_egg_flows.get(key)
         if flow is None:
             self._badge_egg_flows.clear()
-            flow = LauncherBadgeEggs(self.writes, BadgeEggRemote(self.session, sid), trainer_id=tid,
+            flow = LauncherBadgeEggs(self.writes, RewardEggRemote(self.session, sid), trainer_id=tid,
                 stop=self.stop.is_set, context_check=context_check,
                 recovery_context_check=recovery_context_check)
             self._badge_egg_flows[key] = flow

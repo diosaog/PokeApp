@@ -373,6 +373,8 @@ class PurchaseRead(BaseModel):
     purchase_season_id: UUID | None = None
     training_status: Literal["RESERVED", "APPLIED"] | None = None
     acquisition_type: Literal["paid", "reward"] = "paid"
+    # A prize won at the roulette (a draw-proven reward purchase).
+    roulette_prize: bool | None = None
     physical_state: str | None = None
     use: ItemUseRead | None = None
     delivery: DeliveryRead | None = None

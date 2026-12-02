@@ -76,8 +76,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # snapshot rehearsal; existing 111 data tables and 116 reads stayed identical.
 # 095 (badge eggs with a frozen competitive team) applied once as
 # 20261201213023; fresh rehearsal preserved every existing row and browser ACL.
+# 096 (League roulette, owner-approved 2026-12-02): private roulette tables,
+# the reward-only «Vale Bayas» catalog row and roulette eggs in the shared egg
+# queue. Its rehearsal allows exactly that one new shop_items row.
 DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 95]
-PENDING: list[Path] = []
+PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("096_")]
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
