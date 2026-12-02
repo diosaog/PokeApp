@@ -10,6 +10,12 @@ Two projections, never mixed:
   shows every trainer: species and form, nickname, gender, held item, level,
   shiny and moves. Never ability, nature, IVs, EVs or a Hidden Power type.
 
+Owner rule (2026-12-02), both projections: a Pokémon holding ITS OWN Mega
+Stone is exported as that Mega forme («perma Mega»), e.g. «Blastoise-Mega @
+Blastoisinite», so Showdown uses the Mega's stats. Its ability line is left
+out (the owner fills the Mega's ability by hand in Showdown). A Mega Stone of
+another species is an ordinary held item («Blastoise @ Blazikenite»).
+
 Names come from save IDs through app/domain/showdown_names.py. Nothing is
 invented: an ID without a known name is left out and reported as a warning.
 This module only reads dictionaries; it never parses or writes saves.
@@ -48,6 +54,57 @@ _UNSAFE_NICKNAME = re.compile(r"[()@\[\]|\r\n]")
 # (Average) size, whose HP/Atk/Spe differ from Small/Large/Super; the real size
 # stays in PokeApp and in the save. No other species is affected.
 _PLAIN_SPECIES = frozenset({711})
+# Every Mega Stone of Gen 6/7 (Showdown item name): the species that Mega
+# Evolves with it and the Showdown name of the resulting Mega forme.
+MEGA_STONES: dict[str, tuple[str, str]] = {
+    "Venusaurite": ("Venusaur", "Venusaur-Mega"),
+    "Charizardite X": ("Charizard", "Charizard-Mega-X"),
+    "Charizardite Y": ("Charizard", "Charizard-Mega-Y"),
+    "Blastoisinite": ("Blastoise", "Blastoise-Mega"),
+    "Beedrillite": ("Beedrill", "Beedrill-Mega"),
+    "Pidgeotite": ("Pidgeot", "Pidgeot-Mega"),
+    "Alakazite": ("Alakazam", "Alakazam-Mega"),
+    "Slowbronite": ("Slowbro", "Slowbro-Mega"),
+    "Gengarite": ("Gengar", "Gengar-Mega"),
+    "Kangaskhanite": ("Kangaskhan", "Kangaskhan-Mega"),
+    "Pinsirite": ("Pinsir", "Pinsir-Mega"),
+    "Gyaradosite": ("Gyarados", "Gyarados-Mega"),
+    "Aerodactylite": ("Aerodactyl", "Aerodactyl-Mega"),
+    "Mewtwonite X": ("Mewtwo", "Mewtwo-Mega-X"),
+    "Mewtwonite Y": ("Mewtwo", "Mewtwo-Mega-Y"),
+    "Ampharosite": ("Ampharos", "Ampharos-Mega"),
+    "Steelixite": ("Steelix", "Steelix-Mega"),
+    "Scizorite": ("Scizor", "Scizor-Mega"),
+    "Heracronite": ("Heracross", "Heracross-Mega"),
+    "Houndoominite": ("Houndoom", "Houndoom-Mega"),
+    "Tyranitarite": ("Tyranitar", "Tyranitar-Mega"),
+    "Sceptilite": ("Sceptile", "Sceptile-Mega"),
+    "Blazikenite": ("Blaziken", "Blaziken-Mega"),
+    "Swampertite": ("Swampert", "Swampert-Mega"),
+    "Gardevoirite": ("Gardevoir", "Gardevoir-Mega"),
+    "Sablenite": ("Sableye", "Sableye-Mega"),
+    "Mawilite": ("Mawile", "Mawile-Mega"),
+    "Aggronite": ("Aggron", "Aggron-Mega"),
+    "Medichamite": ("Medicham", "Medicham-Mega"),
+    "Manectite": ("Manectric", "Manectric-Mega"),
+    "Sharpedonite": ("Sharpedo", "Sharpedo-Mega"),
+    "Cameruptite": ("Camerupt", "Camerupt-Mega"),
+    "Altarianite": ("Altaria", "Altaria-Mega"),
+    "Banettite": ("Banette", "Banette-Mega"),
+    "Absolite": ("Absol", "Absol-Mega"),
+    "Glalitite": ("Glalie", "Glalie-Mega"),
+    "Salamencite": ("Salamence", "Salamence-Mega"),
+    "Metagrossite": ("Metagross", "Metagross-Mega"),
+    "Latiasite": ("Latias", "Latias-Mega"),
+    "Latiosite": ("Latios", "Latios-Mega"),
+    "Lopunnite": ("Lopunny", "Lopunny-Mega"),
+    "Garchompite": ("Garchomp", "Garchomp-Mega"),
+    "Lucarionite": ("Lucario", "Lucario-Mega"),
+    "Abomasite": ("Abomasnow", "Abomasnow-Mega"),
+    "Galladite": ("Gallade", "Gallade-Mega"),
+    "Audinite": ("Audino", "Audino-Mega"),
+    "Diancite": ("Diancie", "Diancie-Mega"),
+}
 
 
 @dataclass(frozen=True)
@@ -197,6 +254,18 @@ def _valid_ivs(ivs) -> dict[str, int] | None:
     return out
 
 
+def mega_forme(base: str, species: str, item: str | None) -> str | None:
+    """The Mega forme a Pokémon holding its own Mega Stone is exported as.
+
+    Only the plain species with the stone made for it; any other stone, and
+    any other forme, stays as it is.
+    """
+    entry = MEGA_STONES.get(item or "")
+    if entry is None or entry[0] != base or species != base:
+        return None
+    return entry[1]
+
+
 def format_set(pokemon: Mapping, *, generation: int, projection: Projection, slot: int,
                warnings: list[ShowdownWarning]) -> str | None:
     """One Showdown set, or None when the Pokémon cannot be represented."""
@@ -214,14 +283,8 @@ def format_set(pokemon: Mapping, *, generation: int, projection: Projection, slo
         slot,
         warnings,
     )
-    line = f"{nickname} ({species})" if nickname else species
-    gender = _gender(pokemon.get("gender"))
-    fixed = DATA["fixed_gender"].get(species) or DATA["fixed_gender"].get(base)
-    if fixed is None:
-        if gender in ("M", "F"):
-            line += f" ({gender})"
-        elif gender is None and projection == "private":
-            warnings.append(ShowdownWarning("gender_unavailable", slot, species))
+    # The held item decides a «perma Mega» first; its warning keeps its place.
+    item_suffix, item_name, item_warning = "", None, None
     item_value = pokemon.get("item")
     if item_value:
         item_id = _identify("item", item_value)
@@ -231,15 +294,29 @@ def format_set(pokemon: Mapping, *, generation: int, projection: Projection, slo
         shown = _named(DATA["items"], item_id)
         english = _named(DATA["items_english"], item_id)
         if shown:
-            line += f" @ {shown}"
+            item_suffix, item_name = f" @ {shown}", shown
         elif english and projection == "public":
-            line += f" @ {english}"
+            item_suffix = f" @ {english}"
         elif english:
-            warnings.append(ShowdownWarning("item_not_in_showdown", slot, english))
+            item_warning = ShowdownWarning("item_not_in_showdown", slot, english)
         else:
-            warnings.append(ShowdownWarning("item_unknown", slot, str(item_value)))
+            item_warning = ShowdownWarning("item_unknown", slot, str(item_value))
+    mega = mega_forme(base, species, item_name)
+    shown_species = mega or species
+    line = f"{nickname} ({shown_species})" if nickname else shown_species
+    gender = _gender(pokemon.get("gender"))
+    fixed = DATA["fixed_gender"].get(shown_species) or DATA["fixed_gender"].get(species) or DATA["fixed_gender"].get(base)
+    if fixed is None:
+        if gender in ("M", "F"):
+            line += f" ({gender})"
+        elif gender is None and projection == "private":
+            warnings.append(ShowdownWarning("gender_unavailable", slot, species))
+    line += item_suffix
+    if item_warning is not None:
+        warnings.append(item_warning)
     lines = [line]
-    if projection == "private":
+    # A Mega's ability is filled by hand in Showdown (owner rule): no line.
+    if projection == "private" and mega is None:
         ability = _named(DATA["abilities"], _identify("ability", pokemon.get("ability")))
         if ability:
             lines.append(f"Ability: {ability}")

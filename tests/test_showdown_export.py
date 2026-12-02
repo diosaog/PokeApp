@@ -303,6 +303,77 @@ class PublicProjectionTests(unittest.TestCase):
         self.assertEqual(result.warnings, ())
 
 
+class MegaStoneExportTests(unittest.TestCase):
+    """Owner rule 2026-12-02: its own Mega Stone → «perma Mega», ability left
+    for the owner to fill in Showdown; another species' stone → plain item."""
+
+    def export(self, *team, projection="private", generation=6):
+        return export_team(team, generation=generation, projection=projection)
+
+    def test_own_stone_exports_the_mega_forme_without_an_ability(self):
+        capone = stored(9, nickname="CAPONE", gender="M", item=661, ability=67, nature=3, level=44,
+                        moves=(57, 58, 399, 396), ivs=(31, 30, 29, 28, 27, 26))
+        result = self.export(capone)
+        self.assertEqual(result.text, "\n".join([
+            "CAPONE (Blastoise-Mega) (M) @ Blastoisinite",
+            "Level: 44",
+            "EVs: 1 HP / 1 Atk / 1 Def / 1 SpA / 1 SpD / 1 Spe",
+            "Adamant Nature",
+            "IVs: 31 HP / 30 Atk / 29 Def / 28 SpA / 27 SpD / 26 Spe",
+            "- Surf",
+            "- Ice Beam",
+            "- Dark Pulse",
+            "- Aura Sphere",
+        ]) + "\n")
+        self.assertNotIn("Ability", result.text)
+        self.assertEqual(result.warnings, ())
+        self.assertEqual(parse_showdown(result.text)[0]["plain"], "Blastoise-Mega")
+
+    def test_another_species_stone_is_an_ordinary_item(self):
+        text = self.export(stored(9, gender="M", item=664, ability=67, moves=(57,))).text
+        self.assertEqual(text.split("\n")[:2], ["Blastoise (M) @ Blazikenite", "Ability: Torrent"])
+
+    def test_x_and_y_stones_pick_their_own_forme(self):
+        cases = [
+            (stored(6, gender="M", item=660, moves=(53,)), "Charizard-Mega-X (M) @ Charizardite X"),
+            (stored(6, gender="F", item=678, moves=(53,)), "Charizard-Mega-Y (F) @ Charizardite Y"),
+            (stored(150, gender="N", item=663, moves=(94,)), "Mewtwo-Mega-Y @ Mewtwonite Y"),
+            (stored(380, gender="F", item=684, moves=(94,)), "Latias-Mega @ Latiasite"),
+            (stored(282, gender="F", item=657, moves=(94,)), "Gardevoir-Mega (F) @ Gardevoirite"),
+            # Gallade is always male: no gender suffix, and another species' stone stays an item.
+            (stored(475, gender="M", item=657, moves=(94,)), "Gallade @ Gardevoirite"),
+        ]
+        for pokemon, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(self.export(pokemon).text.split("\n")[0], expected)
+
+    def test_public_team_lock_paste_shows_the_mega_too(self):
+        text = self.export(stored(9, nickname="CAPONE", gender="M", item=661, level=44, moves=(57,)),
+                           projection="public").text
+        self.assertEqual(text, "CAPONE (Blastoise-Mega) (M) @ Blastoisinite\nLevel: 44\n- Surf\n")
+
+    def test_the_holder_projection_is_never_changed(self):
+        capone = stored(9, gender="M", item=661, moves=(57,))
+        before = deepcopy(capone)
+        self.export(capone)
+        self.assertEqual(capone, before)
+
+    def test_every_mega_stone_matches_the_name_tables(self):
+        from app.domain.showdown import MEGA_STONES
+
+        self.assertEqual(len(MEGA_STONES), 47)
+        items, species = set(filter(None, DATA["items"])), set(filter(None, DATA["species"]))
+        for stone, (base, mega) in MEGA_STONES.items():
+            with self.subTest(stone=stone):
+                self.assertIn(stone, items)
+                self.assertIn(base, species)
+                self.assertIn(mega, (f"{base}-Mega", f"{base}-Mega-X", f"{base}-Mega-Y"))
+                if mega.endswith(("-X", "-Y")):
+                    self.assertTrue(stone.endswith(mega[-1]))
+        stones = {n for n in items if n.endswith(("ite", "ite X", "ite Y"))} - {"Eviolite"}
+        self.assertEqual(stones, set(MEGA_STONES))
+
+
 class IngestionAndProjectionTests(unittest.TestCase):
     def test_stored_payload_keeps_gender_and_form_for_x_y(self):
         observed = observation(game="Y")
