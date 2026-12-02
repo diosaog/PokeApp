@@ -1147,6 +1147,20 @@ dialog {
   display: grid;
   place-items: center;
 }
+/* With a mouse the two icon buttons drop the 44px touch minimum, so the
+   228px sidebar leaves the name column room for «Administrador» (it was cut
+   to «Administr…»). Touch screens keep the 44px targets. */
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .profile {
+    gap: 6px;
+  }
+  .sidebar .profile .icon-button {
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}
 
 /* ---------- ADMINISTRACIÓN: the calm control room ---------- */
 .section-admin .page-heading h1::after {

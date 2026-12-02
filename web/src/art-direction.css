@@ -67,6 +67,15 @@
     transparent 0.7px
   );
 }
+/* Ruleta: a lucky green ribbon over faint golden sparkles. */
+.section-ruleta {
+  --accent: var(--c-leaf);
+  --accent-secondary: var(--c-gold);
+  --motif: radial-gradient(
+    color-mix(in srgb, var(--c-gold) 9%, transparent) 0.8px,
+    transparent 0.8px
+  );
+}
 .section-copa {
   --accent: var(--c-warm);
   --accent-secondary: var(--c-gold);
@@ -116,6 +125,9 @@
 }
 .section-tienda .workspace {
   background-size: 23px 23px;
+}
+.section-ruleta .workspace {
+  background-size: 31px 31px;
 }
 .sidebar {
   background: var(--c-bg-1);

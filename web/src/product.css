@@ -743,8 +743,17 @@ dialog::backdrop {
   .standing-trainer .trainer-photo {
     display: none;
   }
+  /* Phones: the four columns share the card instead of hiding «Monedas»
+     behind a sideways scroll (the scroll stays for unusually long cells). */
+  .league-standings {
+    min-width: 0;
+  }
+  .league-standings th {
+    padding: 12px 6px;
+    letter-spacing: 0.04em;
+  }
   .league-standings td {
-    padding: 12px 8px;
+    padding: 12px 6px;
     font-size: 0.8rem;
   }
   .league-standings td:nth-child(2) {

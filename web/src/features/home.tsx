@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Crown,
+  Dices,
   HardDrive,
   Medal,
   Scale,
@@ -35,6 +36,7 @@ const tiles = [
   ["/battle", "Batallas", "Team Preview y combate", Swords],
   ["/copa", "Copa", "Eliminatorias", Crown],
   ["/tienda", "Tienda", "Objetos y comodines", ShoppingBag],
+  ["/ruleta", "Ruleta", "Un giro cada 72 horas", Dices],
   ["/entrenadores", "Entrenadores", "Rivales y scouting", Users],
   ["/hall", "Hall de la Fama", "Campeones", Medal],
   ["/juicios", "Juicios", "Decisiones de la Liga", Scale],

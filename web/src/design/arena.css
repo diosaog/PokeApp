@@ -214,6 +214,9 @@ footer span {
 .section-tienda {
   --accent: var(--sec-tienda);
 }
+.section-ruleta {
+  --accent: var(--sec-ruleta);
+}
 .section-hall {
   --accent: var(--sec-hall);
 }
@@ -732,6 +735,9 @@ p[role="status"].notice,
 }
 .arena-menu .tile-tienda {
   --tile: var(--sec-tienda);
+}
+.arena-menu .tile-ruleta {
+  --tile: var(--sec-ruleta);
 }
 .arena-menu .tile-entrenadores {
   --tile: var(--sec-entrenadores);
