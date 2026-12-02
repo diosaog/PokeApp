@@ -85,3 +85,15 @@ Checked and left as is: Railway's edge already gzips API responses
 (`openapi.json` 311 KB → 32 KB on the wire); usage stays under the Hobby
 plan's included $5 (about $0.60 used by 2026-12-02); the web shell's hashed
 assets are immutable-cached and every screen is a lazy chunk.
+
+### Publicación (segunda ronda)
+
+Source `564ae63`; full tracked Python suite 1,826 tests OK. API deployment
+`8b7e4911-0aa2-443b-980e-5ee9440b9ec4` SUCCESS at 2026-12-02 09:42 Madrid from
+the committed export (rollback: `76c5fd16`). Health OK, same 162 paths,
+anonymous/bad-bearer → 401. Measure as above, adding `/team-preview`, `/pc`,
+`/collection` and `/v1/me` to the comparison.
+
+The same session published web `f68306fe` (source `4e23eb7`, rollback
+`810031ca`): CSS and the Home tile only; all served assets byte-identical to
+the local build, `/launcher/download` still 0.26.24.

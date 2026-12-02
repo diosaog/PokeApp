@@ -3,7 +3,15 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-02): **Ruleta de la Liga** PUBLISHED / VERIFIED.
+Latest release (2026-12-02, general review): PUBLISHED / VERIFIED. API
+`8b7e4911` (source `564ae63`, rollback `76c5fd16`): one round trip less per
+authenticated request, Team Preview / PC / trainer collection reads in
+parallel ([evidence](../work-in-progress/read-latency-2026-12-02.md)). Web
+`f68306fe` (source `4e23eb7`): Ruleta on the Home board with its own area
+colour, phone standings fit, sidebar «Administrador» uncut. SQL, verifier and
+Launcher unchanged (096 / `5f678727` / 0.26.24).
+
+Previous release (2026-12-02): **Ruleta de la Liga** PUBLISHED / VERIFIED.
 Sources `8d598d3`/`c08e6a6`; SQL 096 `20261202010534`; API `6585ac04`, verifier
 `5f678727` (flag `POKEAPP_ROULETTE_ENABLED=true`); Launcher 0.26.24 (unified
 `/reward-eggs` queue, every Gen 6 berry); web `810031ca` (Economía › Ruleta).
