@@ -116,6 +116,22 @@ def public_daily_standing(snapshot, standing):
     return result
 
 
+def concurrently(*calls):
+    """Run independent read-only calls at once and return their results in order.
+
+    Each call is one round trip to Supabase over the process-wide HTTP/1.1
+    pool (built for concurrent use). Running a screen's independent reads in
+    parallel removes the sum of their latencies. Errors keep their sequential
+    meaning: results are consumed in the given order, so the first failing call
+    of that order raises (e.g. an unknown season is still a 404 first).
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=min(8, len(calls)), thread_name_prefix="read") as pool:
+        futures = [pool.submit(call) for call in calls]
+    return [future.result() for future in futures]
+
+
 class FrontendReads:
     def __init__(self, repository: FrontendReadRepository):
         self.repo = repository
@@ -142,15 +158,34 @@ class FrontendReads:
         ]
 
     def league_general(self, sid):
-        result = self.repo.league_general(sid)
-        if result is None:
-            raise NotFoundError("Season not found")
+        # The aggregate, the participants and the robbery round are independent
+        # reads: run them together (the aggregate's 404 still comes first).
+        reader = getattr(self.repo, "robbery_round_victims", None)
+
+        def robbery_round():
+            if not callable(reader):
+                return None
+            try:
+                return reader(sid)
+            except PersistenceError:
+                return None
+
+        def aggregate():
+            value = self.repo.league_general(sid)
+            if value is None:
+                raise NotFoundError("Season not found")
+            return value
+
+        result, participants, robbery = concurrently(
+            aggregate,
+            lambda: self.rows(
+                "season_players", "id,trainer_id,current_save_file_id", season_id=sid
+            ),
+            robbery_round,
+        )
         data = LeagueGeneralRead.model_validate(result)
         if str(data.season.id) != sid or data.season.status == "discarded":
             raise PersistenceError("Invalid league scope")
-        participants = self.rows(
-            "season_players", "id,trainer_id,current_save_file_id", season_id=sid
-        )
         by_id = {str(p["id"]): p for p in participants}
         if len(by_id) != len(participants):
             raise PersistenceError("Ambiguous League participants")
@@ -174,21 +209,17 @@ class FrontendReads:
                 if seen is not None:
                     row.dead_count, row.dead_count_observed_at = seen
                     row.dead_count_source = "observed_personal_save"
-        self._robbery_round(sid, data)
+        self._robbery_round(data, robbery)
         return data
 
-    def _robbery_round(self, sid, data):
+    @staticmethod
+    def _robbery_round(data, result):
         """Owner 2026-11-18: the standings mark who was already robbed this round.
 
         A label only: when the rotation cannot be read the standings still
         load, with the field absent rather than a guessed «no robado».
         """
-        reader = getattr(self.repo, "robbery_round_victims", None)
-        if not callable(reader) or data.season.status != "active":
-            return
-        try:
-            result = reader(sid)
-        except PersistenceError:
+        if data.season.status != "active":
             return
         if not isinstance(result, dict) or not isinstance(result.get("victims"), list):
             return
@@ -221,12 +252,48 @@ class FrontendReads:
         return str(value)
 
     def overview(self, sid, tid):
-        season = self.season(sid)
-        trainers = {str(t.id): t.display_name for t in self.trainers()}
-        players = self.rows(
-            "public_season_players", "id,trainer_id,status", season_id=sid
+        # Inicio and Liga open with this read: its thirteen independent queries
+        # run together (production p50 was ~1.8 s when they ran one by one).
+        league_reader = getattr(self.repo, "league_general", None)
+        (season, trainer_rows, players, observed, snapshot_rows, league, points, days,
+         matches, divisions, memberships, locks, balance) = concurrently(
+            lambda: self.season(sid),
+            self.trainers,
+            lambda: self.rows("public_season_players", "id,trainer_id,status", season_id=sid),
+            lambda: self.repo.observed_progress(sid),
+            lambda: self.rows(
+                "public_matchday_snapshots",
+                "matchday_id,revision,closed_at,snapshot",
+                season_id=sid,
+            ),
+            # The existing aggregate RPC carries the current matchday's provisional
+            # scoring. Historical rows still come only from their frozen snapshots.
+            lambda: league_reader(sid) if callable(league_reader) else None,
+            lambda: self.rows(
+                "public_sanctioned_points",
+                "season_player_id,earned_points::text,points_reduction::text,dead_points_penalty::text,sanctioned_points::text,source_matchday_id",
+                season_id=sid,
+            ),
+            lambda: self.rows("public_matchdays", "id,number,status", season_id=sid),
+            lambda: self.rows(
+                "public_matches",
+                "id,matchday_id,division_id,player_a_id,player_b_id,winner_id,status",
+                season_id=sid,
+            ),
+            lambda: self.rows("public_divisions", "id,code,name", season_id=sid),
+            lambda: self.rows(
+                "public_division_memberships",
+                "season_player_id,division_id,effective_from_matchday_number,effective_to_matchday_number,eligibility_ends_before_matchday_number",
+                season_id=sid,
+            ),
+            lambda: self.rows(
+                "public_team_locks",
+                "trainer_id,matchday_id,locked_at,is_late,timing_status,public_team_snapshot",
+                season_id=sid,
+            ),
+            lambda: self.balance(sid, tid),
         )
-        observed = self.repo.observed_progress(sid)
+        trainers = {str(t.id): t.display_name for t in trainer_rows}
         if (not isinstance(observed, list) or len(observed) > 500
             or len(observed) != len(players)
             or len({r["id"] for r in observed}) != len(observed)
@@ -244,11 +311,7 @@ class FrontendReads:
                 progress=fact,
             )
         snapshots = []
-        for r in self.rows(
-            "public_matchday_snapshots",
-            "matchday_id,revision,closed_at,snapshot",
-            season_id=sid,
-        ):
+        for r in snapshot_rows:
             snapshot = r.pop("snapshot")
             if snapshot.get("schema_version") != 2:
                 raise PersistenceError("Unsupported official snapshot")
@@ -256,39 +319,19 @@ class FrontendReads:
                 public_daily_standing(snapshot, s) for s in snapshot["standings"]
             ]
             snapshots.append(r)
-        # The existing aggregate RPC carries the current matchday's provisional
-        # scoring. Historical rows still come only from their frozen snapshots.
-        league_reader = getattr(self.repo, "league_general", None)
-        league = league_reader(sid) if callable(league_reader) else None
         if league is not None and (not isinstance(league, dict) or str(league.get("season", {}).get("id")) != sid):
             raise PersistenceError("Invalid provisional League scope")
         return OverviewRead(
             season=season,
             players=players,
             snapshots=snapshots,
-            points=self.rows(
-                "public_sanctioned_points",
-                "season_player_id,earned_points::text,points_reduction::text,dead_points_penalty::text,sanctioned_points::text,source_matchday_id",
-                season_id=sid,
-            ),
-            days=self.rows("public_matchdays", "id,number,status", season_id=sid),
-            matches=self.rows(
-                "public_matches",
-                "id,matchday_id,division_id,player_a_id,player_b_id,winner_id,status",
-                season_id=sid,
-            ),
-            divisions=self.rows("public_divisions", "id,code,name", season_id=sid),
-            memberships=self.rows(
-                "public_division_memberships",
-                "season_player_id,division_id,effective_from_matchday_number,effective_to_matchday_number,eligibility_ends_before_matchday_number",
-                season_id=sid,
-            ),
-            locks=self.rows(
-                "public_team_locks",
-                "trainer_id,matchday_id,locked_at,is_late,timing_status,public_team_snapshot",
-                season_id=sid,
-            ),
-            balance=self.balance(sid, tid),
+            points=points,
+            days=days,
+            matches=matches,
+            divisions=divisions,
+            memberships=memberships,
+            locks=locks,
+            balance=balance,
             matchday_scores=league.get("matchday_scores", []) if league else [],
         )
 
@@ -491,7 +534,15 @@ class FrontendReads:
         return ready
 
     def shop(self, sid, tid):
-        season = self.season(sid)
+        # Independent reads together; the offers need the season's matchday.
+        season, game, items, balance = concurrently(
+            lambda: self.season(sid),
+            lambda: self.league_game(sid, tid),
+            lambda: self.rows(
+                "public_shop_items", "id,code,name,category,description,base_price"
+            ),
+            lambda: self.balance(sid, tid),
+        )
         promotions = (
             self.rows(
                 "public_shop_promotions",
@@ -504,10 +555,6 @@ class FrontendReads:
         )
         from app.domain.shop_item_uses import describe_use
 
-        game = self.league_game(sid, tid)
-        items = self.rows(
-            "public_shop_items", "id,code,name,category,description,base_price"
-        )
         # Reward-only catalogue entries have no shop price and can only be
         # acquired from their immutable draw proof, never the purchase UI.
         items = [item for item in items if item["base_price"] > 0]
@@ -516,7 +563,7 @@ class FrontendReads:
         return ShopRead(
             items=items,
             promotions=promotions,
-            balance=self.balance(sid, tid),
+            balance=balance,
             season_status=season["status"],
             league_game=game,
         )
@@ -597,9 +644,67 @@ class FrontendReads:
         }
 
     def inventory(self, sid, tid):
-        season = self.season(sid)
-        pc = self._pc(sid, tid)
-        shield_targets = set(self.repo.shield_targets(sid, tid))
+        purchase_columns = "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id,metadata"
+        # Three rounds of parallel reads instead of ~15 one-by-one round trips.
+        # Round 1 depends only on the request.
+        season, pc, shield_targets, purchases, historical_virtual = concurrently(
+            lambda: self.season(sid),
+            lambda: self._pc(sid, tid),
+            lambda: set(self.repo.shield_targets(sid, tid)),
+            lambda: self.rows("purchases", purchase_columns, season_id=sid, trainer_id=tid),
+            # The owner's explicit virtual-consumable rule also covers an old paid
+            # purchase in a stopped season. Draw-proven virtual gifts use the same
+            # three effects; original season/ledger/proof remain intact. No other
+            # historical inventory crosses this boundary.
+            lambda: self.rows("purchases", purchase_columns, trainer_id=tid, status="pending"),
+        )
+        day = season["current_matchday_id"]
+        # Round 2: the current day's frozen teams and the catalogue, each only
+        # when it was read before (no lock without a current day, no catalogue
+        # without purchases).
+        locks, catalog_rows = concurrently(
+            (lambda: self.rows(
+                "team_locks",
+                "trainer_id,save_file_id,public_team_snapshot",
+                season_id=sid,
+                matchday_id=day,
+            )) if day else (lambda: None),
+            (lambda: self.rows("shop_items", "id,code,name"))
+            if purchases or historical_virtual else (lambda: None),
+        )
+        catalog = {i["id"]: i for i in catalog_rows} if catalog_rows is not None else {}
+        known = {p["id"] for p in purchases}
+        from app.domain.roulette import is_roulette_gift_purchase
+
+        purchases.extend(p for p in historical_virtual if p["id"] not in known
+            and p.get("status") == "pending"
+            and (p.get("acquisition_type") == "paid" or is_roulette_gift_purchase(p))
+            and catalog.get(p["shop_item_id"], {}).get("code") in
+                ("menta_naturaleza", "chapa_plateada", "chapa_dorada"))
+        codes = [catalog[p["shop_item_id"]]["code"] for p in purchases]
+        rival_locks = [lock for lock in locks or [] if lock["trainer_id"] != tid]
+        # Round 3: everything that needed the locks, the purchases or the catalogue.
+        entities, use_rows, game, training_rows, delivery_rows, correction_rows = concurrently(
+            (lambda: self.repo.observed_entities_for_locks(sid, rival_locks)) if day else (lambda: {}),
+            (lambda: self.rows(
+                'item_use_authorizations', 'purchase_id,status,expires_at',
+                season_id=sid, trainer_id=tid, superseded_at=None,
+            )) if any(code in ('revivir_pokemon', 'robar_pokemon') for code in codes) else (lambda: None),
+            (lambda: self.league_game(sid, tid)) if purchases else (lambda: None),
+            (lambda: self.rows("training_operations", "purchase_id,status", trainer_id=tid))
+            if any(code in ("menta_naturaleza", "chapa_plateada", "chapa_dorada") for code in codes)
+            else (lambda: None),
+            (lambda: self.rows(
+                "item_deliveries",
+                "purchase_id,kind,item_code,game,status,finished_at",
+                season_id=sid,
+                trainer_id=tid,
+            )) if purchases else (lambda: None),
+            (lambda: self.rows(
+                "item_delivery_corrections", "purchase_id,to_item,cloud_applied_at,completed_at",
+                season_id=sid, trainer_id=tid,
+            )) if purchases else (lambda: None),
+        )
         targets = [
             dict(
                 pokemon_entity_id=s.pokemon_entity_id,
@@ -614,15 +719,7 @@ class FrontendReads:
         ]
         # Rivals: only the already-public frozen team. Never read a rival parsed save,
         # box contents, private snapshot, raw evidence, flags or candidate keys.
-        if season["current_matchday_id"]:
-            locks = self.rows(
-                "team_locks",
-                "trainer_id,save_file_id,public_team_snapshot",
-                season_id=sid,
-                matchday_id=season["current_matchday_id"],
-            )
-            rival_locks = [lock for lock in locks if lock["trainer_id"] != tid]
-            entities = self.repo.observed_entities_for_locks(sid, rival_locks)
+        if day:
             for lock in locks:
                 if lock["trainer_id"] == tid:
                     continue
@@ -638,72 +735,22 @@ class FrontendReads:
                                 pokemon=pokemon,
                             )
                         )
-        purchases = self.rows(
-            "purchases",
-            "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id,metadata",
-            season_id=sid,
-            trainer_id=tid,
-        )
-        # The owner's explicit virtual-consumable rule also covers an old paid
-        # purchase in a stopped season. Draw-proven virtual gifts use the same
-        # three effects; original season/ledger/proof remain intact. No other
-        # historical inventory crosses this boundary.
-        historical_virtual = self.rows(
-            "purchases", "id,shop_item_id,status,total_price,purchased_at,acquisition_type,season_id,metadata",
-            trainer_id=tid, status="pending",
-        )
-        catalog = (
-            {i["id"]: i for i in self.rows("shop_items", "id,code,name")}
-            if purchases or historical_virtual
-            else {}
-        )
-        known = {p["id"] for p in purchases}
-        from app.domain.roulette import is_roulette_gift_purchase
-
-        purchases.extend(p for p in historical_virtual if p["id"] not in known
-            and p.get("status") == "pending"
-            and (p.get("acquisition_type") == "paid" or is_roulette_gift_purchase(p))
-            and catalog.get(p["shop_item_id"], {}).get("code") in
-                ("menta_naturaleza", "chapa_plateada", "chapa_dorada"))
         from app.domain.item_use_status import physical_state
-
-        uses = {}
-        if any(catalog[p['shop_item_id']]['code'] in ('revivir_pokemon', 'robar_pokemon') for p in purchases):
-            uses = {
-                a['purchase_id']: a for a in self.rows(
-                    'item_use_authorizations', 'purchase_id,status,expires_at',
-                    season_id=sid, trainer_id=tid, superseded_at=None,
-                )
-            }
         from app.domain.shop_item_uses import BAG_ITEMS, describe_use
 
-        game = self.league_game(sid, tid) if purchases else None
+        uses = {a['purchase_id']: a for a in use_rows} if use_rows is not None else {}
         training = {
             t["purchase_id"]: t["status"]
-            for t in self.rows("training_operations", "purchase_id,status", trainer_id=tid)
+            for t in training_rows
             if t["status"] in ("RESERVED", "APPLIED")
-        } if any(catalog[p["shop_item_id"]]["code"] in
-            ("menta_naturaleza", "chapa_plateada", "chapa_dorada") for p in purchases) else {}
-        deliveries = (
-            {
-                d["purchase_id"]: d
-                for d in self.rows(
-                    "item_deliveries",
-                    "purchase_id,kind,item_code,game,status,finished_at",
-                    season_id=sid,
-                    trainer_id=tid,
-                )
-                if d["status"] != "RELEASED"
-            }
-            if purchases
-            else {}
-        )
+        } if training_rows is not None else {}
+        deliveries = {
+            d["purchase_id"]: d for d in delivery_rows if d["status"] != "RELEASED"
+        } if delivery_rows is not None else {}
         corrections = {
-            c["purchase_id"]: c for c in self.rows(
-                "item_delivery_corrections", "purchase_id,to_item,cloud_applied_at,completed_at",
-                season_id=sid, trainer_id=tid,
-            ) if c.get("cloud_applied_at") or c.get("completed_at")
-        } if purchases else {}
+            c["purchase_id"]: c for c in correction_rows
+            if c.get("cloud_applied_at") or c.get("completed_at")
+        } if correction_rows is not None else {}
         for purchase in purchases:
             # Only the derived flag leaves the server; the draw link stays private.
             purchase["roulette_prize"] = is_roulette_gift_purchase(purchase)
