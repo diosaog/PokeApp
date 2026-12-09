@@ -3,7 +3,17 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-02 ~19:33 Madrid): web `35b1a0d1` (source `095967b`,
+Latest release (2026-12-09 ~21:00 Madrid): web `0dcbde97` (source `15e53b5`,
+rollback `35b1a0d1`), owner-authorized: Administración › Avisos cleaned —
+one-line header, status tabs with counts, compact cards, one-click Revisado /
+Justificado / Reabrir with an optional observation («Confirmado» no longer
+offered). Owner's use: Revisado = illegal changes, Justificado = collected or
+unimportant. DB 084 still requires a note to justify: an empty one is stored
+as «Sin observación». Verified that the audit bag read is pouch-independent
+in all eight games (`PokeApp.Parser.Checks --audit-pouch-checks`). API, DB,
+verifier and Launcher unchanged.
+
+Before that (2026-12-02 ~19:33 Madrid): web `35b1a0d1` (source `095967b`,
 rollback `f68306fe`): on an open matchday, touching a League match opens
 «¿Quién ganó?» again; the replay has its own button below the card. Since
 917cc15 the separate result row was clipped by the card (overflow hidden), so
