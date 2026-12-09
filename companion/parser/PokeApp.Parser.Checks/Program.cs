@@ -51,6 +51,12 @@ if (args.Length == 3 && args[0] == "--party-transfer-checks")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--audit-pouch-checks")
+{
+    AuditPouchChecks.Run(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--quick-item-checks")
 {
     QuickItemChecks.Run(args[1], args[2]);

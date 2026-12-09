@@ -290,6 +290,25 @@ class WatchedObjectTests(unittest.TestCase):
         )
         self.assertEqual(equipped["notices"], [])
 
+    def test_a_watched_object_counts_in_any_pouch(self):
+        """A Capsule among the Key Items, the Medicine or the Berries is still a Capsule."""
+
+        def reading(*entries):
+            pouches = [{"type": t, "items": [{"id": i, "count": c}]} for t, i, c in entries]
+            return snapshot_facts({"pouches": pouches, "pokemon": []})[0]
+
+        usual = reading(("Items", 645, 1))
+        for pouch in ("KeyItems", "Medicine", "Berries", "TMHMs", "ZCrystals", "BattleItems"):
+            with self.subTest(pouch=pouch):
+                hidden = compare(payload([mon()]), payload([mon()]), before_bag=reading(), after_bag=reading((pouch, 645, 1)))
+                self.assertEqual([(r["item"], r["delta"]) for r in object_rows(hidden)], [("Item #645", 1)])
+                split = compare(
+                    payload([mon()]), payload([mon()]), before_bag=usual, after_bag=reading(("Items", 645, 1), (pouch, 645, 1))
+                )
+                self.assertEqual([(r["before"], r["after"]) for r in object_rows(split)], [(1, 2)])
+                moved = compare(payload([mon()]), payload([mon()]), before_bag=usual, after_bag=reading((pouch, 645, 1)))
+                self.assertEqual(moved["notices"], [])
+
 
 PARSER = Path(
     os.environ.get("POKEAPP_AUDIT_PARSER", "")

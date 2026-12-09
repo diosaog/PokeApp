@@ -156,9 +156,7 @@ it("names exactly what changed: IVs before and after, with the reason", () => {
   mocks.data = overview([ivs]);
   render(<NoticesDesk />);
   expect(
-    screen.getByRole("heading", {
-      name: "1 aviso de gravedad alta por revisar",
-    }),
+    screen.getByRole("heading", { name: "1 pendiente 1 de gravedad alta" }),
   ).toBeInTheDocument();
   fireEvent.click(
     screen.getByRole("button", { name: /Los seis IVs han pasado a 31/ }),
@@ -168,21 +166,35 @@ it("names exactly what changed: IVs before and after, with the reason", () => {
   expect(
     screen.getByText("Los IVs reales no cambian jugando."),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("Ninguna operación de PokeApp coincide con este cambio."),
-  ).toBeInTheDocument();
+  // Only what matters: no disclaimers, hashes or empty sections.
+  expect(screen.queryByText(/Comparar partidas no prueba/)).toBeNull();
+  expect(screen.queryByText(/huella/)).toBeNull();
+  expect(screen.queryByText(/Registrado en PokeApp/)).toBeNull();
 });
 
-it("shows object jumps with their registered origin", () => {
-  mocks.data = overview([capsules]);
+it("shows object jumps and what PokeApp already explains", () => {
+  mocks.data = overview([
+    {
+      ...capsules,
+      operations: [
+        { kind: "delivery", label: "Cápsula Habilidad", at: null, detail: "" },
+      ],
+      changes: [{ ...capsules.changes[0], justified: 1, unjustified: 4 }],
+    },
+  ]);
   render(<NoticesDesk />);
   fireEvent.click(screen.getByRole("button", { name: /Objeto con aumento/ }));
-  expect(screen.getByText("Cápsula Habilidad")).toBeInTheDocument();
-  expect(screen.getByText("Crianza")).toBeInTheDocument();
-  const row = screen.getByText("Sin justificar").closest("li") as HTMLElement;
-  expect(within(row).getByText("Incremento")).toBeInTheDocument();
-  expect(within(row).getAllByText("+5")).toHaveLength(2);
-  expect(within(row).getByText("Operaciones autorizadas")).toBeInTheDocument();
+  const row = screen
+    .getByText("Cápsula Habilidad")
+    .closest("li") as HTMLElement;
+  expect(within(row).getByText("0")).toBeInTheDocument();
+  expect(within(row).getByText("5")).toBeInTheDocument();
+  expect(within(row).getByText("1 de PokeApp")).toBeInTheDocument();
+  expect(
+    screen.getByText("Registrado en PokeApp: Cápsula Habilidad"),
+  ).toBeInTheDocument();
+  // The row says it all: its reason is not repeated below.
+  expect(screen.queryByText("Sin compras registradas.")).toBeNull();
 });
 
 it("names low-numbered objects with the notice's own game, never as unidentified", () => {
@@ -210,34 +222,52 @@ it("names low-numbered objects with the notice's own game, never as unidentified
   }
 });
 
-it("justifying needs an observation; the decision only reaches this notice", async () => {
+it("decides with one click; the observation is optional", () => {
   mocks.data = overview([capsules]);
   render(<NoticesDesk />);
   fireEvent.click(screen.getByRole("button", { name: /Objeto con aumento/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Justificar" }));
-  const save = screen.getByRole("button", { name: "Guardar: Justificado" });
-  expect(save).toBeDisabled();
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: {
-      value: "El entrenador confirma que las consiguió jugando",
-    },
-  });
-  expect(save).toBeEnabled();
-  fireEvent.click(save);
-  expect(mocks.execute).toHaveBeenCalledWith(
+  expect(
+    screen.queryByRole("button", { name: /confirmado/i }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Reabrir" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Justificado" }));
+  expect(mocks.execute).toHaveBeenLastCalledWith(
     "/v1/admin/seasons/s/notices/n2/status",
-    {
-      status: "justified",
-      note: "El entrenador confirma que las consiguió jugando",
-    },
+    { status: "justified", note: "Sin observación" },
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "Observación" }), {
+    target: { value: "  Cápsulas compradas a Ziuela  " },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Revisado" }));
+  expect(mocks.execute).toHaveBeenLastCalledWith(
+    "/v1/admin/seasons/s/notices/n2/status",
+    { status: "reviewed", note: "Cápsulas compradas a Ziuela" },
   );
 });
 
-it("filters by state and says when the system is not active yet", () => {
+it("a decided notice can be reopened", () => {
+  mocks.data = overview([{ ...capsules, status: "reviewed" }]);
+  render(<NoticesDesk />);
+  fireEvent.click(screen.getByRole("button", { name: /^Revisados/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Objeto con aumento/ }));
+  expect(
+    screen.queryByRole("button", { name: "Revisado" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Reabrir" }));
+  expect(mocks.execute).toHaveBeenLastCalledWith(
+    "/v1/admin/seasons/s/notices/n2/status",
+    { status: "pending", note: "" },
+  );
+});
+
+it("filters by state with counts and says when the system is not active yet", () => {
   mocks.data = overview([ivs, { ...capsules, status: "justified" }]);
   const { unmount } = render(<NoticesDesk />);
   expect(screen.queryByText("Objeto con aumento sin verificar")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Justificado" }));
+  expect(screen.queryByRole("button", { name: /^Confirmados/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Justificados 1" }));
   expect(
     screen.getByText("Objeto con aumento sin verificar"),
   ).toBeInTheDocument();

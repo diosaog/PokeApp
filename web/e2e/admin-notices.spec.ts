@@ -238,7 +238,7 @@ for (const width of [1440, 390]) {
     const posts = await open(page);
     await expect(
       page.getByRole("heading", {
-        name: "1 aviso de gravedad alta por revisar",
+        name: "3 pendientes 1 de gravedad alta",
       }),
     ).toBeVisible();
     await page
@@ -261,15 +261,14 @@ for (const width of [1440, 390]) {
         path: `${out}/notices-${width}-objects.png`,
         fullPage: true,
       });
-    await page.getByRole("button", { name: "Justificar" }).click();
     await page
-      .getByRole("textbox")
-      .fill("El entrenador confirma que las consiguió jugando");
-    await page.getByRole("button", { name: "Guardar: Justificado" }).click();
+      .locator("li.aviso", { hasText: "2 objetos con aumento" })
+      .getByRole("button", { name: "Justificado" })
+      .click();
     await expect.poll(() => posts.length).toBe(1);
     expect(posts[0].body).toEqual({
       status: "justified",
-      note: "El entrenador confirma que las consiguió jugando",
+      note: "Sin observación",
     });
   });
 }
