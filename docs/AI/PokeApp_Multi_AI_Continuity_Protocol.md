@@ -3,7 +3,17 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-10 ~15:15 Madrid), owner-authorized, verified:
+Latest release (2026-12-10 ~15:40 Madrid), owner-authorized, verified:
+web `955331c3` (source `8b88dae`, rollback `0a1cc207`). Liga matchday
+«Cuadro»: the cards stay the default; a «Cuadro | Tarjetas» switch turns the
+matchday into an all-against-all table (cell from its row's side: V / D /
+gold dot pending; viewer's row first; V, D, Pend. per row) with the picked
+match's usual card beside it (records the winner and replay as before) and
+«Pendiente anterior / Siguiente pendiente». The choice is remembered per
+browser (`pokeapp.preferences.v1` → `matchView`, local only). API, DB 099,
+verifier and Launcher unchanged.
+
+Before that (2026-12-10 ~15:15 Madrid), owner-authorized, verified:
 web `0a1cc207` (source `c0428bb`, rollback `ba9b5063`). Liga ›
 Enfrentamientos: compact cards with no «Victoria de …» line (winner's
 portrait gold ring + crown, loser dimmed; screen readers still hear it), a
