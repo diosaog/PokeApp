@@ -8,7 +8,7 @@ private fields (native egg plans, references, weights) never leave the server.
 
 from collections.abc import Mapping
 
-from app.api.roulette_models import RouletteReceiptRead, RouletteStateRead
+from app.api.roulette_models import FEED_LIMIT, RouletteFeedItemRead, RouletteReceiptRead, RouletteStateRead
 from app.application.weekly_roulette import timestamp
 from app.domain.roulette import RouletteCatalog
 from app.domain.weekly_roulette import RouletteError, identifier
@@ -97,3 +97,24 @@ class RouletteService:
                 or not isinstance(result["items"], list) or len(result["items"]) > 100):
             invalid()
         return {"items": [_receipt(row, season_id, trainer_id) for row in result["items"]]}
+
+    def feed(self, season_id, trainer_id):
+        """Ruleta › Historial: what everyone in the League won, newest first."""
+        result = self.repo.feed(**_scope(season_id, trainer_id))
+        if (not isinstance(result, Mapping) or set(result) != {"items"}
+                or not isinstance(result["items"], list) or len(result["items"]) > FEED_LIMIT):
+            invalid()
+        try:
+            items = []
+            for raw in result["items"]:
+                if not isinstance(raw, Mapping) or raw.get("season_id") != season_id:
+                    invalid()
+                # An explicit allowlist: only the public prize crosses.
+                item = RouletteFeedItemRead.model_validate({k: v for k, v in raw.items() if k != "season_id"})
+                timestamp(raw["created_at"])
+                items.append(item.model_dump(mode="json"))
+            return {"items": items}
+        except RouletteError:
+            raise
+        except (ValueError, KeyError, TypeError, AttributeError):
+            invalid()

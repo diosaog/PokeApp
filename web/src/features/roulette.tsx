@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Ticket,
   TimerReset,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   rouletteRecoveryStore,
   rouletteStorageKey,
   type RouletteCreditKind,
+  type RouletteFeedItem,
   type RouletteResult,
   type RouletteState,
 } from "./roulette-api";
@@ -44,6 +46,24 @@ const dateLabel = (iso: string) =>
     timeStyle: "short",
     timeZone: "Europe/Madrid",
   }).format(new Date(iso));
+const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Madrid",
+  }).format(new Date(iso));
+
+/** While the reel spins, a list keeps what it showed before the draw: a
+ * background refresh must not reveal the prize before the needle stops. */
+function useHeld<T>(value: T, hold: boolean) {
+  const [held, setHeld] = useState(value);
+  useEffect(() => {
+    if (!hold) setHeld(value);
+  }, [hold, value]);
+  return hold ? held : value;
+}
 
 function NextCredit({
   at,
@@ -133,7 +153,7 @@ function HistoryItem({
           {rouletteTierLabels[result.reward.tier]} ·{" "}
           {creditNames[result.credit_kind]}
         </span>
-        <time dateTime={result.created_at}>{dateLabel(result.created_at)}</time>
+        <time dateTime={result.created_at}>{shortDate(result.created_at)}</time>
       </div>
       <div className="roulette-history-status" data-done={done}>
         {result.purchase_id && result.delivery_status === "pending" ? (
@@ -148,6 +168,93 @@ function HistoryItem({
         )}
       </div>
     </li>
+  );
+}
+
+function FeedItem({ item, mine }: { item: RouletteFeedItem; mine: boolean }) {
+  return (
+    <li
+      className="roulette-feed-item"
+      data-tier={item.reward.tier}
+      data-mine={mine || undefined}
+    >
+      <RewardArt reward={item.reward} />
+      <div>
+        <span className="roulette-feed-who">
+          {item.display_name}
+          {mine && <small> (tú)</small>}
+        </span>
+        <strong>{item.reward.name}</strong>
+      </div>
+      <div className="roulette-feed-meta">
+        <span>{rouletteTierLabels[item.reward.tier]}</span>
+        <time dateTime={item.created_at} title={dateLabel(item.created_at)}>
+          {shortDate(item.created_at)}
+        </time>
+      </div>
+    </li>
+  );
+}
+
+/** Ruleta › Historial: what the roulette gave to everyone in the League. */
+function LeagueFeed({
+  base,
+  trainer,
+  hold,
+}: {
+  base: string;
+  trainer: string;
+  hold: boolean;
+}) {
+  const feed = useRead<{ items: RouletteFeedItem[] }>(
+    `${base}/feed`,
+    true,
+    30000,
+  );
+  const items = useHeld(feed.data?.items, hold);
+  return (
+    <section
+      className="roulette-history roulette-feed"
+      aria-labelledby="roulette-feed-title"
+    >
+      <header>
+        <div>
+          <Trophy size={18} />
+          <h2 id="roulette-feed-title">Historial</h2>
+        </div>
+        {!!items?.length && (
+          <span className="roulette-feed-count">
+            {items.length} {items.length === 1 ? "premio" : "premios"}
+          </span>
+        )}
+      </header>
+      <Notice error={feed.error} />
+      {feed.isPending ? (
+        <Loading />
+      ) : items?.length ? (
+        <ul
+          className="roulette-scroll"
+          tabIndex={0}
+          aria-label="Premios de toda la Liga"
+        >
+          {items.map((item) => (
+            <FeedItem
+              key={item.spin_id}
+              item={item}
+              mine={item.trainer_id === trainer}
+            />
+          ))}
+        </ul>
+      ) : (
+        !feed.error && (
+          <div className="roulette-history-empty">
+            <PackageOpen size={28} />
+            <strong>Nadie ha girado todavía</strong>
+            <p>Aquí verás lo que le toca a cada entrenador.</p>
+          </div>
+        )
+      )}
+    </section>
   );
 }
 
@@ -266,6 +373,17 @@ function RouletteScreen({
   );
   const data = state.data;
   const refresh = () => void queries.invalidateQueries({ queryKey: [trainer] });
+  // From the request until the needle stops, both lists keep what they showed.
+  // A failed spin never reveals, so the hold also ends on its own.
+  const [hold, setHold] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const holdLists = (on: boolean) => {
+    clearTimeout(holdTimer.current);
+    setHold(on);
+    if (on) holdTimer.current = setTimeout(() => setHold(false), 20000);
+  };
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  const mine = useHeld(history.data?.items, hold);
   const counts = data?.available_credits_by_kind;
   return (
     <div className="roulette-page">
@@ -369,13 +487,18 @@ function RouletteScreen({
                   pending_draw: recovery.pending,
                 }}
                 drawPort={port}
-                onPendingChange={(pending) => storage.pending(pending)}
+                onPendingChange={(pending) => {
+                  if (pending) holdLists(true);
+                  return storage.pending(pending);
+                }}
                 onReceipt={(receipt) => storage.receipt(receipt)}
                 // Every grant already exists on the server. The bank, history,
                 // coins and inventory refresh when the needle stops, so nothing
                 // on the page gives the prize away while the reel still spins.
                 onRevealed={() => {
-                  if (alive.current) refresh();
+                  if (!alive.current) return;
+                  holdLists(false);
+                  refresh();
                 }}
               />
             )}
@@ -389,40 +512,47 @@ function RouletteScreen({
           </>
         )
       )}
-      <section
-        className="roulette-history"
-        aria-labelledby="roulette-history-title"
-      >
-        <header>
-          <div>
-            <History size={21} />
-            <h2 id="roulette-history-title">Tus últimos giros</h2>
-          </div>
-          <Link to={`/entrenadores/${trainer}`}>
-            Ver inventario <ArrowRight size={16} />
-          </Link>
-        </header>
-        <Notice error={history.error} />
-        {history.isPending ? (
-          <Loading />
-        ) : history.data?.items.length ? (
-          <ul>
-            {history.data.items.map((result) => (
-              <HistoryItem
-                key={result.spin_id}
-                result={result}
-                trainer={trainer}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="roulette-history-empty">
-            <PackageOpen size={34} />
-            <strong>Tu primera sorpresa está por llegar</strong>
-            <p>Aquí se guarda cada giro y el estado de su premio.</p>
-          </div>
-        )}
-      </section>
+      <div className="roulette-logs">
+        <section
+          className="roulette-history roulette-mine"
+          aria-labelledby="roulette-history-title"
+        >
+          <header>
+            <div>
+              <History size={18} />
+              <h2 id="roulette-history-title">Tus últimos giros</h2>
+            </div>
+            <Link to={`/entrenadores/${trainer}`}>
+              Inventario <ArrowRight size={14} />
+            </Link>
+          </header>
+          <Notice error={history.error} />
+          {history.isPending ? (
+            <Loading />
+          ) : mine?.length ? (
+            <ul
+              className="roulette-scroll"
+              tabIndex={0}
+              aria-label="Tus premios"
+            >
+              {mine.map((result) => (
+                <HistoryItem
+                  key={result.spin_id}
+                  result={result}
+                  trainer={trainer}
+                />
+              ))}
+            </ul>
+          ) : (
+            <div className="roulette-history-empty">
+              <PackageOpen size={28} />
+              <strong>Tu primera sorpresa está por llegar</strong>
+              <p>Aquí se guarda cada giro y el estado de su premio.</p>
+            </div>
+          )}
+        </section>
+        <LeagueFeed base={base} trainer={trainer} hold={hold} />
+      </div>
     </div>
   );
 }

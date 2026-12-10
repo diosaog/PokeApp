@@ -107,6 +107,7 @@ EXPECTED_MIGRATIONS = [
     "096_accumulating_roulette.sql",
     "097_lifecycle_counts_backend_grant.sql",
     "098_death_history_confirmed_checkpoint.sql",
+    "099_roulette_league_feed.sql",
 ]
 
 FORBIDDEN_TOKENS = [

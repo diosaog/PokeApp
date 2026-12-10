@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, Header
 from app.api.dependencies import get_api_container
 from app.api.errors import api_error
 from app.api.roulette_models import (
-    RouletteDrawBody, RouletteHistoryRead, RouletteReceiptRead, RouletteRecoveryRead, RouletteStateRead,
+    RouletteDrawBody, RouletteFeedRead, RouletteHistoryRead, RouletteReceiptRead, RouletteRecoveryRead,
+    RouletteStateRead,
 )
 from app.api.security import require_enabled_principal
 from app.domain.weekly_roulette import RouletteError
@@ -66,3 +67,9 @@ def recover(season_id: UUID, operation_id: UUID, principal=Reader, container=Con
 @router.get("/history", response_model=RouletteHistoryRead)
 def history(season_id: UUID, principal=Reader, container=Container):
     return execute(container, "history", str(season_id), principal.trainer_id)
+
+
+@router.get("/feed", response_model=RouletteFeedRead)
+def feed(season_id: UUID, principal=Reader, container=Container):
+    """Every participant's prizes, newest first (Ruleta › Historial)."""
+    return execute(container, "feed", str(season_id), principal.trainer_id)

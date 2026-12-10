@@ -263,7 +263,7 @@ for (const width of [1440, 390]) {
       });
     await page
       .locator("li.aviso", { hasText: "2 objetos con aumento" })
-      .getByRole("button", { name: "Justificado" })
+      .getByRole("button", { name: "Inocente" })
       .click();
     await expect.poll(() => posts.length).toBe(1);
     expect(posts[0].body).toEqual({

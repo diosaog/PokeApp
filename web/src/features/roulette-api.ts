@@ -10,6 +10,7 @@ import {
 export type RouletteResult = Model<"RouletteReceiptRead">;
 export type RouletteState = Model<"RouletteStateRead">;
 export type RouletteCreditKind = RouletteResult["credit_kind"];
+export type RouletteFeedItem = Model<"RouletteFeedItemRead">;
 
 type Recovery = {
   pending: RouletteDrawRequest | null;

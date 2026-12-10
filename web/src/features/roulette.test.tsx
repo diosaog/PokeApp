@@ -4,21 +4,36 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import type { RouletteResult, RouletteState } from "./roulette-api";
+import type {
+  RouletteFeedItem,
+  RouletteResult,
+  RouletteState,
+} from "./roulette-api";
 import { RoulettePage } from "./roulette";
 
 const mocks = vi.hoisted(() => ({
   state: undefined as unknown,
   history: { items: [] as unknown[] },
+  feed: { items: [] as unknown[] },
   invalidate: vi.fn(),
+  request: vi.fn(),
+}));
+vi.mock("../api/client", async (original) => ({
+  ...(await original<typeof import("../api/client")>()),
+  api: { request: mocks.request },
 }));
 vi.mock("../state", () => ({
   useApp: () => ({ season: "season", me: { trainer_id: "owner" } }),
   useRead: (path: string) => ({
-    data: path.endsWith("/history") ? mocks.history : mocks.state,
+    data: path.endsWith("/history")
+      ? mocks.history
+      : path.endsWith("/feed")
+        ? mocks.feed
+        : mocks.state,
     isPending: false,
     isFetching: false,
     error: null,
@@ -117,7 +132,9 @@ beforeEach(() => {
   localStorage.clear();
   mocks.state = state();
   mocks.history = { items: [] };
+  mocks.feed = { items: [] };
   mocks.invalidate.mockReset();
+  mocks.request.mockReset();
 });
 afterEach(cleanup);
 
@@ -242,4 +259,104 @@ it("shows extra spins first when the next credit is a bonus spin", () => {
   expect(
     screen.getByRole("region", { name: "Qué puede tocarte" }),
   ).toHaveTextContent("Vale de 2 tiradas extra0 %");
+});
+
+const won = (changes: Partial<RouletteFeedItem> = {}): RouletteFeedItem => ({
+  spin_id: "60000000-0000-4000-8000-000000000001",
+  trainer_id: "rival",
+  display_name: "Bea",
+  credit_kind: "matchday",
+  created_at: "2026-12-09T20:05:00Z",
+  reward: {
+    id: "legendary.leftovers",
+    name: "Restos",
+    tier: "legendary",
+    icon: "/visuals/v1/items/234.png",
+  },
+  ...changes,
+});
+
+it("puts your spins on the left and the whole League's Historial on the right", () => {
+  mocks.history = { items: [receipt()] };
+  mocks.feed = {
+    items: [
+      won(),
+      won({
+        spin_id: "60000000-0000-4000-8000-000000000002",
+        trainer_id: "owner",
+        display_name: "Anto",
+        credit_kind: "periodic",
+        reward: {
+          id: "common.coins",
+          name: "Saco de 2 monedas",
+          tier: "common",
+        },
+      }),
+    ],
+  };
+  const { container } = page();
+  const [left, right] = Array.from(
+    container.querySelectorAll(".roulette-logs > section"),
+  );
+  expect(left).toHaveAccessibleName("Tus últimos giros");
+  expect(right).toHaveAccessibleName("Historial");
+  const feed = screen.getByRole("region", { name: "Historial" });
+  expect(feed).toHaveTextContent("2 premios");
+  const list = within(feed).getByRole("list", {
+    name: "Premios de toda la Liga",
+  });
+  expect(list).toHaveClass("roulette-scroll");
+  const rows = within(list).getAllByRole("listitem");
+  expect(rows[0]).toHaveTextContent("Bea");
+  expect(rows[0]).toHaveTextContent("Restos");
+  expect(rows[0]).toHaveTextContent("Legendario");
+  expect(rows[0]).toHaveTextContent("9 dic, 21:05");
+  expect(rows[1]).toHaveTextContent("Anto (tú)");
+  expect(rows[1]).toHaveAttribute("data-mine", "true");
+  // Only what was won: never another trainer's delivery or pickup link.
+  expect(within(feed).queryByRole("link")).toBeNull();
+  expect(feed).not.toHaveTextContent("Recoger");
+  expect(screen.getByRole("list", { name: "Tus premios" })).toHaveClass(
+    "roulette-scroll",
+  );
+});
+
+it("says when nobody has spun yet", () => {
+  page();
+  const feed = screen.getByRole("region", { name: "Historial" });
+  expect(feed).toHaveTextContent("Nadie ha girado todavía");
+});
+
+it("keeps both lists as they were while a spin is being drawn", async () => {
+  mocks.feed = { items: [won()] };
+  // The server has drawn but not answered yet: the reel is about to spin.
+  mocks.request.mockReturnValue(new Promise(() => {}));
+  const view = page();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Girar la ruleta · 3 giros" }),
+  );
+  await waitFor(() => expect(mocks.request).toHaveBeenCalled());
+  // A background refresh arrives with the new prize before the needle stops.
+  mocks.feed = {
+    items: [
+      won({
+        spin_id: "60000000-0000-4000-8000-000000000009",
+        trainer_id: "owner",
+        display_name: "Anto",
+      }),
+      won(),
+    ],
+  };
+  mocks.history = { items: [receipt()] };
+  view.rerender(
+    <MemoryRouter>
+      <RoulettePage />
+    </MemoryRouter>,
+  );
+  const feed = screen.getByRole("region", { name: "Historial" });
+  expect(feed).toHaveTextContent("1 premio");
+  expect(feed).not.toHaveTextContent("Anto");
+  expect(
+    screen.getByRole("region", { name: "Tus últimos giros" }),
+  ).toHaveTextContent("Tu primera sorpresa está por llegar");
 });

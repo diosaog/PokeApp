@@ -232,7 +232,7 @@ it("decides with one click; the observation is optional", () => {
   expect(
     screen.queryByRole("button", { name: "Reabrir" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Justificado" }));
+  fireEvent.click(screen.getByRole("button", { name: "Inocente" }));
   expect(mocks.execute).toHaveBeenLastCalledWith(
     "/v1/admin/seasons/s/notices/n2/status",
     { status: "justified", note: "Sin observación" },
@@ -240,7 +240,7 @@ it("decides with one click; the observation is optional", () => {
   fireEvent.change(screen.getByRole("textbox", { name: "Observación" }), {
     target: { value: "  Cápsulas compradas a Ziuela  " },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Revisado" }));
+  fireEvent.click(screen.getByRole("button", { name: "Culpable" }));
   expect(mocks.execute).toHaveBeenLastCalledWith(
     "/v1/admin/seasons/s/notices/n2/status",
     { status: "reviewed", note: "Cápsulas compradas a Ziuela" },
@@ -250,11 +250,12 @@ it("decides with one click; the observation is optional", () => {
 it("a decided notice can be reopened", () => {
   mocks.data = overview([{ ...capsules, status: "reviewed" }]);
   render(<NoticesDesk />);
-  fireEvent.click(screen.getByRole("button", { name: /^Revisados/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Culpables/ }));
   fireEvent.click(screen.getByRole("button", { name: /Objeto con aumento/ }));
   expect(
-    screen.queryByRole("button", { name: "Revisado" }),
+    screen.queryByRole("button", { name: "Culpable" }),
   ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Inocente" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Reabrir" }));
   expect(mocks.execute).toHaveBeenLastCalledWith(
     "/v1/admin/seasons/s/notices/n2/status",
@@ -262,15 +263,26 @@ it("a decided notice can be reopened", () => {
   );
 });
 
-it("filters by state with counts and says when the system is not active yet", () => {
-  mocks.data = overview([ivs, { ...capsules, status: "justified" }]);
+it("filters by verdict with counts and says when the system is not active yet", () => {
+  mocks.data = overview([
+    ivs,
+    { ...capsules, status: "justified" },
+    { ...capsules, id: "n9", title: "Antiguo confirmado", status: "confirmed" },
+  ]);
   const { unmount } = render(<NoticesDesk />);
   expect(screen.queryByText("Objeto con aumento sin verificar")).toBeNull();
-  expect(screen.queryByRole("button", { name: /^Confirmados/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Justificados 1" }));
+  // Only two verdicts: an old «confirmed» notice counts as «Inocente».
+  expect(
+    screen.queryByRole("button", { name: /Revisad|Justificad|Confirmad/ }),
+  ).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Culpables 0" }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Inocentes 2" }));
   expect(
     screen.getByText("Objeto con aumento sin verificar"),
   ).toBeInTheDocument();
+  expect(screen.getByText("Antiguo confirmado")).toBeInTheDocument();
   expect(screen.queryByText("Los seis IVs han pasado a 31")).toBeNull();
   unmount();
   mocks.data = undefined;

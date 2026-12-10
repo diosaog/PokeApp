@@ -2636,6 +2636,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/seasons/{season_id}/roulette/feed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Feed
+     * @description Every participant's prizes, newest first (Ruleta › Historial).
+     */
+    get: operations["feed_v1_seasons__season_id__roulette_feed_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6384,6 +6404,40 @@ export interface components {
     };
     /** RouletteDrawBody */
     RouletteDrawBody: Record<string, never>;
+    /**
+     * RouletteFeedItemRead
+     * @description One prize of the League: who won what and when, never its delivery.
+     */
+    RouletteFeedItemRead: {
+      /**
+       * Spin Id
+       * Format: uuid
+       */
+      spin_id: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+      /** Display Name */
+      display_name: string;
+      /**
+       * Credit Kind
+       * @enum {string}
+       */
+      credit_kind: "periodic" | "matchday" | "bonus";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      reward: components["schemas"]["RouletteRewardRead"];
+    };
+    /** RouletteFeedRead */
+    RouletteFeedRead: {
+      /** Items */
+      items: components["schemas"]["RouletteFeedItemRead"][];
+    };
     /** RouletteHistoryRead */
     RouletteHistoryRead: {
       /** Items */
@@ -13642,6 +13696,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RouletteHistoryRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  feed_v1_seasons__season_id__roulette_feed_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        season_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouletteFeedRead"];
         };
       };
       /** @description Validation Error */

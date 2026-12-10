@@ -23,20 +23,22 @@ type Row = Overview["notices"][number];
 type Change = Row["changes"][number];
 type Status = Row["status"];
 
-// The owner's use (2026-12-09): «Revisado» for illegal changes, «Justificado»
-// for what was simply collected or does not matter in the Locke. «Confirmado»
-// is no longer offered; old notices in that state stay readable.
+// Two verdicts only (owner, 2026-12-10): «Culpable» is the stored «reviewed»
+// state, «Inocente» the stored «justified» one. Old «confirmed» notices read as
+// «Inocente» too. The database states stay as they are: only the words change.
 const statusName: Record<Status, string> = {
   pending: "Pendiente",
-  reviewed: "Revisado",
-  justified: "Justificado",
-  confirmed: "Confirmado",
+  reviewed: "Culpable",
+  justified: "Inocente",
+  confirmed: "Inocente",
 };
-const tabs: [Status, string][] = [
+type Verdict = "pending" | "reviewed" | "justified";
+const verdict = (status: Status): Verdict =>
+  status === "confirmed" ? "justified" : status;
+const tabs: [Verdict, string][] = [
   ["pending", "Pendientes"],
-  ["reviewed", "Revisados"],
-  ["justified", "Justificados"],
-  ["confirmed", "Confirmados"],
+  ["reviewed", "Culpables"],
+  ["justified", "Inocentes"],
 ];
 const genders: Record<string, string> = {
   M: "Macho",
@@ -237,8 +239,8 @@ function Decide({ notice, path }: { notice: Row; path: string }) {
   const busy = command.pending || command.uncertain;
   async function decide(status: Status) {
     const text = note.trim();
-    // The database asks for a word when justifying (084): an empty
-    // observation is recorded as exactly that.
+    // The database asks for a word for «Inocente» (084, «justified»): an
+    // empty observation is recorded as exactly that.
     const sent =
       status === "justified" && text.length < 3
         ? text
@@ -251,9 +253,9 @@ function Decide({ notice, path }: { notice: Row; path: string }) {
     } satisfies Model<"NoticeStatusBody">);
     if (ok) setNote("");
   }
-  const actions: [Status, string][] = [
-    ["reviewed", "Revisado"],
-    ["justified", "Justificado"],
+  const actions: [Verdict, string][] = [
+    ["reviewed", "Culpable"],
+    ["justified", "Inocente"],
     ["pending", "Reabrir"],
   ];
   return (
@@ -269,7 +271,7 @@ function Decide({ notice, path }: { notice: Row; path: string }) {
           onChange={(event) => setNote(event.target.value)}
         />
         {actions
-          .filter(([status]) => status !== notice.status)
+          .filter(([status]) => status !== verdict(notice.status))
           .map(([status, label]) => (
             <button
               type="button"
@@ -378,7 +380,7 @@ export function NoticesDesk() {
     (q.error.code === "NOTICES_UNAVAILABLE" || q.error.status === 404);
   useEffect(() => setOff(unavailable), [unavailable]);
   const analyze = useCommand([path]);
-  const [status, setStatus] = useState<Status | "all">("pending");
+  const [status, setStatus] = useState<Verdict | "all">("pending");
   const [trainer, setTrainer] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const notices = useMemo(() => q.data?.notices ?? [], [q.data]);
@@ -394,8 +396,11 @@ export function NoticesDesk() {
     );
   if (q.isPending) return <Loading />;
   if (!q.data) return <Notice error={q.error} />;
-  const count = (id: Status) => mine.filter((n) => n.status === id).length;
-  const visible = mine.filter((n) => status === "all" || n.status === status);
+  const count = (id: Verdict) =>
+    mine.filter((n) => verdict(n.status) === id).length;
+  const visible = mine.filter(
+    (n) => status === "all" || verdict(n.status) === status,
+  );
   const pending = notices.filter((n) => n.status === "pending");
   const high = pending.filter((n) => n.severity === "alta").length;
   const waiting = q.data.pending_saves;
@@ -428,19 +433,17 @@ export function NoticesDesk() {
 
       <div className="avisos-bar">
         <nav className="tabs" aria-label="Filtrar por estado">
-          {tabs
-            .filter(([id]) => id !== "confirmed" || count(id) > 0)
-            .map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={status === id}
-                className={status === id ? "active" : ""}
-                onClick={() => setStatus(id)}
-              >
-                {label} <b>{count(id)}</b>
-              </button>
-            ))}
+          {tabs.map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={status === id}
+              className={status === id ? "active" : ""}
+              onClick={() => setStatus(id)}
+            >
+              {label} <b>{count(id)}</b>
+            </button>
+          ))}
           <button
             type="button"
             aria-pressed={status === "all"}

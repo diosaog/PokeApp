@@ -623,6 +623,14 @@ def rehearse(args) -> dict:
                    "097 on the real copy: season setup and cancellation preview answer as service_role; "
                    "browsers and the private predecessor keep their ACL (rolled back)",
                    report["phase097_lifecycle_grant"]["problems"])
+            if migration.name.startswith("099_"):
+                from tools.validate_phase099_roulette_feed import restored_verify as validate_feed_099
+
+                report["phase099_roulette_feed"] = validate_feed_099(pg)
+                ok(report["phase099_roulette_feed"]["status"] == "PASS",
+                   "099 on the real copy: every season's feed equals its draws, newest first, for each participant; "
+                   "outsiders, disabled trainers and browsers are refused; nothing written",
+                   report["phase099_roulette_feed"]["problems"])
             if migration.name.startswith("098_"):
                 report["phase098_death_checkpoint"] = rehearsal_098.restored_verify(pg, before_098)
                 ok(report["phase098_death_checkpoint"]["status"] == "PASS",

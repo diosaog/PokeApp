@@ -4,7 +4,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { fixture, login, navigate, sid } from "./fixtures";
+import { fixture, login, navigate, sid, tid } from "./fixtures";
 
 type Tier = "common" | "rare" | "epic" | "legendary";
 const rows: [string, string, Tier, string | null, number, number][] = [
@@ -232,6 +232,15 @@ async function roulette(page: Page, script: string[]) {
     draws: [] as Record<string, unknown>[],
     keys: new Map<string, Record<string, unknown>>(),
   };
+  // Another trainer's earlier prize: the League's Historial shows it too.
+  const rival = {
+    spin_id: uuid(900),
+    trainer_id: "rival-trainer",
+    display_name: "Lucía",
+    credit_kind: "periodic",
+    created_at: "2026-12-01T19:30:00Z",
+    reward: reward("rare.wide-lens"),
+  };
   const state = () => ({
     enabled: true,
     can_draw: true,
@@ -253,6 +262,21 @@ async function roulette(page: Page, script: string[]) {
   );
   await page.route(`**/v1/seasons/${sid}/roulette/history`, (route) =>
     reply(route, { items: server.draws }),
+  );
+  await page.route(`**/v1/seasons/${sid}/roulette/feed`, (route) =>
+    reply(route, {
+      items: [
+        ...server.draws.map((draw) => ({
+          spin_id: draw.spin_id,
+          trainer_id: tid,
+          display_name: "Antonio",
+          credit_kind: draw.credit_kind,
+          created_at: draw.created_at,
+          reward: draw.reward,
+        })),
+        rival,
+      ],
+    }),
   );
   await page.route(`**/v1/seasons/${sid}/roulette/operations/*`, (route) =>
     reply(route, {
@@ -325,6 +349,10 @@ for (const width of [1440, 390]) {
     ).toBeVisible();
     const bank = page.getByLabel("Tus giros");
     await expect(bank).toContainText("3giros");
+    const feed = page.getByRole("region", { name: "Historial" });
+    await expect(feed).toContainText("Lucía");
+    await expect(feed).toContainText("Lupa");
+    await expect(feed).toContainText("1 premio");
     await expect(page.getByLabel("Tiempo hasta el próximo giro")).toHaveText(
       /\d\d:\d\d:\d\d/,
     );
@@ -337,7 +365,9 @@ for (const width of [1440, 390]) {
       "data-phase",
       "spinning",
     );
-    await page.waitForTimeout(2500);
+    // Nothing below the reel gives the prize away while it spins.
+    await expect(feed).not.toContainText("Restos");
+    await page.waitForTimeout(2000);
     await shot(page, `ruleta-${width}-girando`);
     await expect(page.locator(".weekly-roulette")).toHaveAttribute(
       "data-phase",
@@ -354,6 +384,10 @@ for (const width of [1440, 390]) {
     const history = page.getByRole("region", { name: "Tus últimos giros" });
     await expect(history).toContainText("Restos");
     await expect(history.getByRole("link", { name: "Recoger" })).toBeVisible();
+    await expect(feed).toContainText("Antonio (tú)");
+    await expect(feed).toContainText("Restos");
+    await expect(feed).toContainText("2 premios");
+    await expect(feed.getByRole("link")).toHaveCount(0);
 
     // The celebration steps aside, then a second spin can start at once.
     await page
@@ -375,6 +409,19 @@ for (const width of [1440, 390]) {
       "Llega a la Caja 6 con el juego cerrado",
     );
     expect(server.draws).toHaveLength(2);
+    await expect(feed).toContainText("3 premios");
+    // Side by side on a wide screen (yours smaller, on the left), stacked on a
+    // phone; each list scrolls inside its own box.
+    const mine = await history.boundingBox();
+    const league = await feed.boundingBox();
+    if (width > 900) {
+      expect(mine!.x + mine!.width).toBeLessThanOrEqual(league!.x);
+      expect(mine!.width).toBeLessThan(league!.width);
+    } else {
+      expect(mine!.y + mine!.height).toBeLessThanOrEqual(league!.y);
+    }
+    for (const list of [history.getByRole("list"), feed.getByRole("list")])
+      await expect(list).toHaveCSS("overflow-y", "auto");
     await page.waitForTimeout(900);
     await shot(page, `ruleta-${width}-final-full`);
 

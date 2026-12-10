@@ -35,6 +35,12 @@ def receipt(**changes):
                 purchase_id=None, egg_reward_id=None, bonus_credits=0, coin_amount=2) | changes
 
 
+def feed_row(**changes):
+    return dict(spin_id=str(uuid4()), season_id=SID, trainer_id=str(uuid4()), display_name="Bea",
+                credit_kind="matchday", created_at=NOW,
+                reward=DEFAULT_CATALOG.tiers[2].rewards[0].public("epic")) | changes
+
+
 def state(**changes):
     return dict(enabled=True, can_draw=True, available_credits=3,
                 available_credits_by_kind=dict(periodic=2, matchday=1, bonus=0), next_credit_kind="periodic",
@@ -130,6 +136,28 @@ class ServiceTests(unittest.TestCase):
         with self.assertRaises(RouletteError):
             self.service.history(SID, TID)
 
+    def test_league_feed_shows_who_won_what_and_nothing_private(self):
+        rows = [feed_row(), feed_row(trainer_id=TID, display_name="Ana", credit_kind="periodic")]
+        raw = {"items": [rows[0] | {"purchase_id": str(uuid4()), "reference": {"key": "PRIVATE"},
+                                    "tier_roll": 9999, "delivery_status": "pending"}, rows[1]]}
+        self.repo.feed.return_value = raw
+        value = self.service.feed(SID, TID)
+        self.repo.feed.assert_called_once_with(season_id=SID, trainer_id=TID)
+        self.assertEqual([item["display_name"] for item in value["items"]], ["Bea", "Ana"])
+        self.assertEqual(set(value["items"][0]), {"spin_id", "trainer_id", "display_name", "credit_kind",
+                                                  "created_at", "reward"})
+        for private in ("PRIVATE", "purchase_id", "tier_roll", "delivery_status", "season_id"):
+            self.assertNotIn(private, str(value))
+        self.repo.feed.return_value = {"items": []}
+        self.assertEqual(self.service.feed(SID, TID), {"items": []})
+        for bad in ({"items": [feed_row()] * 301}, {"items": [feed_row(season_id=str(uuid4()))]},
+                    {"items": [feed_row(display_name="")]}, {"items": [feed_row(credit_kind="gift")]},
+                    {"items": [feed_row(created_at="2026-12-02")]}, {"items": [feed_row(reward={"id": "x"})]},
+                    {"items": "all"}, {"items": [], "extra": 1}, None):
+            self.repo.feed.return_value = bad
+            with self.subTest(bad=bad), self.assertRaises(RouletteError):
+                self.service.feed(SID, TID)
+
     def test_malformed_or_foreign_receipts_are_refused(self):
         for bad in (receipt(trainer_id=str(uuid4())), receipt(season_id=str(uuid4())),
                     receipt(coin_amount=3), receipt(delivery_status="granted"), receipt(credit_kind="gift"),
@@ -184,6 +212,26 @@ class ApiTests(unittest.TestCase):
 
     def authorize(self):
         self.app.dependency_overrides[require_enabled_principal] = lambda: self.principal
+
+    def test_league_feed_is_read_for_the_verified_principal(self):
+        self.assertEqual(self.client.get(self.path + "/feed").status_code, 401)
+        self.service.feed.assert_not_called()
+        self.authorize()
+        item = {k: v for k, v in feed_row().items() if k != "season_id"}
+        self.service.feed.return_value = {"items": [item]}
+        response = self.client.get(self.path + "/feed")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["items"][0]["display_name"], "Bea")
+        self.service.feed.assert_called_once_with(SID, TID)
+        refusal = RouletteError("ROULETTE_NOT_PARTICIPANT")
+        refusal.status = 404
+        self.service.feed.side_effect = refusal
+        response = self.client.get(self.path + "/feed")
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (404, "ROULETTE_NOT_PARTICIPANT"))
+        self.service.feed.side_effect = PersistenceError("PRIVATE missing function")
+        response = self.client.get(self.path + "/feed")
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (503, "ROULETTE_UNAVAILABLE"))
+        self.assertNotIn("PRIVATE", response.text)
 
     def test_private_status_and_draw_need_authentication(self):
         self.assertEqual(self.client.get(self.path).status_code, 401)
@@ -250,6 +298,27 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaises(PersistenceError) as caught:
             repo.execute("state")
         self.assertNotIn("PRIVATE", str(caught.exception))
+
+    def test_feed_calls_its_own_read_only_function(self):
+        client = Mock()
+        client.rpc.return_value.execute.return_value.data = {"items": []}
+        repo = SupabaseRouletteRepository(client)
+        self.assertEqual(repo.feed(season_id=SID, trainer_id=TID), {"items": []})
+        client.rpc.assert_called_once_with("api_roulette_feed", {"r": dict(season_id=SID, trainer_id=TID)})
+        error = Exception("PRIVATE")
+        error.code, error.message = "PT404", "roulette_not_participant"
+        client.rpc.return_value.execute.side_effect = error
+        with self.assertRaises(RouletteError) as caught:
+            repo.feed(season_id=SID, trainer_id=TID)
+        self.assertEqual((caught.exception.code, caught.exception.status), ("ROULETTE_NOT_PARTICIPANT", 404))
+
+    def test_migration_099_only_adds_the_read_only_feed(self):
+        sql = (ROOT / "supabase/v2/migrations/099_roulette_league_feed.sql").read_text(encoding="utf-8").lower()
+        self.assertEqual(re.findall(r"create (?:or replace )?function public\.(\w+)", sql), ["api_roulette_feed"])
+        self.assertIn("stable security definer", sql)
+        self.assertIn("grant execute on function public.api_roulette_feed(jsonb) to service_role;", sql)
+        for forbidden in ("insert ", "update ", "delete ", "alter ", "drop ", "truncate", "pg_advisory"):
+            self.assertNotIn(forbidden, sql)
 
 
 if __name__ == "__main__":

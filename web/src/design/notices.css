@@ -88,10 +88,13 @@
   border: 1px solid var(--c-line);
   box-shadow: inset 5px 0 0 var(--sev);
 }
-.aviso[data-status="reviewed"],
+/* Decided: «Culpable» keeps a red edge, «Inocente» a green one. */
+.aviso[data-status="reviewed"] {
+  box-shadow: inset 5px 0 0 var(--c-danger);
+}
 .aviso[data-status="justified"],
 .aviso[data-status="confirmed"] {
-  box-shadow: inset 5px 0 0 var(--c-line-strong);
+  box-shadow: inset 5px 0 0 var(--c-leaf);
 }
 .aviso-head {
   display: grid;
@@ -333,11 +336,11 @@
   border-color: var(--c-danger);
 }
 .aviso-action[data-status="justified"] {
-  border-color: var(--c-accent);
-  color: var(--c-accent-soft);
+  border-color: var(--c-leaf);
+  color: var(--c-leaf);
 }
 .aviso-action[data-status="justified"]:hover:not(:disabled) {
-  background: var(--c-accent-deep);
+  background: color-mix(in srgb, var(--c-leaf) 18%, transparent);
 }
 .aviso-history {
   display: grid;

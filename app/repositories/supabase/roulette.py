@@ -9,8 +9,15 @@ class SupabaseRouletteRepository:
         self.client = client
 
     def execute(self, operation, **values):
+        return self._call("api_roulette", {"operation": operation, **values})
+
+    def feed(self, **values):
+        """Read-only League feed (099): every participant's newest prizes."""
+        return self._call("api_roulette_feed", values)
+
+    def _call(self, function, request):
         try:
-            data = self.client.rpc("api_roulette", {"r": {"operation": operation, **values}}).execute().data
+            data = self.client.rpc(function, {"r": request}).execute().data
         except Exception as error:
             code, message = str(getattr(error, "code", "")), str(getattr(error, "message", ""))
             if code in {"PT403", "PT404", "PT409", "PT422"} and message.startswith("roulette_"):

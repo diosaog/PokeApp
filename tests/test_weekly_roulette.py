@@ -221,7 +221,11 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue((root/'supabase/v2/proposals/weekly_roulette.sql').is_file())
         # The approved 72-hour product has a separate forward migration and
         # application adapter; the earlier calendar-week proposal is not used.
-        self.assertFalse(any('roulette' in p.name and not p.name.startswith('096_')
+        # 099 only adds the League feed (Ruleta › Historial) to that product.
+        self.assertFalse(any('roulette' in p.name and not p.name.startswith(('096_', '099_'))
+                             for p in (root/'supabase/v2/migrations').glob('*.sql')))
+        self.assertFalse(any('week' in p.read_text('utf-8').lower() and 'roulette' in p.name
+                             and p.name.startswith('099_')
                              for p in (root/'supabase/v2/migrations').glob('*.sql')))
         for file in ('app/api/main.py','app/api/dependencies.py'):
             self.assertNotIn('weekly_roulette',(root/file).read_text('utf-8'))

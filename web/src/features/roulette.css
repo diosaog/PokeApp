@@ -465,6 +465,134 @@
   font-size: 0.75rem;
 }
 
+/* Your spins (left, smaller) and the League's Historial (right). Each box
+   keeps its own height and scrolls inside. */
+.roulette-logs {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 18px;
+  margin-top: 26px;
+}
+.roulette-logs > .roulette-history {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 0;
+  padding: 18px 18px 12px;
+}
+.roulette-logs .roulette-history > header {
+  margin-bottom: 10px;
+}
+.roulette-logs .roulette-history h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.roulette-scroll {
+  max-height: 340px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-strong) transparent;
+  list-style: none;
+}
+.roulette-scroll:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.roulette-logs .roulette-history-empty {
+  padding: 22px 10px;
+}
+.roulette-mine .roulette-history-item {
+  gap: 10px;
+  padding: 8px 0;
+}
+.roulette-mine .roulette-history-item strong {
+  font-size: 0.78rem;
+}
+.roulette-mine .roulette-history-item div > span {
+  font-size: 0.64rem;
+}
+.roulette-mine .roulette-history-status {
+  max-width: 130px;
+  font-size: 0.66rem;
+}
+.roulette-page .roulette-logs .weekly-roulette-art {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--prize-tone);
+}
+.roulette-page .roulette-logs .weekly-roulette-art > img {
+  width: 24px;
+  height: 24px;
+}
+.roulette-page .roulette-logs .weekly-roulette-art > svg {
+  width: 17px;
+  height: 17px;
+}
+.roulette-feed > header > div > svg {
+  color: var(--c-violet);
+}
+.roulette-feed-count {
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.roulette-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-top: 1px solid var(--c-line);
+}
+.roulette-feed-item[data-mine] {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c-info) 8%, transparent);
+}
+.roulette-feed-item > div:nth-of-type(1) {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.roulette-feed-who,
+.roulette-feed-item strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roulette-feed-who {
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.roulette-feed-item strong {
+  font-size: 0.8rem;
+}
+.roulette-feed-meta {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  color: var(--text-dim);
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+.roulette-feed-meta > span {
+  color: var(--prize-tone);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .roulette-logs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roulette-scroll {
+    max-height: 300px;
+  }
+}
 @media (max-width: 1100px) {
   .roulette-tier-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

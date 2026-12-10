@@ -66,5 +66,22 @@ class RouletteHistoryRead(BaseModel):
     items: list[RouletteReceiptRead] = Field(max_length=100)
 
 
+FEED_LIMIT = 300
+
+
+class RouletteFeedItemRead(BaseModel):
+    """One prize of the League: who won what and when, never its delivery."""
+    spin_id: UUID
+    trainer_id: UUID
+    display_name: str = Field(min_length=1, max_length=200)
+    credit_kind: CreditKind
+    created_at: datetime
+    reward: RouletteRewardRead
+
+
+class RouletteFeedRead(BaseModel):
+    items: list[RouletteFeedItemRead] = Field(max_length=FEED_LIMIT)
+
+
 class RouletteDrawBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
