@@ -3,6 +3,7 @@ import type { Model, Overview } from "../api/types";
 import { TrainerPhoto } from "../pokemon/presentation";
 import { useRead } from "../state";
 import { Card, CommandState, Loading, Modal, Notice, useCommand } from "../ui";
+import { MatchBoard } from "./league-match-board";
 import { LeagueReplayCard } from "./league-replays";
 
 export function ParticipantResults({
@@ -74,24 +75,29 @@ export function ParticipantResults({
       </div>
       <p>
         {editable
-          ? "Toca un combate para elegir el ganador. Puedes revisar cualquier resultado antes de cerrar la jornada; el replay se añade con el botón de cada combate."
+          ? "Toca un combate para elegir o cambiar el ganador antes de cerrar la jornada. El replay se añade con el icono de la esquina de cada combate."
           : "Esta jornada ya no admite cambios ordinarios. Las correcciones oficiales se realizan desde Administración."}
       </p>
       {/* While the dialog is open the page behind it is inert: the dialog
           shows the outcome, including the retry of an uncertain save. */}
       {!selected && <CommandState command={cmd} />}
-      <div className="league-match-grid">
-        {day.matches.map((match) => (
+      <MatchBoard
+        data={data}
+        matches={day.matches}
+        dayOpen={day.state === "open"}
+      >
+        {(match) => (
           <LeagueReplayCard
-            key={match.id}
             data={data}
             match={match}
             dayNumber={dayNumber}
+            showDay={false}
+            dayOpen={day.state === "open"}
             onResult={editable ? () => openMatch(match) : undefined}
             resultDisabled={cmd.pending || cmd.uncertain}
           />
-        ))}
-      </div>
+        )}
+      </MatchBoard>
       {selected && (
         <Modal
           title="¿Quién ganó?"

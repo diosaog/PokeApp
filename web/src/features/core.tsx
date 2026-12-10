@@ -22,6 +22,7 @@ import { TeamLockWarning } from "./team-lock-warning";
 import { HallLegends } from "./hall-legends-section";
 import { totalDeaths } from "./trainer-league-stats";
 import { LeagueRivals } from "./league-rivals";
+import { MatchBoard } from "./league-match-board";
 import { LeagueReplayCard, LeagueReplayProvider } from "./league-replays";
 import {
   Card,
@@ -347,22 +348,25 @@ function LeagueDay({ dayId }: { dayId: string }) {
                 dayNumber={data.days.find((day) => day.id === dayId)?.number}
               />
             ) : (
-              <>
-                <div className="match-grid">
-                  {data.matches
-                    .filter((m) => m.matchday_id === dayId)
-                    .map((m) => (
-                      <LeagueReplayCard
-                        key={m.id}
-                        data={data}
-                        match={m}
-                        dayNumber={
-                          data.days.find((d) => d.id === dayId)?.number
-                        }
-                      />
-                    ))}
-                </div>
-              </>
+              <MatchBoard
+                data={data}
+                matches={data.matches.filter((m) => m.matchday_id === dayId)}
+                dayOpen={
+                  data.days.find((d) => d.id === dayId)?.status === "open"
+                }
+              >
+                {(m) => (
+                  <LeagueReplayCard
+                    data={data}
+                    match={m}
+                    dayNumber={data.days.find((d) => d.id === dayId)?.number}
+                    showDay={false}
+                    dayOpen={
+                      data.days.find((d) => d.id === dayId)?.status === "open"
+                    }
+                  />
+                )}
+              </MatchBoard>
             )}
             {canRecord && (
               // The end of the matchday's own page: its closing control.

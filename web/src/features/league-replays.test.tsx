@@ -352,7 +352,20 @@ it("on an open matchday, touching the match chooses its winner (owner 2026-12-02
   });
   // The whole card is the result action, as before the replays arrived.
   expect(card).toHaveClass("league-replay-main");
-  expect(card).toHaveTextContent("Toca para cambiar el ganador");
+  // Finished (owner 2026-12-10): a badge and the winner's glow, no sentence.
+  expect(card).not.toHaveTextContent("Toca para");
+  const article = screen.getByRole("article", {
+    name: "Combate: Anto contra Iker",
+  });
+  expect(article).toHaveAttribute("data-state", "done");
+  expect(article).toHaveTextContent("Finalizado · Victoria de Anto");
+  expect(article).not.toHaveTextContent("JORNADA 1");
+  expect(
+    within(article).getByText("Anto").closest(".league-replay-trainer"),
+  ).toHaveClass("is-winner");
+  expect(
+    within(article).getByText("Iker").closest(".league-replay-trainer"),
+  ).toHaveClass("is-loser");
   fireEvent.click(card);
   expect(screen.getByRole("dialog", { name: "¿Quién ganó?" })).toBeVisible();
   expect(
@@ -360,7 +373,7 @@ it("on an open matchday, touching the match chooses its winner (owner 2026-12-02
   ).not.toBeInTheDocument();
   expect(container.querySelector("button button, a button")).toBeNull();
 });
-it("on an open matchday the replay keeps its own button below the match", () => {
+it("on an open matchday the replay keeps its own button in the card's corner", () => {
   render(<ParticipantResults data={data} dayId="day" dayNumber={1} />);
   // No replay yet: one «Añadir replay» button, no duplicate pencil.
   expect(
@@ -376,10 +389,12 @@ it("on an open matchday the replay keeps its own button below the match", () => 
     screen.queryByRole("dialog", { name: "¿Quién ganó?" }),
   ).not.toBeInTheDocument();
 });
-it("on an open matchday an existing replay is a link below the match and stays editable", () => {
+it("on an open matchday an existing replay is a corner link and stays editable", () => {
   mocks.response = { season_id: "season", items: [record()] };
   render(<ParticipantResults data={data} dayId="day" dayNumber={1} />);
-  const link = screen.getByRole("link", { name: "Ver replay: Anto contra Iker" });
+  const link = screen.getByRole("link", {
+    name: "Ver replay: Anto contra Iker",
+  });
   expect(link).toHaveAttribute(
     "href",
     "https://api.example.test/v1/replays/opaque-token/watch",
@@ -391,4 +406,19 @@ it("on an open matchday an existing replay is a link below the match and stays e
   expect(
     screen.getByRole("dialog", { name: "Replay del combate" }),
   ).toBeVisible();
+});
+it("a pending match says so and invites to choose the winner", () => {
+  render(
+    <LeagueReplayCard
+      data={data}
+      match={{ ...match, winner_id: null }}
+      dayNumber={1}
+      onResult={() => undefined}
+    />,
+  );
+  const article = screen.getByRole("article");
+  expect(article).toHaveAttribute("data-state", "pending");
+  expect(article).toHaveTextContent("Pendiente");
+  expect(article).toHaveTextContent("Toca para elegir el ganador");
+  expect(article.querySelector(".is-winner, .is-loser")).toBeNull();
 });

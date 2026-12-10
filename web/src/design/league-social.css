@@ -216,6 +216,8 @@
      that row (overflow: hidden), hiding «Registrar resultado» (2026-12-02). */
   display: flex;
   flex-direction: column;
+  /* The base card centres its items: here every row spans the card. */
+  align-items: stretch;
   padding: 0;
   overflow: hidden;
   min-width: 0;
@@ -228,17 +230,121 @@
   inset: 0 auto 0 0;
   width: 3px;
   background: linear-gradient(
-    var(--c-gold),
-    color-mix(in srgb, var(--c-gold) 12%, transparent)
+    var(--state-tone, var(--c-gold)),
+    color-mix(in srgb, var(--state-tone, var(--c-gold)) 12%, transparent)
   );
   pointer-events: none;
+}
+/* State at a glance (owner 2026-12-10): green finished, gold pending. */
+.league-replay-card[data-state="done"] {
+  --state-tone: var(--c-leaf);
+}
+.league-replay-card[data-state="pending"] {
+  --state-tone: var(--c-gold);
+}
+.league-replay-card[data-state="none"] {
+  --state-tone: var(--c-line-strong);
+}
+.league-replay-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 10px 0 16px;
+}
+.league-replay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--state-tone) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--state-tone) 13%, transparent);
+  color: var(--state-tone);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.league-replay-card[data-state="none"] .league-replay-badge {
+  color: var(--c-text-muted);
+}
+.league-replay-badge > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.league-replay-card[data-state="pending"] .league-replay-badge > i {
+  animation: league-replay-pulse 1.8s ease-in-out infinite;
+}
+@keyframes league-replay-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.league-replay-kicker {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+.league-replay-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.league-replay-icon,
+.league-replay-chip {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--c-line);
+  border-radius: 9px;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+  box-shadow: none;
+  text-decoration: none;
+}
+.league-replay-chip {
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.6;
+}
+.league-replay-icon.has-replay,
+.league-replay-chip.has-replay {
+  border-color: color-mix(in srgb, var(--c-gold) 45%, transparent);
+  color: var(--c-gold-soft);
+  opacity: 1;
+}
+.league-replay-icon.is-unavailable {
+  opacity: 0.5;
+}
+.league-replay-pencil {
+  border-color: transparent;
+  background: transparent;
+}
+button.league-replay-icon:hover,
+button.league-replay-icon:focus-visible,
+a.league-replay-icon:hover,
+a.league-replay-icon:focus-visible {
+  border-color: var(--c-gold);
+  color: var(--c-gold);
+  background: var(--c-surface-2);
+  transform: none;
 }
 .league-replay-main {
   display: grid;
   flex: 1 1 auto;
-  gap: 16px;
+  align-content: center;
+  gap: 10px;
   width: 100%;
-  padding: 20px;
+  padding: 8px 16px 16px;
   border: 0;
   border-radius: 0;
   color: var(--c-text);
@@ -259,48 +365,63 @@
   cursor: default;
   opacity: 0.65;
 }
-.league-replay-kicker {
-  padding: 0 24px;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.13em;
-  color: var(--c-text-muted);
-}
 .league-replay-versus {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 .league-replay-trainer {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+  transition: opacity 160ms ease;
+}
+.league-replay-photo {
+  position: relative;
+  display: inline-grid;
 }
 .league-replay-trainer .trainer-photo {
-  width: 54px;
+  width: 48px;
   min-width: 0;
-  height: 70px;
+  height: 62px;
   border-radius: 10px;
 }
 .league-replay-trainer strong {
   max-width: 100%;
-  font-size: 1rem;
+  font-size: 0.95rem;
   overflow-wrap: anywhere;
+}
+/* The winner shines; the other side steps back. */
+.league-replay-trainer.is-winner .trainer-photo {
+  border-color: var(--c-gold);
+  box-shadow:
+    0 0 0 2px var(--c-gold),
+    0 0 22px color-mix(in srgb, var(--c-gold) 50%, transparent);
 }
 .league-replay-trainer.is-winner strong {
   color: var(--c-gold-soft);
 }
+.league-replay-crown {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  color: var(--c-gold);
+  fill: color-mix(in srgb, var(--c-gold) 35%, transparent);
+  filter: drop-shadow(
+    0 2px 4px color-mix(in srgb, var(--c-bg-0) 70%, transparent)
+  );
+  transform: rotate(18deg);
+}
+.league-replay-trainer.is-loser {
+  opacity: 0.5;
+}
+.league-replay-trainer.is-loser .trainer-photo {
+  filter: grayscale(0.85);
+}
 .league-replay-versus .match-vs {
   font-size: 0.8rem;
-}
-.league-replay-result {
-  padding-top: 12px;
-  border-top: 1px solid var(--c-line);
-  color: var(--c-text-soft);
-  font-size: 0.84rem;
-  font-weight: 700;
 }
 .league-replay-caption {
   display: flex;
@@ -310,66 +431,104 @@
   color: var(--c-text-muted);
   font-size: 0.78rem;
 }
-.league-replay-caption.has-replay {
-  color: var(--c-gold-soft);
-}
-.league-replay-pencil {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--c-text-muted);
-  box-shadow: none;
-  opacity: 0.62;
-}
-.league-replay-pencil:hover,
-.league-replay-pencil:focus-visible {
-  color: var(--c-gold);
-  opacity: 1;
-  background: var(--c-surface-2);
-}
-.league-replay-actions {
-  padding: 0 16px 14px;
-}
-.league-replay-result-edit {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--c-line);
-  background: var(--c-surface-2);
-  color: var(--c-text-soft);
-  font-size: 0.75rem;
-}
-/* Open matchday: the card chooses the winner; the replay is this secondary
-   action (a link once it exists). */
-.league-replay-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  border-radius: 10px;
-  font-weight: 700;
-  text-decoration: none;
-}
-a.league-replay-secondary:hover,
-a.league-replay-secondary:focus-visible {
-  color: var(--c-gold);
-}
-.league-replay-secondary.has-replay {
-  color: var(--c-gold-soft);
-}
-span.league-replay-secondary {
-  opacity: 0.7;
-}
 .league-replay-caption.is-result {
   color: var(--c-gold-soft);
   font-weight: 700;
+}
+
+/* Matchday list: find a match without typing. */
+.match-board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.match-board-states,
+.match-board-people {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.match-board-states {
+  flex-wrap: wrap;
+}
+.match-board-people {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.match-board-states > button,
+.match-board-people > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-surface-1);
+  color: var(--c-text-soft);
+  box-shadow: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.match-board-states > button > b {
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.match-board-states > button.is-active {
+  --chip-tone: var(--c-info);
+  border-color: var(--chip-tone);
+  background: color-mix(in srgb, var(--chip-tone) 14%, transparent);
+  color: var(--c-text);
+}
+.match-board-states > button.is-active[data-filter="pending"] {
+  --chip-tone: var(--c-gold);
+}
+.match-board-states > button.is-active[data-filter="done"] {
+  --chip-tone: var(--c-leaf);
+}
+.match-board-states > button.is-active > b {
+  color: var(--chip-tone);
+}
+.match-board-people > button {
+  padding: 3px 12px 3px 3px;
+}
+.match-board-people .trainer-photo {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.match-board-people .trainer-photo > svg {
+  width: 16px;
+  height: 16px;
+}
+.match-board-people > button.is-active {
+  border-color: var(--c-gold);
+  background: color-mix(in srgb, var(--c-gold) 14%, transparent);
+  color: var(--c-text);
+}
+.match-board-people > button.is-active .trainer-photo {
+  box-shadow: 0 0 0 2px var(--c-gold);
+}
+.match-board-people > .match-board-clear {
+  padding: 5px 12px;
+  border-style: dashed;
+  color: var(--c-text-muted);
+}
+.match-board-people > .match-board-clear.is-idle {
+  visibility: hidden;
+}
+.match-board-empty {
+  margin: 18px 0 4px;
+  color: var(--c-text-muted);
+  text-align: center;
 }
 .league-replay-dialog .dialog-body {
   display: grid;
@@ -587,7 +746,11 @@ span.league-replay-secondary {
     grid-template-columns: minmax(0, 1fr) minmax(130px, 0.8fr);
   }
   .league-replay-main {
-    padding: 18px 14px;
+    padding: 6px 12px 14px;
+  }
+  .match-board-bar {
+    display: grid;
+    justify-content: stretch;
   }
   .league-replay-modal-title h3 {
     font-size: 1.15rem;
@@ -606,6 +769,9 @@ span.league-replay-secondary {
 @media (prefers-reduced-motion: reduce) {
   .league-rival-card {
     transition: none;
+  }
+  .league-replay-card[data-state="pending"] .league-replay-badge > i {
+    animation: none;
   }
 }
 
