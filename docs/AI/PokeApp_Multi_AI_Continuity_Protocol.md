@@ -3,7 +3,19 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-10 ~14:45 Madrid), owner-authorized, verified:
+Latest release (2026-12-10 ~15:15 Madrid), owner-authorized, verified:
+web `0a1cc207` (source `c0428bb`, rollback `ba9b5063`). Liga ›
+Enfrentamientos: compact cards with no «Victoria de …» line (winner's
+portrait gold ring + crown, loser dimmed; screen readers still hear it), a
+state badge and side stripe («Finalizado» / «Pendiente» / «Sin resultado» on
+closed days), replay as a corner icon, 3-4 cards per row. Above them,
+filters with no typing: Todos / Pendientes / Finalizados with counts, and the
+trainers' avatars (one = their matches, two = the match between them).
+Pending first, then the viewer's own. Same board in the read-only jornada
+view; Rivales keeps «JORNADA N». API, DB 099, verifier and Launcher
+unchanged.
+
+Before that (2026-12-10 ~14:45 Madrid), owner-authorized, verified:
 Supabase 001-099 (099 = `20261210134213`, read-only `api_roulette_feed`),
 API `323ce84a` (source `f145ab9`, rollback `c52b4617`, 163 paths), web
 `ba9b5063` (rollback `0dcbde97`). Ruleta: «Tus últimos giros» (smaller, left)
