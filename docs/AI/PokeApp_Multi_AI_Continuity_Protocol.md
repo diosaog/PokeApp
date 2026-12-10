@@ -3,7 +3,15 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-10 ~15:40 Madrid), owner-authorized, verified:
+Latest release (2026-12-10 ~16:10 Madrid), owner-authorized, verified:
+web `72a4a138` (source `5c8bc33`, rollback `955331c3`). The Cuadro grows
+with the board's width (one `--cell` size, `clamp(54px, 4.7cqi, 74px)`):
+~66 px cells on a 2560 px window (were 48), 54 px on a 1440 laptop, phones
+unchanged. The view choice was already remembered; an e2e now reopens a
+persistent browser profile to prove it. API, DB 099, verifier and Launcher
+unchanged.
+
+Before that (2026-12-10 ~15:40 Madrid), owner-authorized, verified:
 web `955331c3` (source `8b88dae`, rollback `0a1cc207`). Liga matchday
 «Cuadro»: the cards stay the default; a «Cuadro | Tarjetas» switch turns the
 matchday into an all-against-all table (cell from its row's side: V / D /
