@@ -3,7 +3,20 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-09 ~21:00 Madrid): web `0dcbde97` (source `15e53b5`,
+Latest release (2026-12-10 ~14:45 Madrid), owner-authorized, verified:
+Supabase 001-099 (099 = `20261210134213`, read-only `api_roulette_feed`),
+API `323ce84a` (source `f145ab9`, rollback `c52b4617`, 163 paths), web
+`ba9b5063` (rollback `0dcbde97`). Ruleta: «Tus últimos giros» (smaller, left)
+and «Historial» (right, the whole League's newest 300 prizes: name, prize,
+rarity, date; own rows «(tú)»), each box scrolls inside; both lists hold still
+while the reel spins. Avisos: only «Culpable» (= stored reviewed) and
+«Inocente» (= justified; old confirmed reads as Inocente), no stored state
+changed. Backup `%LOCALAPPDATA%/PokeApp-backups/roulette-feed-2026-12-10-release/`,
+rehearsal 18/18; applied with `--open-matchday-ok 52c25b7b…` (J2 open since
+2026-12-02, untouched by 099). Release tools pin DEPLOYED ≤099, nothing
+pending. Verifier and Launcher unchanged.
+
+Before that (2026-12-09 ~21:00 Madrid): web `0dcbde97` (source `15e53b5`,
 rollback `35b1a0d1`), owner-authorized: Administración › Avisos cleaned —
 one-line header, status tabs with counts, compact cards, one-click Revisado /
 Justificado / Reabrir with an optional observation («Confirmado» no longer

@@ -93,9 +93,11 @@ MIGRATIONS = sorted((ROOT / "supabase/v2/migrations").glob("*.sql"))
 # changed only for him, one-confirmation and refusal probes passed.
 # 099 (2026-12-10, owner: «en la derecha que aparezca el Historial»): one new
 # read-only function, api_roulette_feed, the League's newest 300 prizes for an
-# enabled participant. No table, row or existing function changes.
-DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 98]
-PENDING: list[Path] = [m for m in MIGRATIONS if m.name.startswith("099_")]
+# enabled participant. No table, row or existing function changes. Applied
+# once as 20261210134213 after a fresh backup and an 18/18 rehearsal (feed
+# equal to the real draws for 11 participants; J2 open, accepted explicitly).
+DEPLOYED = [m for m in MIGRATIONS if int(m.name[:3]) <= 99]
+PENDING: list[Path] = []
 WINDOW = f"{PENDING[0].name[:3]}-{PENDING[-1].name[:3]}" if PENDING else "none"
 SCHEMAS = "('public','v1_shadow')"
 
