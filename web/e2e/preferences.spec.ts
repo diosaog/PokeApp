@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { fixture, login } from "./fixtures";
+import { fixture, login, sid } from "./fixtures";
 
 // Artistic Evolution: sounds and animations are on by default, can be changed
 // from the own profile, persist in this browser and never break the page.
@@ -12,6 +12,14 @@ test("audio-visual preferences default on, persist and apply", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await fixture(page);
+  // The administrator's sidebar asks for the Avisos count (084); the shared
+  // fixture predates it. No pending notices: nothing in the sidebar changes.
+  await page.route("**/v1/admin/seasons/*/notices/summary", (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { season_id: sid, pending: 0, pending_high: 0 },
+    }),
+  );
   await login(page);
   await expect(page.locator("html")).toHaveAttribute("data-motion", "full");
   const mute = page.getByRole("button", { name: "Silenciar sonidos" });
@@ -42,8 +50,12 @@ test("audio-visual preferences default on, persist and apply", async ({
   ).toHaveAttribute("aria-pressed", "false");
   await expect(settings.getByRole("slider")).toBeDisabled();
 
-  // Same browser, new visit: the choices are still there and applied.
-  await login(page);
+  // Same browser, new visit (the session survives it, so no login form):
+  // the choices are still there and applied.
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "A por la siguiente, Antonio." }),
+  ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
   await expect(
     page.locator(".home-sprites .pokemon-sprite").first(),
@@ -60,7 +72,12 @@ test("audio-visual preferences default on, persist and apply", async ({
     await page.evaluate(() =>
       JSON.parse(localStorage.getItem("pokeapp.preferences.v1") || "{}"),
     ),
-  ).toEqual({ sound: false, volume: 0.5, motion: "reduced" });
+  ).toEqual({
+    sound: false,
+    volume: 0.5,
+    motion: "reduced",
+    matchView: "cards",
+  });
   // Turning sound back on from the sidebar plays only after a gesture: no errors.
   await page.getByRole("button", { name: "Activar sonidos" }).click();
   await expect(mute).toBeVisible();

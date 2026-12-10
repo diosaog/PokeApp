@@ -1,14 +1,22 @@
 import { useSyncExternalStore } from "react";
 
-// Audio-visual preferences: presentation only, kept in this browser (or this
-// Launcher's web session). Never sent to the API, never part of an account.
+// Presentation preferences (sound, motion, how a matchday's matches are
+// shown), kept in this browser (or this Launcher's web session). Never sent to
+// the API, never part of an account.
 export type Prefs = {
   sound: boolean;
   volume: number; // 0..1
   motion: "full" | "reduced";
+  // Liga: the matchday's cards (default) or the all-against-all «Cuadro».
+  matchView: "cards" | "grid";
 };
 const KEY = "pokeapp.preferences.v1";
-export const defaultPrefs: Prefs = { sound: true, volume: 0.5, motion: "full" };
+export const defaultPrefs: Prefs = {
+  sound: true,
+  volume: 0.5,
+  motion: "full",
+  matchView: "cards",
+};
 let current: Prefs | null = null;
 const listeners = new Set<() => void>();
 
@@ -22,6 +30,7 @@ function load(): Prefs {
           ? raw.volume
           : defaultPrefs.volume,
       motion: raw.motion === "reduced" ? "reduced" : "full",
+      matchView: raw.matchView === "grid" ? "grid" : "cards",
     };
   } catch {
     return defaultPrefs;
