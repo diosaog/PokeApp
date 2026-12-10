@@ -564,6 +564,10 @@ a.league-replay-icon:focus-visible {
 
 /* «Cuadro»: everyone against everyone, the picked match's card beside it. */
 .match-cuadro-layout {
+  /* One cell size sets the whole table; it grows with the room the board
+     has (owner 2026-12-10: bigger, easy to read on wide screens). */
+  --cell: clamp(54px, 4.7cqi, 74px);
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -591,14 +595,14 @@ a.league-replay-icon:focus-visible {
 }
 .match-cuadro-title b {
   color: var(--c-gold);
-  font-size: 0.68rem;
+  font-size: max(0.68rem, calc(var(--cell) * 0.18));
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .match-cuadro-title span {
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: calc(var(--cell) * 0.22);
 }
 .match-cuadro-scroll {
   max-width: 100%;
@@ -609,7 +613,7 @@ a.league-replay-icon:focus-visible {
   width: auto;
   margin: 0;
   border-collapse: separate;
-  border-spacing: 5px;
+  border-spacing: calc(var(--cell) * 0.1);
   background: none;
 }
 .match-cuadro tr,
@@ -635,9 +639,9 @@ a.league-replay-icon:focus-visible {
   vertical-align: bottom;
 }
 .match-cuadro .trainer-photo {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
+  width: calc(var(--cell) * 0.62);
+  min-width: calc(var(--cell) * 0.62);
+  height: calc(var(--cell) * 0.62);
   border: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--c-line-strong);
@@ -646,16 +650,16 @@ a.league-replay-icon:focus-visible {
   object-position: 50% 12%;
 }
 .match-cuadro .trainer-photo > svg {
-  width: 17px;
-  height: 17px;
+  width: calc(var(--cell) * 0.34);
+  height: calc(var(--cell) * 0.34);
 }
 .match-cuadro-col {
   display: grid;
   justify-items: center;
   gap: 3px;
-  width: 48px;
+  width: var(--cell);
   color: var(--c-text-muted);
-  font-size: 0.6rem;
+  font-size: calc(var(--cell) * 0.19);
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -676,25 +680,25 @@ a.league-replay-icon:focus-visible {
 .match-cuadro-who {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 118px;
-  height: 42px;
+  gap: calc(var(--cell) * 0.18);
+  min-width: calc(var(--cell) * 2.4);
+  height: calc(var(--cell) * 0.88);
   padding: 0 10px 0 4px;
   border-radius: 12px;
   color: var(--c-text);
-  font-size: 0.86rem;
+  font-size: calc(var(--cell) * 0.27);
   font-weight: 800;
   text-align: left;
 }
 .match-cuadro-name {
-  max-width: 130px;
+  max-width: calc(var(--cell) * 2.6);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .match-cuadro-name small {
   color: var(--c-gold);
-  font-size: 0.62rem;
+  font-size: calc(var(--cell) * 0.19);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -709,16 +713,16 @@ a.league-replay-icon:focus-visible {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
+  width: var(--cell);
   min-height: 0;
-  height: 42px;
+  height: calc(var(--cell) * 0.88);
   padding: 0;
   border: 1px solid var(--c-line);
-  border-radius: 11px;
+  border-radius: calc(var(--cell) * 0.23);
   background: var(--c-surface-1);
   box-shadow: none;
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: calc(var(--cell) * 0.33);
   font-weight: 900;
 }
 button.match-cuadro-cell:hover:not(:disabled) {
@@ -751,8 +755,8 @@ button.match-cuadro-cell.is-p:hover:not(:disabled) {
 }
 .match-cuadro-cell.is-p::after {
   content: "";
-  width: 9px;
-  height: 9px;
+  width: calc(var(--cell) * 0.19);
+  height: calc(var(--cell) * 0.19);
   border-radius: 50%;
   background: var(--c-gold);
   box-shadow: 0 0 10px var(--c-gold);
@@ -789,16 +793,16 @@ button.match-cuadro-cell.is-p:hover:not(:disabled) {
   outline-offset: 2px;
 }
 .match-cuadro-sum {
-  width: 30px;
+  width: calc(var(--cell) * 0.64);
   color: var(--c-text-soft);
-  font-size: 0.82rem;
+  font-size: calc(var(--cell) * 0.27);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .match-cuadro thead .match-cuadro-sum,
 .match-cuadro thead .match-cuadro-mini {
   color: var(--c-text-muted);
-  font-size: 0.62rem;
+  font-size: calc(var(--cell) * 0.19);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -820,7 +824,7 @@ button.match-cuadro-cell.is-p:hover:not(:disabled) {
   gap: 6px 14px;
   margin: 10px 6px 0;
   color: var(--c-text-muted);
-  font-size: 0.72rem;
+  font-size: calc(var(--cell) * 0.22);
 }
 .match-cuadro-legend i {
   display: inline-grid;
@@ -857,7 +861,7 @@ button.match-cuadro-cell.is-p:hover:not(:disabled) {
   flex: 1 1 290px;
   gap: 10px;
   min-width: 0;
-  max-width: 420px;
+  max-width: 460px;
 }
 .match-cuadro-detail-head {
   display: flex;
@@ -907,8 +911,25 @@ button.match-cuadro-cell.is-p:hover:not(:disabled) {
     justify-self: start;
     margin-left: 0;
   }
+  .match-cuadro-layout {
+    --cell: 34px;
+  }
   .match-cuadro {
     padding: 10px 6px;
+  }
+  .match-cuadro-legend {
+    font-size: 0.72rem;
+  }
+  .match-cuadro thead .match-cuadro-mini {
+    font-size: 0.6rem;
+  }
+  .match-cuadro .trainer-photo > svg {
+    width: 15px;
+    height: 15px;
+  }
+  .match-cuadro-cell.is-p::after {
+    width: 8px;
+    height: 8px;
   }
   .match-cuadro-title span,
   .match-cuadro-sum,

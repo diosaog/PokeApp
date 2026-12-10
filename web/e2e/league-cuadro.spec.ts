@@ -4,7 +4,7 @@ import { fixture, login, navigate, day, sid, tid, pid } from "./fixtures";
 // Liga › matchday «Cuadro» (owner 2026-12-10): the cards stay the default,
 // the Cuadro is one click away, remembered by this browser, and a cell opens
 // the same card that records the winner.
-async function participant(page: Page) {
+async function participant(page: Page, signedIn = false) {
   await fixture(page);
   await page.route("**/v1/me", (route) =>
     route.fulfill({
@@ -67,7 +67,9 @@ async function participant(page: Page) {
       page.getByRole("heading", { name: "Jornada 4" }),
     ).toBeVisible();
   };
-  await login(page);
+  // A browser reopened on the same profile keeps the session: no login form.
+  if (signedIn) await page.goto("/");
+  else await login(page);
   await open();
   return { bodies, open };
 }
@@ -164,4 +166,43 @@ test("on a phone the Cuadro fits the screen and the card follows it", async ({
       .getByRole("region", { name: "Combate seleccionado" })
       .getByRole("button", { name: /Cambiar resultado: Lucía contra Elena/ }),
   ).toBeInViewport();
+});
+
+// The Launcher keeps the web in a persistent profile («persist:pokeapp-web»):
+// closing it and opening it again must open the matchday on the last view.
+test("the last view survives closing and reopening the browser", async ({
+  playwright,
+  baseURL,
+  channel,
+}, testInfo) => {
+  const profile = testInfo.outputPath("profile");
+  const visit = async (signedIn: boolean) => {
+    const context = await playwright.chromium.launchPersistentContext(profile, {
+      baseURL,
+      channel,
+    });
+    const page = context.pages()[0] ?? (await context.newPage());
+    await participant(page, signedIn);
+    return { context, page };
+  };
+  const first = await visit(false);
+  await first.page
+    .getByRole("group", { name: "Vista" })
+    .getByRole("button", { name: "Cuadro" })
+    .click();
+  await expect(
+    first.page.getByRole("table", { name: /Cuadro de la jornada/ }),
+  ).toBeVisible();
+  await first.context.close();
+
+  const second = await visit(true);
+  await expect(
+    second.page.getByRole("table", { name: /Cuadro de la jornada/ }),
+  ).toBeVisible();
+  await expect(
+    second.page
+      .getByRole("group", { name: "Vista" })
+      .getByRole("button", { name: "Cuadro" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await second.context.close();
 });
