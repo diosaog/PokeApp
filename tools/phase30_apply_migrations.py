@@ -34,6 +34,7 @@ from tools.phase30_release_audit import DEPLOYED, PENDING
 from tools.production_readonly import SUPABASE_REF, _supabase, query, supabase_get
 
 EXPECTED_SHA256 = {
+    '099_roulette_league_feed.sql': 'f65e02dcef28e5884b752f973efa26508bd140a3d84abe26a8339820d2b6b898',
     '098_death_history_confirmed_checkpoint.sql': 'a17e8244a9ed2440f7f6c952a246d767a3e734cc78f95d6f17c091e2d24e7522',
     '097_lifecycle_counts_backend_grant.sql': '0f8475182248e87b866dc38f65cb68602722b897c853ee7cf09c5a7ec74735f2',
     '096_accumulating_roulette.sql': 'c08d6f4062d23302d4b96532762a6f357ef212071af80cfd550cd3094e4c0951',
