@@ -3,7 +3,11 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-14, third of the day), owner-authorized, verified:
+Latest release (2026-12-14, fourth of the day), owner-authorized, verified:
+web `4a1a0b9f` (source `060fdb1`, rollback `bfb13b05`). Normativa 7.7 explains
+the «Caja 4» button. Nothing else changed.
+
+Before that (2026-12-14, third of the day), owner-authorized, verified:
 web `bfb13b05` (source `a0b3f1a`, rollback `85ec4038`). Normativa: rule 2.1 also
 names the current matchday's cap and the new 2.6 explains it (7 badges during
 matchday 3: still 58, 70 once it closes). Launcher, API, DB, verifier unchanged.
