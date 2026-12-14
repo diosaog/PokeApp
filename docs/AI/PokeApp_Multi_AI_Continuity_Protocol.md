@@ -3,7 +3,15 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-10 ~16:10 Madrid), owner-authorized, verified:
+Latest release (2026-12-14 ~13:40 Madrid), owner-authorized, verified:
+Launcher **0.26.25** on the signed stable feed (source `010103d`, installer
+159,680,876 bytes, SHA256 `9999ecdb...f830`) and web `8c39c1d2` (rollback
+`72a4a138`). «Caja 4»: a button in that box of the own profile raises every
+Pokémon of it, and no other, to the next leader's cap minus 3 (X/Y); no
+dialog, the result shows under the button. API, DB 099 and verifier unchanged.
+Record: `docs/work-in-progress/box4-level-2026-12-14.md`.
+
+Before that (2026-12-10 ~16:10 Madrid), owner-authorized, verified:
 web `72a4a138` (source `5c8bc33`, rollback `955331c3`). The Cuadro grows
 with the board's width (one `--cell` size, `clamp(54px, 4.7cqi, 74px)`):
 ~66 px cells on a 2560 px window (were 48), 54 px on a 1440 laptop, phones
