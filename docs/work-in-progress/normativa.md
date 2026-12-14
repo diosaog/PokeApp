@@ -115,3 +115,9 @@ muerte son inmutables (trigger verificado) y el NET sigue contándolos.
   navegación interna no pasa por `will-navigate`. No se ha abierto un Launcher instalado.
 
 No se ejecutaron las suites completas, por indicación expresa del propietario.
+
+## Límite de la jornada actual (2026-12-14)
+
+Regla del propietario: el límite de una jornada vale hasta que se cierra, aunque se gane antes la
+medalla siguiente. Norma 2.1 ampliada y aclaración 2.6 nueva. Web `bfb13b05` (rollback `85ec4038`),
+fuente `a0b3f1a`. La Caja 4 aplica la misma regla (`box4-level-2026-12-14.md`).
