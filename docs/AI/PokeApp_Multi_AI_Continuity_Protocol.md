@@ -3,7 +3,14 @@
 Canonical path: `docs/AI/PokeApp_Multi_AI_Continuity_Protocol.md`.
 Reconciled: 2026-09-26. Keep one copy at this path.
 
-Latest release (2026-12-14 ~13:40 Madrid), owner-authorized, verified:
+Latest release (2026-12-14, second of the day), owner-authorized, verified:
+Launcher **0.26.26** (source `fede2c1`, installer 159,681,500 bytes, SHA256
+`b82c63fe...2f7e`) and web `85ec4038` (rollback `8c39c1d2`, which lets 0.26.25
+answer). «Caja 4» never passes the cap of the League's current matchday: 7
+badges during matchday 3 mean 55, and 67 once it closes. The Launcher asks the
+existing API on every click. API, DB 099 and verifier unchanged.
+
+Before that (2026-12-14 ~13:40 Madrid), owner-authorized, verified:
 Launcher **0.26.25** on the signed stable feed (source `010103d`, installer
 159,680,876 bytes, SHA256 `9999ecdb...f830`) and web `8c39c1d2` (rollback
 `72a4a138`). «Caja 4»: a button in that box of the own profile raises every
