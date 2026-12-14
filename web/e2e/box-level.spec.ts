@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixture, login, navigate, pokemon, tid } from "./fixtures";
+import { fixture, login, navigate, overview, pokemon, tid } from "./fixtures";
 
 // «Caja 4» (owner request 2026-12-14): the button lives in the top right
 // corner of that box alone, asks the Launcher with no data and shows the
 // answer beside it: no dialog, no toast, no page load.
 const SHOTS = process.env.BOX_LEVEL_SHOTS;
 const launcherAgent =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 PokeAppLauncher/0.26.25";
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 PokeAppLauncher/0.26.26";
 const mon = (nickname: string, level: number) => ({
   ...pokemon,
   nickname,
@@ -47,6 +47,14 @@ async function ownBoxes(page: Page) {
   await page.route(/\/v1\/(me|read\/seasons\/[^/]+)\/pc$/, (route) =>
     route.fulfill({ json: pc }),
   );
+  await page.route(/\/v1\/read\/seasons\/[^/]+\/overview$/, (route) =>
+    route.fulfill({
+      json: {
+        ...overview,
+        days: [{ ...overview.days[0], number: 3, status: "open" }],
+      },
+    }),
+  );
   await page.route("**/v1/read/active-saves", (route) =>
     route.fulfill({
       json: {
@@ -58,7 +66,9 @@ async function ownBoxes(page: Page) {
             progress: {
               state: "observed",
               game: "Y",
-              badges_count: 6,
+              // The seventh badge, won while matchday 3 is still open: the
+              // level stays at 58 - 3 until that matchday closes.
+              badges_count: 7,
               native_model: "gym_badges",
               regions: [],
             },

@@ -198,9 +198,10 @@ export function listenForLauncherEvents(
     delete window.__pokeappLauncherEvent;
   };
 }
-// «Caja 4» (0.26.25+): the web only asks, with no data. The Launcher works out
-// the level from the save's own badges, raises that box alone and answers with
-// the text to show. The save is never changed by this page.
+// «Caja 4» (0.26.26+; 0.26.25 ignored the League's matchday and could pass its
+// cap): the web only asks, with no data. The Launcher works out the level from
+// the save's own badges and the current matchday, raises that box alone and
+// answers with the text to show. The save is never changed by this page.
 export type BoxLevelAnswer = { ok: boolean; message: string };
 export function launcherLevelsBox() {
   const version = /PokeAppLauncher\/(\d+)\.(\d+)\.(\d+)/.exec(
@@ -208,7 +209,7 @@ export function launcherLevelsBox() {
   );
   if (!version) return false;
   const [major, minor, patch] = version.slice(1).map(Number);
-  return major > 0 || minor > 26 || (minor === 26 && patch >= 25);
+  return major > 0 || minor > 26 || (minor === 26 && patch >= 26);
 }
 // Longer than the Launcher's own wait: normally it is the one that gives up.
 const BOX_LEVEL_WAIT = 190000;

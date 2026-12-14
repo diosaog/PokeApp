@@ -12,6 +12,7 @@ import {
   BoxLevelButton,
   LEVEL_BOX,
   boxLevelTarget,
+  currentMatchday,
   hasLevelCaps,
   useBoxLevel,
 } from "./box-level";
@@ -52,7 +53,7 @@ const next = () =>
 let agent = "";
 const assign = vi.fn();
 beforeEach(() => {
-  agent = "Electron PokeAppLauncher/0.26.25";
+  agent = "Electron PokeAppLauncher/0.26.26";
   vi.spyOn(navigator, "userAgent", "get").mockImplementation(() => agent);
   vi.stubGlobal("location", { ...window.location, assign });
 });
@@ -67,15 +68,45 @@ afterEach(() => {
 
 describe("the level", () => {
   it("is the next leader's cap minus three, as in the owner's examples", () => {
-    expect(boxLevelTarget("Y", 6)).toBe(55);
-    expect(boxLevelTarget("X", 5)).toBe(47);
+    expect(boxLevelTarget("Y", 6, 3)).toBe(55);
+    expect(boxLevelTarget("X", 5, 3)).toBe(47);
     expect(
-      [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => boxLevelTarget("Y", n)),
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => boxLevelTarget("Y", n, 4)),
     ).toEqual([11, 27, 35, 38, 41, 47, 55, 67, 75]);
   });
+  it("stays at the matchday's cap until that matchday closes", () => {
+    expect([1, 2, 3, 4].map((day) => boxLevelTarget("Y", 7, day))).toEqual([
+      27, 41, 55, 67,
+    ]);
+    expect([5, 6, 7, 8].map((n) => boxLevelTarget("Y", n, 3))).toEqual([
+      47, 55, 55, 55,
+    ]);
+  });
+  it("takes the League's current matchday, or names no level", () => {
+    const league = (
+      current_matchday_id: string | null,
+      numbers: number[],
+      status = "active",
+    ) =>
+      currentMatchday({
+        season: { id: "s", name: "Liga", status, current_matchday_id },
+        days: numbers.map((number) => ({
+          id: `d${number}`,
+          number,
+          status: "closed",
+        })),
+      });
+    expect(league("d3", [1, 2, 3])).toBe(3);
+    expect(league(null, [])).toBe(1);
+    expect(league(null, [1])).toBeNull();
+    expect(league("d9", [1])).toBeNull();
+    expect(league("d3", [1, 2, 3], "finished")).toBeNull();
+    expect(currentMatchday(undefined)).toBeNull();
+    expect(boxLevelTarget("Y", 7, null)).toBeNull();
+  });
   it("does not exist for other games or unknown badges", () => {
-    expect(boxLevelTarget("OR", 6)).toBeNull();
-    expect(boxLevelTarget("Y", null)).toBeNull();
+    expect(boxLevelTarget("OR", 6, 3)).toBeNull();
+    expect(boxLevelTarget("Y", null, 3)).toBeNull();
     expect([hasLevelCaps("Y"), hasLevelCaps("US"), hasLevelCaps(null)]).toEqual(
       [true, false, false],
     );
@@ -171,7 +202,8 @@ describe("«Caja 4»", () => {
 
   it.each([
     ["Mozilla/5.0 Chrome/140", "Abre PokeApp Launcher"],
-    ["Electron PokeAppLauncher/0.26.24", "Tu Launcher es antiguo"],
+    // 0.26.25 raised by badges alone: it must not answer this button any more.
+    ["Electron PokeAppLauncher/0.26.25", "Tu Launcher es antiguo"],
   ])("explains what is missing in %s", async (where, text) => {
     agent = where;
     render(<Own slots={[slot("Caja 4 · 1")]} />);

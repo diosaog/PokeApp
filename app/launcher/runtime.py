@@ -40,7 +40,7 @@ from app.launcher.friendship import (
     party_view,
     valid_place as friendship_place,
 )
-from app.launcher.box_level import BOX_NUMBER as LEVEL_BOX, KIND as BOX_LEVEL_KIND, box_level_intent
+from app.launcher.box_level import BOX_NUMBER as LEVEL_BOX, KIND as BOX_LEVEL_KIND, box_level_intent, league_matchday
 from app.launcher.save_activity import SaveActivityGate, SaveBusy, save_read
 from app.launcher.secrets import TokenStore
 from app.launcher.sync import SaveWatchService
@@ -114,6 +114,8 @@ BOX_LEVEL_ERRORS = {
     "BACKUP_INVALID": "No se pudo guardar la copia de seguridad. Comprueba que tienes espacio en el disco y vuelve a pulsar.",
     "BOX_EMPTY": f"La Caja {LEVEL_BOX} está vacía en tu último guardado. Mete ahí tus Pokémon, guarda en el juego y vuelve a pulsar.",
     "BOX_ONLY_EGGS": f"En la Caja {LEVEL_BOX} solo hay huevos y no se pueden subir de nivel.",
+    "LOGIN_REQUIRED": "Tu sesión no está iniciada en el Launcher. Sal de tu cuenta, vuelve a entrar y pulsa otra vez.",
+    "MATCHDAY_UNKNOWN": "No se pudo saber en qué jornada está la Liga. Comprueba tu conexión a internet y vuelve a pulsar.",
     "LEVEL_CAP_UNKNOWN": "Solo funciona con Pokémon X e Y, los juegos que tienen límites de nivel en la Liga.",
     "LEVEL_CURVES_DIFFER": "Tu juego calcula los niveles de otra forma y podrías pasarte del límite. Avisa al administrador.",
     "CORRUPT_SAVE": "No se pudo leer tu partida. Guarda de nuevo en el juego, cierra el emulador y vuelve a pulsar.",
@@ -1973,7 +1975,8 @@ class LauncherRuntime:
         # Asked first: with the game open its box may not be saved yet, so
         # «close it» is the useful answer, not what the old file holds.
         engine.files.assert_closed(True)
-        intent = box_level_intent(native, engine.files.read_path(Path(self.writes.selected())))
+        matchday = league_matchday(self.session)
+        intent = box_level_intent(native, engine.files.read_path(Path(self.writes.selected())), matchday)
         # Existing journal: verified backup, process check, readback, recovery.
         self.writes.offer(intent, closed_emulator_confirmed=True)
         state = self.writes.state()

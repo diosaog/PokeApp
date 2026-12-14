@@ -26,6 +26,7 @@ import {
   BoxLevelButton,
   LEVEL_BOX,
   boxLevelTarget,
+  currentMatchday,
   hasLevelCaps,
   useBoxLevel,
 } from "./box-level";
@@ -262,6 +263,7 @@ function OwnSave({ league = false }: { league?: boolean }) {
   const { me } = useApp(),
     pc = useMyPC(),
     active = useActiveSaves().get(me?.trainer_id ?? ""),
+    overview = useOverview(),
     levelling = useBoxLevel();
   const game = pc.data?.save?.game;
   // An active participant fixes the team shown here for the League.
@@ -294,6 +296,7 @@ function OwnSave({ league = false }: { league?: boolean }) {
                           active?.game === game
                             ? active?.progress.badges_count
                             : null,
+                          league ? currentMatchday(overview.data) : null,
                         )}
                         state={levelling}
                       />

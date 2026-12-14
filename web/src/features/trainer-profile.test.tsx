@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   otherGame: true,
   active: true,
   seasonStatus: "active",
+  matchday: 3,
 }));
 const observed = (game: string) => ({
   state: "observed",
@@ -43,6 +44,12 @@ vi.mock("../state", () => ({
   useOverview: () => ({
     isPending: false,
     data: {
+      season: {
+        id: "season",
+        status: "active",
+        current_matchday_id: `d${mocks.matchday}`,
+      },
+      days: [1, 2, 3, 4].map((number) => ({ id: `d${number}`, number })),
       players: mocks.member
         ? [
             {
@@ -186,6 +193,7 @@ beforeEach(() => {
   mocks.otherGame = true;
   mocks.active = true;
   mocks.seasonStatus = "active";
+  mocks.matchday = 3;
 });
 afterEach(() => {
   cleanup();
@@ -491,6 +499,15 @@ it("Box 4 of the own profile offers the next leader's level, minus three", () =>
   expect(screen.getByRole("heading", { name: /^Caja 4/ })).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Subir a nivel 38" }),
+  ).toBeVisible();
+});
+
+it("the current matchday's cap holds although a badge came early", () => {
+  // Three badges during matchday 1: its cap is still 30.
+  mocks.matchday = 1;
+  profile("me");
+  expect(
+    screen.getByRole("button", { name: "Subir a nivel 27" }),
   ).toBeVisible();
 });
 

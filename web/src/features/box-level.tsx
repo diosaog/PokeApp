@@ -6,6 +6,7 @@ import {
   requestBoxLevel,
   type BoxLevelAnswer,
 } from "../launcher";
+import type { Model } from "../api/types";
 import { stretches } from "./normativa-content";
 
 /** «Caja 4» is where trainers level up; no other box is ever touched. */
@@ -13,11 +14,32 @@ export const LEVEL_BOX = 4;
 // Room left below the next leader's cap, so a Pokémon can still evolve.
 const MARGIN = 3;
 
-/** The level the Launcher will use: the next challenge's cap minus three. */
-export function boxLevelTarget(game?: string | null, badges?: number | null) {
-  if (!hasLevelCaps(game) || badges == null) return null;
+/**
+ * The level the Launcher will use, three below the lower of two caps: the next
+ * challenge's and the current matchday's. Seven badges during matchday 3 still
+ * mean 58; the cap moves on when that day closes.
+ */
+export function boxLevelTarget(
+  game?: string | null,
+  badges?: number | null,
+  matchday?: number | null,
+) {
+  if (!hasLevelCaps(game) || badges == null || matchday == null) return null;
   const next = stretches.flatMap((s) => s.challenges)[badges];
-  return next ? next.level - MARGIN : null;
+  if (!next) return null;
+  const day = stretches.find((s) => s.matchday === matchday);
+  return Math.min(next.level, day?.cap ?? next.level) - MARGIN;
+}
+/** The matchday whose cap applies now; null when this page cannot tell, and
+ * then the button names no level (the Launcher asks the server itself). */
+export function currentMatchday(
+  league: Pick<Model<"OverviewRead">, "season" | "days"> | undefined,
+) {
+  if (league?.season.status !== "active") return null;
+  const current = league.season.current_matchday_id;
+  // Started, with its first matchday still to be prepared.
+  if (!current) return league.days.length ? null : 1;
+  return league.days.find((d) => d.id === current)?.number ?? null;
 }
 /** The rulebook's level caps belong to Pokémon X and Y. */
 export const hasLevelCaps = (game?: string | null) =>

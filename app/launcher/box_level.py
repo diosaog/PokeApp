@@ -2,6 +2,9 @@
 
 One click raises every Pokémon of Box 4 — that box and no other — to three
 levels below the cap of the next leader, so each one still has room to evolve.
+While the League's current matchday is not closed, its own cap is the ceiling:
+a badge won early never raises anyone past it. The matchday is asked of the
+server on every click, never taken from a cache or from the web.
 Free and unlimited, no dialog: the trainer reads the result beside the button.
 Nothing is ever lowered; eggs are skipped. The badges and the box come from the
 same exact save bytes that are then changed, and the write goes through the
@@ -13,6 +16,7 @@ from hashlib import sha256
 from uuid import UUID, uuid4
 
 from app.domain.league_levels import box_level_target
+from app.launcher.backend import BackendError
 from app.launcher.write_engine import WriteIntent
 from app.launcher.write_files import WriteSafetyError
 
@@ -27,6 +31,40 @@ class BoxLevelRefused(WriteSafetyError):
     def __init__(self, code, level=None):
         super().__init__(code)
         self.level = level
+
+
+def league_matchday(session):
+    """The current matchday of the active League this trainer plays, or None
+    when they play none. Anything the server does not say clearly is refused:
+    a level raised by mistake is not lowered again by this button."""
+    principal = session._principal
+    if principal is None:
+        raise BoxLevelRefused("LOGIN_REQUIRED")
+    try:
+        listed = session.request("GET", "/v1/read/seasons")
+        active = [s for s in listed["items"] if s["status"] == "active"]
+        if not active and listed.get("next_offset") is None:
+            return None
+        if len(active) != 1:
+            raise BoxLevelRefused("MATCHDAY_UNKNOWN")
+        data = session.request("GET", f"/v1/read/seasons/{UUID(active[0]['id'])}/overview")
+        season = data["season"]
+        if season["id"] != active[0]["id"] or season["status"] != "active":
+            raise BoxLevelRefused("MATCHDAY_UNKNOWN")
+        if not any(p["trainer_id"] == principal.trainer_id and p["status"] == "active" for p in data["players"]):
+            return None
+        current = season["current_matchday_id"]
+        if current is None and not data["days"]:
+            return 1  # the League started and its first matchday is not prepared yet
+        numbers = [d["number"] for d in data["days"] if d["id"] == current]
+    except BackendError as error:
+        signed_out = str(error) in ("LOGIN_REQUIRED", "SESSION_REJECTED")
+        raise BoxLevelRefused("LOGIN_REQUIRED" if signed_out else "MATCHDAY_UNKNOWN") from None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise BoxLevelRefused("MATCHDAY_UNKNOWN") from None
+    if len(numbers) != 1 or type(numbers[0]) is not int or numbers[0] < 1:
+        raise BoxLevelRefused("MATCHDAY_UNKNOWN")
+    return numbers[0]
 
 
 def describe(change):
@@ -54,12 +92,12 @@ def describe(change):
     )
 
 
-def box_level_intent(native, data):
+def box_level_intent(native, data, matchday):
     """The exact change for Box 4 of these bytes, or why there is none."""
     reading = native.inspect_box_level(data, BOX_NUMBER - 1)
     if reading["source_sha256"] != sha256(data).hexdigest():
         raise BoxLevelRefused("STALE_SOURCE")
-    level = box_level_target(reading["game"], reading["badges"])
+    level = box_level_target(reading["game"], reading["badges"], matchday)
     if level is None:
         raise BoxLevelRefused("LEVEL_CAP_UNKNOWN")
     if not reading["slots"]:
