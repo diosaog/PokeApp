@@ -398,6 +398,10 @@ class LocalWriteController:
             from app.launcher.friendship import describe
 
             return describe(change)
+        if change.get("kind") == "level_box":
+            from app.launcher.box_level import describe
+
+            return describe(change)
         if change.get("kind") != "test_marking":
             raise WriteSafetyError("PRODUCTION_WRITES_DISABLED")
         if change.get("location") == "party":

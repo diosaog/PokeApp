@@ -22,6 +22,13 @@ import { type AccountProfile } from "./account-editor";
 import { TrainerLeagueStats } from "./trainer-league-stats";
 import { FixTeamButton } from "./fix-team";
 import { OwnDeathHistory } from "./league-start";
+import {
+  BoxLevelButton,
+  LEVEL_BOX,
+  boxLevelTarget,
+  hasLevelCaps,
+  useBoxLevel,
+} from "./box-level";
 
 export function TrainerProfilePage() {
   const { season, accountsEnabled } = useApp(),
@@ -252,7 +259,11 @@ export function Profile({
 }
 
 function OwnSave({ league = false }: { league?: boolean }) {
-  const pc = useMyPC();
+  const { me } = useApp(),
+    pc = useMyPC(),
+    active = useActiveSaves().get(me?.trainer_id ?? ""),
+    levelling = useBoxLevel();
+  const game = pc.data?.save?.game;
   // An active participant fixes the team shown here for the League.
   const fix = league ? <FixTeamButton shownPersonal={pc.personal} /> : null;
   return (
@@ -269,8 +280,27 @@ function OwnSave({ league = false }: { league?: boolean }) {
       ) : pc.data?.status === "ready" ? (
         <SpriteGeneration value={gameGeneration(pc.data.save?.game)}>
           <Collection
-            key={pc.data.save?.id}
+            // Not the save's id: a new sync must leave the open box open.
+            key={game}
             slots={pc.data.pokemon}
+            boxAction={
+              hasLevelCaps(game) && pc.data.dead_box !== LEVEL_BOX
+                ? {
+                    box: LEVEL_BOX,
+                    action: (
+                      <BoxLevelButton
+                        level={boxLevelTarget(
+                          game,
+                          active?.game === game
+                            ? active?.progress.badges_count
+                            : null,
+                        )}
+                        state={levelling}
+                      />
+                    ),
+                  }
+                : undefined
+            }
             deadBox={pc.data.dead_box}
             showDead
             animateTeam

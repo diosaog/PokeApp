@@ -117,6 +117,11 @@ function decide(url, origin) {
       return { action: "session" };
     if (bare && target.pathname === "/__launcher/logout")
       return { action: "logout" };
+    // «Caja 4»: the one change the web asks for without a native dialog (owner
+    // decision 2026-12-14). It names no box, level or Pokémon: the core decides
+    // them from the save and answers with a text for the web's button.
+    if (bare && target.pathname === "/__launcher/box-level")
+      return { action: "box-level" };
     if (target.pathname.startsWith("/__launcher/")) return { action: "block" };
     return { action: "allow" };
   }
@@ -134,6 +139,7 @@ function attach(
     openExternal,
     onSession = () => {},
     onLogout = () => {},
+    onBoxLevel = () => {},
   },
 ) {
   const contents = view.webContents;
@@ -146,6 +152,7 @@ function attach(
     if (decision.action === "external") openExternal(decision.url);
     if (decision.action === "session") onSession();
     if (decision.action === "logout") onLogout();
+    if (decision.action === "box-level") onBoxLevel();
     return decision.action === "allow";
   };
   contents.setWindowOpenHandler(({ url }) => {

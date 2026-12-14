@@ -106,9 +106,12 @@ declare global {
   interface Window {
     __pokeappLauncherSession?: (offer: unknown) => void;
     __pokeappLauncherEvent?: (event: unknown) => void;
+    __pokeappLauncherBoxLevel?: (answer: unknown) => void;
   }
 }
-const ask = (path: "/__launcher/session" | "/__launcher/logout") => {
+const ask = (
+  path: "/__launcher/session" | "/__launcher/logout" | "/__launcher/box-level",
+) => {
   if (insideLauncher()) window.location.assign(path);
 };
 function parse(offer: unknown): (Session & { trainer_id: string }) | null {
@@ -194,6 +197,49 @@ export function listenForLauncherEvents(
   return () => {
     delete window.__pokeappLauncherEvent;
   };
+}
+// «Caja 4» (0.26.25+): the web only asks, with no data. The Launcher works out
+// the level from the save's own badges, raises that box alone and answers with
+// the text to show. The save is never changed by this page.
+export type BoxLevelAnswer = { ok: boolean; message: string };
+export function launcherLevelsBox() {
+  const version = /PokeAppLauncher\/(\d+)\.(\d+)\.(\d+)/.exec(
+    typeof navigator === "undefined" ? "" : navigator.userAgent,
+  );
+  if (!version) return false;
+  const [major, minor, patch] = version.slice(1).map(Number);
+  return major > 0 || minor > 26 || (minor === 26 && patch >= 25);
+}
+// Longer than the Launcher's own wait: normally it is the one that gives up.
+const BOX_LEVEL_WAIT = 190000;
+export function requestBoxLevel(): Promise<BoxLevelAnswer> {
+  return new Promise((resolve) => {
+    const finish = (answer: BoxLevelAnswer) => {
+      clearTimeout(timer);
+      delete window.__pokeappLauncherBoxLevel;
+      resolve(answer);
+    };
+    const timer = setTimeout(
+      () =>
+        finish({
+          ok: false,
+          message:
+            "El Launcher no responde. Ciérralo, vuelve a abrirlo y comprueba la Caja 4.",
+        }),
+      BOX_LEVEL_WAIT,
+    );
+    window.__pokeappLauncherBoxLevel = (value) => {
+      const { ok, message } = (value ?? {}) as Partial<BoxLevelAnswer>;
+      finish({
+        ok: ok === true,
+        message:
+          typeof message === "string" && message.length <= 300
+            ? message
+            : "No se pudo saber cómo terminó. Comprueba la Caja 4 antes de volver a pulsar.",
+      });
+    };
+    ask("/__launcher/box-level");
+  });
 }
 // Signing out of PokeApp also unlinks the Launcher and stops its sync.
 export const tellLauncherLogout = () => ask("/__launcher/logout");

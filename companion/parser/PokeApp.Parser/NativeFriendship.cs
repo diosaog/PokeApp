@@ -176,7 +176,7 @@ public static class NativeFriendship
 
     // Any real species/form of this game, encrypted and checksummed as the game
     // expects. A randomized moveset or ability is not a reason to refuse.
-    private static bool Eligible(SaveFile save, PKM p)
+    internal static bool Eligible(SaveFile save, PKM p)
         => p.Species != 0 && p.Species <= p.MaxSpeciesID && p.Species <= save.MaxSpeciesID
            && save.Personal.IsPresentInGame(p.Species, p.Form) && !p.IsEgg && p.ChecksumValid
            && p is PK6 or PK7 && p is G6PKM { Sanity: 0 } && p.CurrentHandler is 0 or 1;

@@ -27,6 +27,7 @@ export function Collection({
   animateTeam = false,
   partyAction,
   partyCenter,
+  boxAction,
 }: {
   slots: (Model<"SlotRead"> | Model<"PublicSlotRead">)[];
   visibility?: "self" | "public";
@@ -40,9 +41,11 @@ export function Collection({
   partyAction?: ReactNode;
   // Centred above the six, between slots 3 and 4 (own profile: «Fijar Equipo»).
   partyCenter?: ReactNode;
+  // What can be done with ONE box, in the corner of its panel while it is open
+  // (own profile: «Caja 4»). That box is always listed, even when empty.
+  boxAction?: { box: number; action: ReactNode };
 }) {
-  const [index, setIndex] = useState(0),
-    [search, setSearch] = useState("");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<DetailPokemon | null>(null);
   const located = slots.map((s) => ({
     ...s,
@@ -50,16 +53,19 @@ export function Collection({
   }));
   // The API omits empty boxes. Count only boxes with observed content, never
   // invent a total save capacity or infer emptiness of unpublished boxes.
+  const observed = new Set(
+    located.flatMap((s) => (s.position?.box ? [s.position.box] : [])),
+  );
   const boxes = [
-    ...new Set(
-      located.flatMap((s) => (s.position?.box ? [s.position.box] : [])),
-    ),
+    ...new Set([...observed, ...(boxAction ? [boxAction.box] : [])]),
   ].sort((a, b) => a - b);
-  const current = Math.min(index, Math.max(0, boxes.length - 1)),
+  // The open box by its number: a sync may add or empty others around it.
+  const [open, setOpen] = useState(boxes[0]);
+  const current = Math.max(0, boxes.indexOf(open)),
     box = boxes[current];
   const moveBox = (delta: number) => {
     if (boxes.length <= 1) return;
-    setIndex((current + delta + boxes.length) % boxes.length);
+    setOpen(boxes[(current + delta + boxes.length) % boxes.length]);
   };
   const team = located.filter((s) => s.position?.box === 0);
   const inBox = located.filter((s) => s.position?.box === box);
@@ -166,9 +172,11 @@ export function Collection({
                 {box === deadBox && <small> · Muertos</small>}
               </h2>
               <span className="caption">
-                {boxes.length
-                  ? `${current + 1} / ${boxes.length} cajas con Pokémon`
-                  : "Sin cajas con Pokémon"}
+                {!boxes.length
+                  ? "Sin cajas con Pokémon"
+                  : observed.size === boxes.length
+                    ? `${current + 1} / ${boxes.length} cajas con Pokémon`
+                    : `${current + 1} / ${boxes.length} cajas`}
               </span>
             </div>
             <button
@@ -190,6 +198,7 @@ export function Collection({
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {boxAction && box === boxAction.box && boxAction.action}
         </div>
         {search ? (
           <>

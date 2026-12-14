@@ -414,6 +414,39 @@ class PkhexProcessWriter:
         return {"game": response["game"], "trainer_key": response["trainer_key"],
                 "source_sha256": response["source_sha256"], "party": party, "boxes": boxes}
 
+    def inspect_box_level(self, source, box_index):
+        """Read-only badges and one PC box with each Pokémon's level, from these
+        exact bytes; empty slots are not listed. The party counts tell whether
+        the game's own levels match the growth curves used here."""
+        if type(source) is not bytes or len(source) not in NATIVE_SIZES.values():
+            raise NativeWriteError("UNSUPPORTED_FORMAT")
+        response = self._run("--inspect-box-level", dict(schema_version=1,
+            source_base64=base64.b64encode(source).decode("ascii"), box_index=box_index))
+        info = response["semantic_diff"]
+
+        def bad(slot):
+            return (not isinstance(slot, dict)
+                    or set(slot) != {"slot_index", "species", "is_egg", "eligible", "level"}
+                    or any(type(slot[k]) is not int for k in ("slot_index", "species", "level"))
+                    or any(type(slot[k]) is not bool for k in ("is_egg", "eligible"))
+                    or not 0 <= slot["slot_index"] < 30 or not 1 <= slot["species"] <= 1023
+                    or not (slot["level"] == 0 if slot["is_egg"] else 1 <= slot["level"] <= 100)
+                    or (slot["is_egg"] and slot["eligible"]))
+
+        if (response["status"] != "inspected" or response["source_sha256"] != _digest(source)
+            or response["game"] not in NATIVE_SIZES or not re.fullmatch(r"[a-f0-9]{64}", str(response["trainer_key"]))
+            or response["output_base64"] is not None or response["output_sha256"] is not None
+            or not isinstance(info, dict)
+            or set(info) != {"box_index", "badges", "party_levels", "party_level_mismatches", "slots"}
+            or type(info["box_index"]) is not int or info["box_index"] != box_index
+            or not (info["badges"] is None or type(info["badges"]) is int and 0 <= info["badges"] <= 8)
+            or any(type(info[k]) is not int for k in ("party_levels", "party_level_mismatches"))
+            or not 0 <= info["party_level_mismatches"] <= info["party_levels"] <= 6
+            or not isinstance(info["slots"], list) or any(bad(slot) for slot in info["slots"])
+            or any(a["slot_index"] >= b["slot_index"] for a, b in zip(info["slots"], info["slots"][1:]))):
+            raise NativeWriteError("VERIFICATION_FAILED")
+        return {key: response[key] for key in ("game", "trainer_key", "source_sha256")} | info
+
     def egg_reward_capacity(self, source):
         """Read Box 6 only from these exact, native-validated source bytes."""
         if type(source) is not bytes or len(source) not in NATIVE_SIZES.values():

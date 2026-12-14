@@ -21,6 +21,12 @@ if (args.Length == 3 && args[0] == "--friendship-checks")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--box-level-checks")
+{
+    BoxLevelChecks.Run(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--training-checks")
 {
     TrainingChecks.Run(args[1], args[2]);

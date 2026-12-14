@@ -202,6 +202,24 @@ test("session bridge codes carry no data and only exist on the web origin", () =
   );
 });
 
+test("the Box 4 bridge carries nothing: no box, level or Pokémon from the web", () => {
+  const o = w.PRODUCTION_WEB;
+  assert.deepEqual(w.decide(o + "/__launcher/box-level", o), {
+    action: "box-level",
+  });
+  for (const url of [
+    o + "/__launcher/box-level/3",
+    o + "/__launcher/box-level?level=100",
+    o + "/__launcher/box-level#1",
+    o + "/__launcher/box-levels",
+  ])
+    assert.equal(w.decide(url, o).action, "block", url);
+  assert.equal(
+    w.decide("https://evil.test/__launcher/box-level", o).action,
+    "external",
+  );
+});
+
 test("the panel edge accepts only a plausible sidebar width", () => {
   assert.equal(w.panelLeft(228, 1280), 228);
   for (const value of [0, -5, 228.5, "228", null, undefined, 900, 700])

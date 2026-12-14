@@ -40,6 +40,7 @@ from app.launcher.friendship import (
     party_view,
     valid_place as friendship_place,
 )
+from app.launcher.box_level import BOX_NUMBER as LEVEL_BOX, KIND as BOX_LEVEL_KIND, box_level_intent
 from app.launcher.save_activity import SaveActivityGate, SaveBusy, save_read
 from app.launcher.secrets import TokenStore
 from app.launcher.sync import SaveWatchService
@@ -101,6 +102,26 @@ FRIENDSHIP_ERRORS = QUICK_ERRORS | {
     "NATIVE_WRITER_FAILURE": "No se pudieron leer tu equipo y tus cajas. Pulsa «Volver a leer equipo y cajas»; si sigue fallando, reinicia el Launcher.",
     "SAVE_CHANGED_DURING_READ": "Tu partida estaba guardándose. Vuelve a leer equipo y cajas en unos segundos.",
 }
+# «Caja 4» (app/launcher/box_level.py): no dialog, so the web shows these texts
+# beside its button. Each one says what to do; the save did not change.
+BOX_LEVEL_ERRORS = {
+    "NO_SELECTED_WRITE_TARGET": "No tienes ninguna partida elegida. Elígela en Saves y Launcher.",
+    "EMULATOR_RUNNING": "El emulador está abierto. Guarda en el juego, cierra el emulador y vuelve a pulsar.",
+    "PROCESS_CHECK_UNAVAILABLE": "No se pudo comprobar si el emulador está cerrado. Vuelve a pulsar.",
+    "FILE_LOCKED_OR_ACCESS_DENIED": "Otro programa está usando el archivo de tu partida. Ciérralo y vuelve a pulsar.",
+    "TARGET_READ_ONLY": "El archivo de tu partida es de solo lectura. Quítale esa protección y vuelve a pulsar.",
+    "WRITE_ALREADY_RUNNING": "Hay otro PokeApp Launcher usando esta partida. Ciérralo y vuelve a pulsar.",
+    "BACKUP_INVALID": "No se pudo guardar la copia de seguridad. Comprueba que tienes espacio en el disco y vuelve a pulsar.",
+    "BOX_EMPTY": f"La Caja {LEVEL_BOX} está vacía en tu último guardado. Mete ahí tus Pokémon, guarda en el juego y vuelve a pulsar.",
+    "BOX_ONLY_EGGS": f"En la Caja {LEVEL_BOX} solo hay huevos y no se pueden subir de nivel.",
+    "LEVEL_CAP_UNKNOWN": "Solo funciona con Pokémon X e Y, los juegos que tienen límites de nivel en la Liga.",
+    "LEVEL_CURVES_DIFFER": "Tu juego calcula los niveles de otra forma y podrías pasarte del límite. Avisa al administrador.",
+    "CORRUPT_SAVE": "No se pudo leer tu partida. Guarda de nuevo en el juego, cierra el emulador y vuelve a pulsar.",
+}
+BOX_LEVEL_ERRORS |= dict.fromkeys(
+    ("SOURCE_HASH_CHANGED", "STALE_SOURCE", "STALE_MUTATION", "SAVE_CHANGED_DURING_READ", "TARGET_IDENTITY_CHANGED"),
+    "Tu partida cambió mientras se preparaba. Espera unos segundos y vuelve a pulsar.",
+) | {"ARTIFACT_VERIFICATION_FAILED": BOX_LEVEL_ERRORS["BACKUP_INVALID"]}
 # «Revivir Pokémon» (app/launcher/revive.py): server claim + independent proof.
 REVIVE_COMMANDS = ("revive_refresh", "revive_apply")
 REVIVE_READ_FAILED = "No se pudo leer tu partida. Pulsa «Volver a leer»."
@@ -330,6 +351,9 @@ class LauncherRuntime:
             "friendship_error": None,
             "friendship_result": None,
             "friendship_seq": 0,
+            # «Caja 4»: how the last click ended ({ok, message, …}).
+            "box_level_result": None,
+            "box_level_seq": 0,
             # «Revivir Pokémon»: dead Pokémon read from the save, the last
             # finished operation and its refusal; sequence as in quick items.
             "revive": None,
@@ -565,6 +589,15 @@ class LauncherRuntime:
             except Full:
                 return {"status": "BUSY"}
             self._patch(badge_eggs=badge_egg_view(None, "CHECKING"))
+            return {"status": "QUEUED"}
+        if name == "box_level_apply":
+            # No argument: the box and the level are never the caller's choice.
+            if args:
+                raise ValueError("unexpected_box_level_arguments")
+            try:
+                self.write_commands.put_nowait((name, {}))
+            except Full:
+                return {"status": "BUSY"}
             return {"status": "QUEUED"}
         if name in FRIENDSHIP_COMMANDS:
             # One exact place: a party slot (no box) or a PC box and slot.
@@ -1895,6 +1928,70 @@ class LauncherRuntime:
             }
         )
 
+    def _box_level_step(self):
+        """One click, one answer: the level reached or how to fix it."""
+        raised = level = None
+        try:
+            raised, level = self._apply_box_level()
+            message = (
+                f"{raised} Pokémon de la Caja {LEVEL_BOX} {'subidos' if raised != 1 else 'subido'} al nivel {level}."
+            )
+        except SaveBusy:
+            message = (
+                "Tienes un cambio pendiente de comprobar en tu partida. Revísalo en Saves y Launcher y vuelve a pulsar."
+                if self.save_activity.recovery_required
+                else "El Launcher está leyendo o sincronizando tu partida. Espera unos segundos y vuelve a pulsar."
+            )
+        except (NativeWriteError, WriteSafetyError) as error:
+            code = str(error) or getattr(error, "code", "")
+            message = (
+                f"Todos los Pokémon de la Caja {LEVEL_BOX} ya están al nivel {error.level} o por encima."
+                if code == "NOTHING_TO_RAISE"
+                else BOX_LEVEL_ERRORS.get(
+                    code, "No se pudo preparar el cambio y tu partida sigue igual. Vuelve a pulsar."
+                )
+            )
+        except Exception:  # noqa: BLE001 - no native output, path or journal data to UI
+            message = self._unexpected_write_failure()
+        with self.lock:
+            self.value["box_level_result"] = {
+                "ok": raised is not None,
+                "message": message,
+                "raised": raised,
+                "level": level,
+                "at": int(time.time()),
+            }
+            self.value["box_level_seq"] += 1
+
+    def _apply_box_level(self):
+        engine = self.writes.engine
+        native = getattr(engine, "native", None)
+        if native is None or not self.writes.selected():
+            raise WriteSafetyError("NO_SELECTED_WRITE_TARGET")
+        if not engine.allows(BOX_LEVEL_KIND):
+            raise WriteSafetyError("PRODUCTION_WRITES_DISABLED")
+        # Asked first: with the game open its box may not be saved yet, so
+        # «close it» is the useful answer, not what the old file holds.
+        engine.files.assert_closed(True)
+        intent = box_level_intent(native, engine.files.read_path(Path(self.writes.selected())))
+        # Existing journal: verified backup, process check, readback, recovery.
+        self.writes.offer(intent, closed_emulator_confirmed=True)
+        state = self.writes.state()
+        if state["status"] != "AWAITING_CONFIRMATION" or not state["operation_id"]:
+            raise WriteSafetyError("NATIVE_VERIFICATION_FAILED")
+        operation = state["operation_id"]
+        result = self.writes.confirm(operation, closed_emulator_confirmed=True)
+        if result["status"] == "RECOVERY_REQUIRED":
+            raise RuntimeError("box_level_recovery")
+        if result["status"] != "APPLIED_VERIFIED":
+            raise WriteSafetyError(engine.status(operation).error or "NATIVE_VERIFICATION_FAILED")
+        # The engine re-read the written file natively before reporting it.
+        try:
+            self._load_local()
+        except Exception:  # noqa: BLE001 - the change is done; the watcher reads it again
+            pass
+        return len(intent.mutation["slot_indexes"]), intent.mutation["level"]
+
     def _revive_flow(self):
         from app.launcher.revive import LauncherRevive, ReviveRemote
 
@@ -1993,6 +2090,12 @@ class LauncherRuntime:
         if name in REVIVE_COMMANDS:
             try:
                 self._revive_step(name, args)
+            finally:
+                self.write_commands.task_done()
+            return
+        if name == "box_level_apply":
+            try:
+                self._box_level_step()
             finally:
                 self.write_commands.task_done()
             return

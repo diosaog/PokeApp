@@ -606,6 +606,47 @@ app.whenReady().then(() => {
     if (onWebOrigin()) void toWeb("__pokeappLauncherEvent", { type });
     return { sent: true };
   });
+  // «Caja 4»: one click on the web's button. The core checks the emulator and
+  // the file, backs up, raises the box and re-reads it; the web gets only how
+  // it ended, for the text beside the button. No dialog and no toast.
+  let levelling = false;
+  const levelBox = async () => {
+    if (levelling) return;
+    levelling = true;
+    let answer = {
+      ok: false,
+      message:
+        "El Launcher está ocupado con otra operación. Espera unos segundos y vuelve a pulsar.",
+    };
+    try {
+      const before = await request("state", {}, { waitReady: 30000 });
+      const reply = await request("box_level_apply");
+      if (reply?.status === "QUEUED") {
+        answer = {
+          ok: false,
+          message:
+            "El Launcher tarda demasiado. Comprueba la Caja 4 antes de volver a pulsar.",
+        };
+        // A sync in progress and the verified write itself fit well within it.
+        const limit = Date.now() + 150000;
+        while (Date.now() < limit) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          const state = await request("state").catch(() => null);
+          if (!state || state.box_level_seq === before.box_level_seq) continue;
+          answer = {
+            ok: state.box_level_result?.ok === true,
+            message: state.box_level_result?.message,
+          };
+          break;
+        }
+      }
+    } catch (error) {
+      answer = { ok: false, message: error.message };
+    } finally {
+      levelling = false;
+    }
+    if (onWebOrigin()) void toWeb("__pokeappLauncherBoxLevel", answer);
+  };
   // One sign-in: when the web signs in successfully, the core signs in with
   // the same credentials, which pass through memory only (never stored).
   void shareApi.then((api) => {
@@ -655,6 +696,7 @@ app.whenReady().then(() => {
     onSession: () => void pushSession(),
     // Signing out of PokeApp also unlinks this Launcher and stops its sync.
     onLogout: () => void request("logout").catch(() => {}),
+    onBoxLevel: () => void levelBox(),
     // Older webs link "Añadir a mi partida" to /__launcher/quick-items/<item>.
     onQuickItems: (item) => void openPanel({ panel: "objetos", item }, false),
   });

@@ -857,6 +857,45 @@ dialog.showdown-manual textarea {
   min-height: 36px;
   padding: 6px 16px;
 }
+/* «Caja 4»: its button in the panel's top right corner, with the answer just
+   below it; the centred box controls keep their place. */
+.box-toolbar {
+  position: relative;
+}
+.box-level {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  width: min(300px, calc(50% - 178px));
+}
+.box-level-answer {
+  margin: 0;
+  color: var(--c-text-soft);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: pretty;
+}
+.box-level-answer.is-ok {
+  color: var(--c-accent-soft);
+}
+.box-level-answer.is-error {
+  color: var(--c-danger-soft);
+}
+@media (max-width: 1100px) {
+  .box-level {
+    position: static;
+    justify-items: center;
+    width: 100%;
+  }
+  .box-level-answer {
+    max-width: 42ch;
+    text-align: center;
+  }
+}
 .fix-team-status {
   color: var(--c-text-soft, var(--c-text));
   font-size: 0.75rem;

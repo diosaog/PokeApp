@@ -261,6 +261,8 @@ class ReviveVerificationTests(unittest.TestCase):
                 "virtual_training",
                 # Launcher 0.26.12: «Felicidad máxima», free and unlimited.
                 "max_friendship",
+                # Launcher 0.26.25: «Caja 4» to the next level cap minus 3.
+                "level_box",
                 "revive",
             },
         )

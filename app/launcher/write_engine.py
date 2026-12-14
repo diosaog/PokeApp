@@ -41,11 +41,13 @@ GAMES = frozenset(("X", "Y", "OR", "AS", "SN", "MN", "US", "UM"))
 # max_friendship («Felicidad máxima»): owner-authorized release with Launcher
 # 0.26.12 (2026-11-05). Free and unlimited like add_item, through the same
 # engine: emulator closed, exact source, verified backup, native re-read.
+# level_box («Caja 4», owner request 2026-12-14): free and unlimited too; its
+# level is decided here from the badges of the same save (app/launcher/box_level.py).
 PRODUCTION_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive", "grant_badge_egg"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "level_box", "revive", "grant_badge_egg"}
 )
 PUBLIC_READY_MUTATIONS: frozenset[str] = frozenset(
-    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "revive", "grant_badge_egg"}
+    {"add_item", "deliver_item", "correct_item_delivery", "transfer_remove", "transfer_insert", "virtual_training", "max_friendship", "level_box", "revive", "grant_badge_egg"}
 )
 # Applied only by their coordinated flow (PairedApplyPermit), never by the
 # generic «confirm» of a prepared change.
@@ -299,6 +301,7 @@ class LocalWriteEngine:
                 "correct_item_delivery",
                 "virtual_training",
                 "max_friendship",
+                "level_box",
                 "grant_badge_egg",
             )
             or target.path == capability.fixture_root

@@ -484,3 +484,18 @@ it("no team on screen, no export button", () => {
     screen.queryByRole("button", { name: "Generar Poképaste" }),
   ).toBeNull();
 });
+
+it("Box 4 of the own profile offers the next leader's level, minus three", () => {
+  // Three badges: the fourth leader's cap is 41.
+  profile("me");
+  expect(screen.getByRole("heading", { name: /^Caja 4/ })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Subir a nivel 38" }),
+  ).toBeVisible();
+});
+
+it("another trainer's boxes never offer to raise anyone", () => {
+  profile("rival");
+  expect(screen.queryByRole("button", { name: /Subir a nivel/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: /^Caja 4/ })).toBeNull();
+});
