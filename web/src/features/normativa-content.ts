@@ -790,4 +790,9 @@ export const otherRules = [
     title: "Copa",
     text: "El documento original reservó un apartado para la Copa, pero no llegó a definir sus normas. Se publicarán aquí cuando se aprueben.",
   },
+  {
+    id: "7.7",
+    title: "Caja 4: subir de nivel",
+    text: "Gratis e ilimitada. En tu perfil, dentro de PokeApp Launcher, la Caja 4 tiene un botón que sube a todos los Pokémon de esa caja hasta 3 niveles por debajo de tu límite actual (norma 2.1), para que puedan evolucionar sin pasarse. Antes, guarda en el juego y cierra el emulador. No baja de nivel a nadie, no afecta a los huevos y no enseña movimientos.",
+  },
 ];
