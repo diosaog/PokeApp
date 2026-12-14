@@ -3,7 +3,7 @@
 // the original PDF. Nothing here reads or changes competitive data.
 import { points } from "../points";
 
-export const rulebookUpdated = "18 de noviembre de 2026";
+export const rulebookUpdated = "14 de diciembre de 2026";
 
 export type RuleKind =
   "norma" | "obligatorio" | "prohibido" | "excepcion" | "aclaracion";
@@ -276,7 +276,7 @@ export const levelRules: Rule[] = [
   {
     id: "2.1",
     kind: "norma",
-    text: "Ningún Pokémon de tu partida puede superar el nivel del Pokémon más fuerte del siguiente líder al que vayas a enfrentarte.",
+    text: "Ningún Pokémon de tu partida puede superar el nivel del Pokémon más fuerte del siguiente líder al que vayas a enfrentarte, ni el límite de la jornada actual.",
   },
   {
     id: "2.2",
@@ -297,6 +297,11 @@ export const levelRules: Rule[] = [
     id: "2.5",
     kind: "excepcion",
     text: "Si al usar Caramelos Raros subes un Pokémon por accidente por encima del límite, puedes hacer reset para ajustar el nivel, siempre que hubieras guardado la partida antes.",
+  },
+  {
+    id: "2.6",
+    kind: "aclaracion",
+    text: "El límite de una jornada vale hasta que se cierra, aunque ya hayas terminado su tramo. Por ejemplo, con 7 medallas en la jornada 3 el límite sigue siendo 58, y pasa a 70 cuando la jornada se cierra.",
   },
 ];
 

@@ -80,6 +80,9 @@ describe("Normativa", () => {
       "ajustar un Pokémon al nivel de tu equipo",
       "deberá guardarse en la caja",
       "puedes hacer reset",
+      // 2026-12-14: a badge won early does not lift the matchday's cap.
+      "ni el límite de la jornada actual",
+      "con 7 medallas en la jornada 3 el límite sigue siendo 58, y pasa a 70",
       // 3 Tramos y combates
       "segundo líder",
       // 2026-11-17: the stretches end at the 5th and 7th badges.
